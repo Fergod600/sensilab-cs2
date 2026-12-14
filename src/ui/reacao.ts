@@ -26,36 +26,30 @@ import {
 import { esc } from './fmt';
 
 const MOTIVOS: Record<string, string> = {
-  movendo: 'o mouse já estava em movimento quando o alvo apareceu',
-  antecipou: 'movimento antes de 100 ms (antecipação)',
-  'sem-movimento': 'sem movimento detectado',
+  movendo: 'o mouse já estava se mexendo quando a bola apareceu',
+  antecipou: 'você se mexeu antes de ver a bola',
+  'sem-movimento': 'não deu para medir',
 };
 
 export function telaReacao(el: HTMLElement, sinal: AbortSignal, bloqueio: string | null, aviso?: string): void {
   el.innerHTML = `
-    <section class="intro">
+    <section class="intro coluna">
       <h1>Tempo de reação</h1>
-      <p>Um círculo vermelho aparece num ponto aleatório da área abaixo. Clique nele o mais rápido que puder: ele some
-      e o próximo aparece depois de uma pausa aleatória, então não dá para adivinhar o ritmo. São
-      ${CONFIG_REACAO.totalAlvos} alvos, cerca de 30 segundos.</p>
+      <p>Clique nas bolas vermelhas o mais rápido que puder. São ${CONFIG_REACAO.totalAlvos} bolas, cerca de 30 segundos.</p>
     </section>
-    ${aviso ? `<p class="aviso" role="status">${esc(aviso)}</p>` : ''}
+    ${aviso ? `<p class="aviso coluna" role="status">${esc(aviso)}</p>` : ''}
     ${
       bloqueio
-        ? `<p class="aviso ruim">${esc(bloqueio)}</p>`
+        ? `<p class="aviso ruim coluna">${esc(bloqueio)}</p>`
         : `<div class="arena" tabindex="-1">
             <div class="arena-inicio">
-              <button type="button" class="btn btn-prim b-comecar">Começar o teste</button>
-              <p>Deixe o mouse parado enquanto espera cada alvo. Esc cancela.</p>
+              <button type="button" class="btn btn-prim b-comecar">Começar</button>
+              <p>Deixe o mouse parado enquanto espera cada bola.</p>
             </div>
           </div>`
     }
-    <div class="ref-reacao">
-      <div><strong>${REFERENCIAS.reacaoMedianaMs} ms</strong><span>mediana de reação no Human Benchmark (média ${REFERENCIAS.reacaoMediaMs} ms)</span></div>
-      <div><strong>~${REFERENCIAS.aimTrainerMedianaMs} ms</strong><span>mediana por alvo no Aim Trainer do Human Benchmark</span></div>
-      <div><strong>−${Math.round(REFERENCIAS.vantagemExpertsMs)} ms</strong><span>vantagem média de jogadores semi/pro de CS sobre iniciantes (Univ. de Sheffield)</span></div>
-    </div>
-    <div class="bloco hist-reacao">${tabelaHistorico(lerHistoricoReacao())}</div>`;
+    <p class="nota-media">Média das pessoas: <strong>${REFERENCIAS.reacaoMedianaMs} ms</strong></p>
+    <div class="coluna hist-reacao">${tabelaHistorico(lerHistoricoReacao())}</div>`;
   ligarHistorico(el);
   if (bloqueio) return;
   el.querySelector('.b-comecar')!.addEventListener(
@@ -154,7 +148,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
       e.preventDefault();
       if (estado === 'espera') {
         antecipacoes++;
-        mensagem('Cedo demais: espere o alvo aparecer');
+        mensagem('Cedo demais: espere a bola aparecer');
         agendar();
         return;
       }
@@ -184,7 +178,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
         concluir(el, sinal, bloqueio, tentativas, antecipacoes);
         return;
       }
-      hudN.textContent = `Alvo ${tentativas.length + 1} de ${cfg.totalAlvos}`;
+      hudN.textContent = `${tentativas.length + 1} de ${cfg.totalAlvos}`;
       agendar();
     },
     { signal: sig },
@@ -230,68 +224,38 @@ function ms(v: number | null | undefined): string {
   return v === null || v === undefined ? '—' : `${Math.round(v)} ms`;
 }
 
-function resultadoHtml(r: ResumoReacao, tentativas: readonly Tentativa[]): string {
+function resultadoHtml(r: ResumoReacao, _tentativas: readonly Tentativa[]): string {
   const ref = REFERENCIAS.reacaoMedianaMs;
-  const cmpR = r.reacao ? comparar(r.reacao.mediana, ref) : null;
-  const cmpC = r.clique ? comparar(r.clique.mediana, REFERENCIAS.aimTrainerMedianaMs) : null;
-
-  const explic: string[] = [];
-  if (cmpR && r.reacao) {
-    explic.push(
-      `Sua reação mediana foi <strong>${ms(r.reacao.mediana)}</strong>: ${cmpR.texto} de ${ref} ms ` +
-        `(mediana de quem fez o teste de reação do Human Benchmark).`,
-    );
-    explic.push(
-      `Variação entre alvos: ±${Math.round(r.reacao.desvio)} ms (desvio-padrão). Quanto menor, mais consistente.`,
-    );
-  } else {
-    explic.push('Não foi possível medir a reação: o mouse precisa estar parado quando cada alvo aparece.');
-  }
-  if (cmpC && r.clique) {
-    explic.push(
-      `Do alvo aparecer até o clique certo você levou <strong>${ms(r.clique.mediana)}</strong> (mediana): ` +
-        `${cmpC.texto} de ~${REFERENCIAS.aimTrainerMedianaMs} ms do Aim Trainer do Human Benchmark.`,
-    );
-  }
-  if (r.semReacao) {
-    explic.push(
-      `${r.semReacao} de ${tentativas.length} alvos ficaram sem medida de reação (mouse já em movimento ou antecipação).` +
-        ' Eles contam só no tempo até o clique.',
-    );
-  }
-  if (r.antecipacoes) explic.push(`Você clicou ${r.antecipacoes}× antes de o alvo aparecer.`);
-  explic.push(
-    `Para comparar com jogadores: num estudo da Univ. de Sheffield, jogadores semi/profissionais de Counter-Strike foram, ` +
-      `em média, ${Math.round(REFERENCIAS.vantagemExpertsMs)} ms mais rápidos que iniciantes numa tarefa de decisão. ` +
-      `O estudo não publica um valor absoluto para pros.`,
-  );
-  explic.push(
-    'Os tempos incluem a latência do seu mouse, do navegador e do monitor, como no Human Benchmark. ' +
-      'Um monitor de 60 Hz soma alguns milissegundos a mais que um de 240 Hz.',
-  );
-
+  const cmp = r.reacao ? comparar(r.reacao.mediana, ref) : null;
+  const frase = !cmp
+    ? 'Não deu para medir: deixe o mouse parado até a bola aparecer.'
+    : Math.abs(cmp.diffMs) < 5
+      ? `Igual à média das pessoas (${ref} ms).`
+      : cmp.diffMs < 0
+        ? `${Math.round(-cmp.diffMs)} ms mais rápido que a média das pessoas (${ref} ms).`
+        : `${Math.round(cmp.diffMs)} ms mais lento que a média das pessoas (${ref} ms).`;
+  const dica =
+    r.reacao && r.semReacao > 2 ? '<p class="aviso">Algumas bolas não contaram: deixe o mouse parado até a bola aparecer.</p>' : '';
   return `
-    <div class="res-topo">
-      <div class="veredito">
-        <div class="rotulo">Seu tempo de reação (mediana)</div>
-        <div class="valor">${r.reacao ? Math.round(r.reacao.mediana) : '—'}<small> ms</small></div>
-        <div class="sub">${cmpR ? `${esc(cmpR.texto)} (<strong>${ref} ms</strong>)` : 'sem medida válida'}</div>
-      </div>
-      <dl class="metricas">
-        <div><dt>Média</dt><dd>${ms(r.reacao?.media)}</dd></div>
+    <div class="coluna">
+      <section class="no-jogo">
+        <p class="rotulo">Seu tempo de reação</p>
+        <p class="valor">${r.reacao ? Math.round(r.reacao.mediana) : '—'}<small> ms</small></p>
+        <p class="sub">${esc(frase)}</p>
+      </section>
+      ${dica}
+      <div class="acoes acoes-col"><button type="button" class="btn btn-prim b-de-novo">Jogar de novo</button></div>
+      <dl class="stats">
         <div><dt>Melhor</dt><dd>${ms(r.reacao?.melhor)}</dd></div>
-        <div><dt>Variação</dt><dd>${r.reacao ? `±${Math.round(r.reacao.desvio)} ms` : '—'}</dd></div>
-        <div><dt>Até o clique</dt><dd>${ms(r.clique?.mediana)}</dd></div>
+        <div><dt>Até clicar</dt><dd>${ms(r.clique?.mediana)}</dd></div>
+        <div><dt>Cliques errados</dt><dd>${r.cliquesFora}</dd></div>
       </dl>
-    </div>
-    <ul class="explicacao">${explic.map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="acoes"><button type="button" class="btn btn-prim b-de-novo">Testar de novo</button></div>
-    <div class="bloco">
-      <h2>Reação em cada alvo</h2>
-      <p class="desc">Tempo até começar a mover o mouse. A linha tracejada é a mediana geral de ${ref} ms.</p>
-      <div class="graf-reacao"></div>
-    </div>
-    <div class="bloco hist-reacao">${tabelaHistorico(lerHistoricoReacao())}</div>`;
+      <details class="detalhes">
+        <summary>Ver cada bola</summary>
+        <div class="graf-reacao"></div>
+      </details>
+      <div class="hist-reacao">${tabelaHistorico(lerHistoricoReacao())}</div>
+    </div>`;
 }
 
 /* ---------- gráfico ---------- */
@@ -334,17 +298,14 @@ export function graficoReacao(raiz: HTMLElement, tentativas: readonly Tentativa[
   });
   const yr = y(ref);
   const linhaRef = `<line x1="${M.left}" x2="${W - M.right}" y1="${yr}" y2="${yr}" stroke="var(--text-2)" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <text x="${W - M.right + 6}" y="${yr + 4}" style="fill:var(--text-2)">${ref} ms</text>`;
+    <text x="${W - M.right + 6}" y="${yr + 4}" style="fill:var(--text-2)">média</text>`;
 
   raiz.innerHTML = `
     <div class="viz">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tempo de reação por alvo, em milissegundos">${grade}${linhaRef}${barras}${rotulos}</svg>
       <div class="tt" hidden></div>
     </div>
-    <details class="tabela">
-      <summary>Ver dados em tabela</summary>
-      <div class="tabela-rolagem">${tabelaTentativas(tentativas)}</div>
-    </details>`;
+`;
 
   const viz = raiz.querySelector<HTMLElement>('.viz')!;
   const tt = raiz.querySelector<HTMLElement>('.tt')!;
@@ -361,11 +322,11 @@ export function graficoReacao(raiz: HTMLElement, tentativas: readonly Tentativa[
     const cx = ((M.left + passo * i + passo / 2) / W) * caixa.width;
     tt.style.left = `${Math.min(Math.max(cx, 110), caixa.width - 110)}px`;
     tt.style.top = `${e.clientY - caixa.top + 16}px`;
-    tt.innerHTML = `<strong>Alvo ${i + 1}</strong>
+    tt.innerHTML = `<strong>Bola ${i + 1}</strong>
       <dl>
         <dt>Reação</dt><dd>${t.reacaoMs === null ? 'não medida' : ms(t.reacaoMs)}</dd>
         <dt>Até o clique</dt><dd>${ms(t.cliqueMs)}</dd>
-        <dt>Cliques fora</dt><dd>${t.cliquesFora}</dd>
+        <dt>Cliques errados</dt><dd>${t.cliquesFora}</dd>
       </dl>${t.motivoSemReacao ? `<div class="tt-nota">${esc(MOTIVOS[t.motivoSemReacao] ?? '')}</div>` : ''}`;
     tt.hidden = false;
   });
@@ -374,55 +335,32 @@ export function graficoReacao(raiz: HTMLElement, tentativas: readonly Tentativa[
   });
 }
 
-function tabelaTentativas(tentativas: readonly Tentativa[]): string {
-  const linhas = tentativas
-    .map(
-      (t, i) => `<tr>
-        <td>${i + 1}</td>
-        <td class="num">${t.reacaoMs === null ? '—' : Math.round(t.reacaoMs)}</td>
-        <td class="num">${Math.round(t.cliqueMs)}</td>
-        <td class="num">${t.cliquesFora}</td>
-        <td class="num">${Math.round(t.atrasoMs)}</td>
-        <td>${t.motivoSemReacao ? esc(MOTIVOS[t.motivoSemReacao] ?? '') : ''}</td>
-      </tr>`,
-    )
-    .join('');
-  return `<table>
-    <thead><tr><th>Alvo</th><th class="num">Reação (ms)</th><th class="num">Até o clique (ms)</th>
-    <th class="num">Cliques fora</th><th class="num">Espera (ms)</th><th>Observação</th></tr></thead>
-    <tbody>${linhas}</tbody></table>`;
-}
-
 /* ---------- histórico ---------- */
 
 function tabelaHistorico(h: readonly ItemReacao[]): string {
-  if (!h.length) return '<h2>Histórico</h2><p class="vazio">Nenhum teste de reação feito ainda.</p>';
+  if (!h.length) return '';
   const linhas = h
-    .slice(0, 15)
+    .slice(0, 8)
     .map(
-      (i) => `<tr>
-        <td>${new Date(i.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-        <td class="num">${ms(i.medianaReacao)}</td>
-        <td class="num">${ms(i.melhorReacao)}</td>
-        <td class="num">${ms(i.medianaClique)}</td>
-        <td class="num">${i.cliquesFora}</td>
-      </tr>`,
+      (i) => `<li>
+        <span>${new Date(i.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="num"><strong>${ms(i.medianaReacao)}</strong></span>
+      </li>`,
     )
     .join('');
-  const melhores = h.map((i) => i.medianaReacao).filter((v): v is number => v !== null);
-  const recorde = melhores.length ? Math.min(...melhores) : null;
-  return `<h2>Histórico</h2>
-    <p class="desc">${recorde !== null ? `Sua melhor mediana até agora: <strong>${ms(recorde)}</strong>.` : ''}</p>
-    <div class="tabela-rolagem"><table>
-      <thead><tr><th>Data</th><th class="num">Reação (mediana)</th><th class="num">Melhor</th><th class="num">Até o clique</th><th class="num">Cliques fora</th></tr></thead>
-      <tbody>${linhas}</tbody></table></div>
-    <button type="button" class="btn-link b-limpar-reacao">Apagar histórico de reação</button>`;
+  const validas = h.map((i) => i.medianaReacao).filter((v): v is number => v !== null);
+  const recorde = validas.length ? Math.min(...validas) : null;
+  return `<section class="historico">
+    <h2>Seus testes${recorde !== null ? ` <small>recorde ${ms(recorde)}</small>` : ''}</h2>
+    <ul class="lista-hist">${linhas}</ul>
+    <button type="button" class="btn-link b-limpar-reacao">Apagar</button>
+  </section>`;
 }
 
 function ligarHistorico(el: HTMLElement): void {
   el.querySelector('.b-limpar-reacao')?.addEventListener('click', () => {
     limparHistoricoReacao();
-    el.querySelectorAll('.hist-reacao').forEach((b) => (b.innerHTML = tabelaHistorico([])));
+    el.querySelectorAll('.hist-reacao').forEach((b) => (b.innerHTML = ''));
   });
 }
 

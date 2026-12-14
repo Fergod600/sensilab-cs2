@@ -62,3 +62,9 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     `sensitivity X` com botão de copiar. Faixa, cm/360, eDPI, régua e gráficos ficam em "Detalhes".
 31. **Bola amarela explicada**: o alvo de tracking ficou amarelo (#ffd23f). A legenda "vermelha: mire e clique /
     amarela: não clique, só acompanhe" aparece na configuração, antes de cada rodada e no HUD quando o tracking começa.
+32. **Interface minimalista, para o jogador comum**: a app mostra só a sensi para colocar no jogo, uma frase explicando
+    o motivo, poucos números (acertos, tempo por alvo, quantas vezes passou ou parou antes) e o tempo de reação
+    comparado com a média das pessoas. cm/360, eDPI, FOV, régua dos pros, gráfico de overshoot, fontes e
+    "confiança" saíram da interface (continuam nos cálculos e na documentação). A resolução saiu do formulário: só
+    o formato da tela importa para o teste, então cada formato usa a resolução mais comum dele.
+    Os nomes viraram "Teste rápido (15 s)" e "Teste preciso (1 min)" no lugar de "teste" e "refino".

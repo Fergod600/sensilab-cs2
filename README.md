@@ -29,29 +29,22 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 ## Como usar
 
-1. **Configuração**: informe a sensi do CS2, o DPI (400, 800, 1200, 1600 ou outro), a proporção (16:9, 4:3 esticado, 4:3 com bordas...) e a resolução.
-   A app mostra eDPI, cm/360 e o campo de visão, além de uma régua com a faixa usada pelos profissionais.
-2. **Teste (15 s)**: clique na tela para capturar o mouse; depois de uma contagem de 3 s, aparecem flicks (0–7 s), micro-ajustes (7–11 s) e um alvo em
-   movimento para tracking (11–15 s). Clique nos alvos o mais rápido e preciso que puder. Esc cancela.
-3. **Resultado**: sensi recomendada, faixa, cm/360, explicação em texto e gráfico por alvo. O histórico fica no
-   `localStorage` do navegador.
-4. **Refinar (opcional, ~1 min)**: 3 etapas de 2 rodadas curtas (9 s), comparando uma sensi menor e outra maior
-   (±15%, depois ±7,5% e ±3,75%), no estilo PSA. O DPI fica fixo; só a sensibilidade muda.
+1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro) e o formato da tela.
+2. **Teste rápido (15 s)**: clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
+   clique, só mantenha a mira em cima dela. Esc cancela.
+3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, e uma frase com o
+   motivo.
+4. **Teste preciso (1 min)**: 6 rodadas curtas comparando uma sensi menor e outra maior, no estilo PSA.
 
-No teste, a **bola vermelha** é para mirar e clicar. A **bola amarela** aparece no fim: não clique, só mantenha a mira
-em cima dela enquanto ela anda (tracking).
+O DPI nunca muda nos testes: só a sensibilidade é ajustada.
 
-O resultado mostra o número para colocar no jogo e o comando `sensitivity X` pronto para copiar.
+Na aba **Reação**, clique em 20 bolas vermelhas que aparecem em lugares e momentos aleatórios. A app mostra seu tempo
+de reação e compara com a média das pessoas (273 ms, Human Benchmark).
 
-### Aba Tempo de reação
+Se o mouse parecer rápido ou lento demais no teste (telas com zoom do Windows em 125% ou 150%), use a calibração no
+fim da tela de configuração.
 
-20 círculos vermelhos aparecem um de cada vez em posições aleatórias, com uma pausa aleatória (0,4–1,4 s) entre
-eles. A app mede o **tempo de reação** (do alvo aparecer até o mouse começar a se mover) e o **tempo até o clique**, e
-compara com a mediana de 273 ms do Human Benchmark e com ~400 ms do Aim Trainer. Fontes em
-[`docs/pesquisa.md`](docs/pesquisa.md#tempo-de-reação-aba-tempo-de-reação).
-
-Calibração opcional: se a tela usa escala (125%, 150%) ou o navegador escala o movimento do mouse, abra
-“Calibrar o movimento do mouse”, arraste 10 cm numa régua e a app corrige o fator.
+A interface mostra só o que o jogador precisa. Os detalhes técnicos (cm/360, FOV, fontes) estão abaixo e em `docs/`.
 
 ## Fórmulas
 

@@ -12,7 +12,7 @@ import {
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
-import { JOGOS, getJogo, type GameProfile } from './core/games';
+import { JOGOS, type GameProfile } from './core/games';
 import { calcCm360 } from './core/sensitivity';
 import {
   adicionarHistorico,
@@ -23,7 +23,7 @@ import {
   type ConfigUsuario,
 } from './storage/history';
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
-import { esc, num } from './ui/fmt';
+import { num } from './ui/fmt';
 import { telaReacao } from './ui/reacao';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
@@ -42,7 +42,6 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
   ctrlTela.abort();
   ctrlTela = new AbortController();
   abaAtual = aba;
-  const jogo = getJogo(cfg.jogoId);
   app.innerHTML = `
     <div class="wrap">
       <header class="topo">
@@ -52,9 +51,8 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
         </div>
         <nav class="abas" aria-label="Testes">
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
-          <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Tempo de reação</button>
+          <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Reação</button>
         </nav>
-        <div class="jogo-sel" ${aba === 'sensi' ? '' : 'hidden'}>Jogo: <strong style="color:var(--text)">${esc(jogo.nome)}</strong></div>
       </header>
       <main id="conteudo"></main>
     </div>`;
@@ -193,14 +191,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
     repetir: () => void rodadaSimples(jogo, sensAtual),
     refinar: () => void refinar(jogo, sensSugerida),
     configurar: mostrarConfig,
-    limparHistorico: () => {
-      limparHistorico();
-      app.querySelectorAll('.bloco').forEach((b) => {
-        if (b.querySelector('h2')?.textContent === 'Histórico') {
-          b.innerHTML = '<h2>Histórico</h2><p class="vazio">Histórico apagado.</p>';
-        }
-      });
-    },
+    limparHistorico,
   };
 }
 
@@ -222,7 +213,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     confianca: s.confianca,
     rawInput: reg.rawInput,
   });
-  casca((el) => telaResultado(el, jogo, s, alvos, lerHistorico(), acoesPadrao(jogo, s.sensRecomendada, sens)));
+  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoesPadrao(jogo, s.sensRecomendada, sens)));
 }
 
 /* ---------- modo refinar (estilo PSA) ---------- */
@@ -247,8 +238,8 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       const sens = ordem[i]!;
       const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
       const reg = await executarRodada(jogo, sens, seed, {
-        rotulo: `Etapa ${estado.etapa + 1}/${estado.maxEtapas} · rodada ${i + 1}/2`,
-        titulo: `Refino: etapa ${estado.etapa + 1} de ${estado.maxEtapas}, rodada ${i + 1} de 2`,
+        rotulo: `${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
+        titulo: `Teste preciso: rodada ${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
         curta: true,
         fecharAoFim: ultima,
       });

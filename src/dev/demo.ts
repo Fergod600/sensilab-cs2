@@ -41,7 +41,7 @@ export function mostrarDemo(el: HTMLElement): void {
   const trk = metricasTracking(trackingSintetico(0.8), 1.2, 0);
   const s = sugerir({ jogo: CS2, sens: 1.6, dpi: 800, rawInput: true, alvos, tracking: trk });
   const nada = (): void => undefined;
-  telaResultado(el, CS2, s, alvos, [], {
+  telaResultado(el, CS2, s, [], {
     testarSugerida: nada,
     repetir: nada,
     refinar: nada,
