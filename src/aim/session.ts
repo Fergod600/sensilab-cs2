@@ -1,5 +1,7 @@
 /**
- * Uma rodada de 15 s num quadro 2D: contagem regressiva, flicks → micro-ajuste → tracking.
+ * Uma rodada do teste num quadro 2D, por ALVOS (não por tempo):
+ * contagem → bolas vermelhas (grandes, depois pequenas; o tamanho só muda entre um acerto e o próximo alvo)
+ * → aviso de 5 s com a bola amarela parada → bola amarela andando (tracking).
  * Converte movementX/Y em rotação exatamente como o jogo: graus = counts × sensi × m_yaw.
  */
 import { anguloEntre } from '../core/fov';
@@ -13,11 +15,11 @@ import {
   BLOCOS,
   PRESETS,
   Roteiro,
-  TEMPOS_COMPLETO,
-  blocoNoTempo,
-  type Bloco,
+  SEQ_COMPLETA,
+  TIMEOUT_ALVO_MS,
+  proximoTipo,
   type PresetTreino,
-  type Tempos,
+  type Sequencia,
   type TrajetoriaTracking,
 } from './timeline';
 import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
@@ -31,18 +33,17 @@ export interface OpcoesRodada {
   esticado: boolean;
   fatorCalibracao: number;
   seed: number;
-  /** Texto curto mostrado no HUD (ex.: "Refino 2/4 · sensi 1,70"). */
+  /** Texto curto mostrado no HUD (ex.: "Sensi 1.25"). */
   rotulo?: string;
-  /** Duração dos blocos (padrão: teste completo de 15 s). */
-  tempos?: Tempos;
+  /** Quantos alvos de cada tipo e se tem bola amarela (padrão: teste rápido). */
+  sequencia?: Sequencia;
   /** Contagem regressiva depois do clique (padrão 3 s). */
   contagemMs?: number;
-  /** Título mostrado acima de "Clique para começar" (ex.: etapa do refino). */
+  /** Título mostrado acima de "Clique para começar" (ex.: rodada do teste preciso). */
   titulo?: string;
   /** Preset de treino (roteiro e estilo dos flicks). */
   preset?: PresetTreino;
 }
-
 
 /** Só mexe no DOM quando o texto muda (o loop roda a cada quadro). */
 function texto(el: HTMLElement, v: string): void {
@@ -55,25 +56,24 @@ export class RodadaCancelada extends Error {
   }
 }
 
-const NOME_BLOCO: Record<Bloco, string> = {
-  flick: 'Flicks',
-  micro: 'Micro-ajuste',
-  tracking: 'Tracking: siga a bola amarela',
-  fim: 'Fim',
-};
+type Fase = 'contagem' | 'alvos' | 'preparo' | 'tracking' | 'fim';
 
 export class RodadaMira {
   private yaw = 0;
   private pitch = 0;
   private t0 = 0;
-  private ativo = false;
+  private fase: Fase = 'contagem';
   private cena!: QuadroMira;
   private alvoAtual: AlvoRegistro | null = null;
   private alvos: AlvoRegistro[] = [];
+  private erros = 0;
   private tracking: FrameTracking[] = [];
   private trajetoria: TrajetoriaTracking | null = null;
-  private roteiro: Roteiro;
-  private blocoAtual: Bloco = 'flick';
+  private tPreparoFim = 0;
+  private tTracking = 0;
+  private readonly roteiro: Roteiro;
+  private readonly seq: Sequencia;
+  private readonly total: number;
   private raw = false;
   private proxId = 0;
   private raf = 0;
@@ -85,7 +85,6 @@ export class RodadaMira {
   private readonly hudCentro: HTMLElement;
   private readonly degX: number;
   private readonly degY: number;
-  private readonly tempos: Tempos;
 
   constructor(
     private readonly raiz: HTMLElement,
@@ -93,7 +92,8 @@ export class RodadaMira {
   ) {
     const preset = o.preset ?? PRESETS[4]!;
     this.roteiro = new Roteiro(o.seed, o.projecao.hfov / 2, preset);
-    this.tempos = o.tempos ?? TEMPOS_COMPLETO;
+    this.seq = o.sequencia ?? SEQ_COMPLETA;
+    this.total = this.seq.flicks + this.seq.micros;
     // graus por count já com calibração
     this.degX = countsParaGraus(1, o.sens, o.jogo.yaw, o.fatorCalibracao);
     this.degY = countsParaGraus(1, o.sens, o.jogo.pitch, o.fatorCalibracao);
@@ -126,15 +126,13 @@ export class RodadaMira {
     return new Promise<RegistroRodada>((res, rej) => {
       this.resolver = res;
       this.rejeitar = rej;
-      const inicioContagem = performance.now();
-      this.t0 = inicioContagem + (this.o.contagemMs ?? CONTAGEM_MS);
+      this.t0 = performance.now() + (this.o.contagemMs ?? CONTAGEM_MS);
       this.loop();
     });
   }
 
   /**
-   * O pointer lock só é aceito dentro de um gesto do usuário "fresco". Depois de entrar em tela cheia e carregar
-   * o Three.js o gesto do botão "Começar" já foi consumido, então pedimos um clique na própria tela do teste.
+   * O pointer lock só é aceito dentro de um gesto do usuário "fresco". Depois de entrar em tela cheia o gesto do botão "Começar" já foi consumido, então pedimos um clique na própria tela do teste.
    */
   private esperarCliqueETravar(): Promise<{ raw: boolean }> {
     const palco = this.raiz;
@@ -188,19 +186,18 @@ export class RodadaMira {
   };
 
   private onClique = (e: MouseEvent): void => {
-    if (e.button !== 0 || !this.ativo || !this.alvoAtual) return;
+    // só as bolas vermelhas aceitam clique; na amarela o clique é ignorado
+    if (e.button !== 0 || this.fase !== 'alvos' || !this.alvoAtual) return;
     const t = performance.now() - this.t0;
     const a = this.alvoAtual;
-    const ang = anguloEntre(this.yaw, this.pitch, a.yaw, a.pitch);
-    if (ang <= a.raio) {
+    if (anguloEntre(this.yaw, this.pitch, a.yaw, a.pitch) <= a.raio) {
       a.tAcerto = t;
       a.amostras.push({ t, yaw: this.yaw, pitch: this.pitch });
-      this.alvoAtual = null;
-      this.cena.esconderAlvo();
       tocarAcerto();
-      if (this.blocoAtual === 'flick' || this.blocoAtual === 'micro') this.criarAlvo(this.blocoAtual, t);
+      this.proximoAlvo(t);
     } else {
       a.cliquesErrados++;
+      this.erros++;
     }
   };
 
@@ -210,9 +207,31 @@ export class RodadaMira {
     const mv = this.cena.meioV;
     this.yaw = Math.max(-mh, Math.min(mh, this.yaw + dx * this.degX));
     this.pitch = Math.max(-mv, Math.min(mv, this.pitch - dy * this.degY));
-    if (this.ativo && this.alvoAtual) {
+    if (this.fase === 'alvos' && this.alvoAtual) {
       this.alvoAtual.amostras.push({ t: tAbs - this.t0, yaw: this.yaw, pitch: this.pitch });
     }
+  }
+
+  /** Fecha o alvo atual (acertado ou pulado) e mostra o próximo; acabou → aviso da bola amarela (ou fim). */
+  private proximoAlvo(t: number): void {
+    this.alvoAtual = null;
+    this.cena.esconderAlvo();
+    const tipo = proximoTipo(this.alvos.length, this.seq);
+    if (tipo) {
+      this.criarAlvo(tipo, t);
+      return;
+    }
+    if (this.seq.trackingMs <= 0) {
+      this.fase = 'fim';
+      this.encerrar(null);
+      return;
+    }
+    // aviso com contagem: a bola amarela já aparece parada onde vai começar, para o jogador pôr a mira nela
+    this.fase = 'preparo';
+    this.trajetoria = this.roteiro.trajetoriaTracking(null, 0, this.seq.trackingMs);
+    const p0 = this.trajetoria.em(0);
+    this.cena.mostrarAlvo(p0.yaw, p0.pitch, BLOCOS.tracking.raio, 'amarelo');
+    this.tPreparoFim = t + this.seq.preparoMs;
   }
 
   private criarAlvo(tipo: 'flick' | 'micro', t: number): void {
@@ -235,65 +254,83 @@ export class RodadaMira {
 
   private loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
-    const agora = performance.now();
-    const t = agora - this.t0;
+    const t = performance.now() - this.t0;
 
-    if (t < 0) {
-      texto(this.hudCentro, String(Math.ceil(-t / 1000)));
-      texto(this.hudBloco, 'Prepare-se');
-      this.cena.posicionarMira(this.yaw, this.pitch);
-      return;
-    }
-    if (!this.ativo) {
-      this.ativo = true;
-      this.hudCentro.textContent = '';
-      this.blocoAtual = 'flick';
-      this.criarAlvo('flick', t);
-    }
+    switch (this.fase) {
+      case 'contagem':
+        if (t < 0) {
+          texto(this.hudCentro, String(Math.ceil(-t / 1000)));
+          texto(this.hudBloco, 'Prepare-se');
+          break;
+        }
+        this.fase = 'alvos';
+        texto(this.hudCentro, '');
+        this.criarAlvo('flick', t);
+        break;
 
-    const bloco = blocoNoTempo(t, this.tempos);
-    if (bloco !== this.blocoAtual) this.trocarBloco(bloco, t);
-    if (bloco === 'fim') return;
+      case 'alvos': {
+        // alvo esquecido: pula depois de 4 s (conta como não acertado)
+        if (this.alvoAtual && t - this.alvoAtual.tInicio > TIMEOUT_ALVO_MS) this.proximoAlvo(t);
+        if (this.fase !== 'alvos') break;
+        const n = Math.min(this.alvos.length, this.total);
+        texto(this.hudBloco, 'Bolas vermelhas');
+        texto(this.hudTempo, `${n}/${this.total}`);
+        break;
+      }
 
-    if (bloco === 'tracking' && this.trajetoria) {
-      const p = this.trajetoria.em(t - this.tempos.microFim);
-      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, 'amarelo');
-      this.tracking.push({
-        t,
-        yaw: this.yaw,
-        pitch: this.pitch,
-        alvoYaw: p.yaw,
-        alvoPitch: p.pitch,
-        alvoVelYaw: p.velYaw,
-        tUltimaVirada: p.tUltimaVirada,
-      });
-    }
+      case 'preparo': {
+        const falta = this.tPreparoFim - t;
+        if (falta > 0) {
+          texto(this.hudBloco, 'Bola amarela');
+          texto(this.hudTempo, '');
+          const n = String(Math.ceil(falta / 1000));
+          if (this.hudCentro.dataset.n !== n) {
+            this.hudCentro.dataset.n = n;
+            this.hudCentro.innerHTML = `<span class="mira-aviso"><strong>Agora siga a bola amarela</strong>
+              Coloque a mira em cima dela e acompanhe quando ela andar. Não clique.<b>${n}</b></span>`;
+          }
+          break;
+        }
+        this.fase = 'tracking';
+        this.tTracking = t;
+        delete this.hudCentro.dataset.n;
+        this.hudCentro.textContent = '';
+        break;
+      }
 
-    texto(this.hudBloco, NOME_BLOCO[bloco]);
-    // lembrete do que fazer com a bola amarela no primeiro segundo do tracking
-    if (bloco === 'tracking') {
-      texto(this.hudCentro, t - this.tempos.microFim < 1_200 ? 'Siga a bola amarela, sem clicar' : '');
+      case 'tracking': {
+        const tl = t - this.tTracking;
+        if (tl >= this.seq.trackingMs || !this.trajetoria) {
+          this.fase = 'fim';
+          this.encerrar(null);
+          return;
+        }
+        const p = this.trajetoria.em(tl);
+        this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, 'amarelo');
+        this.tracking.push({
+          t,
+          yaw: this.yaw,
+          pitch: this.pitch,
+          alvoYaw: p.yaw,
+          alvoPitch: p.pitch,
+          alvoVelYaw: p.velYaw,
+          tUltimaVirada: p.tUltimaVirada,
+        });
+        texto(this.hudBloco, 'Siga a bola amarela');
+        texto(this.hudTempo, ((this.seq.trackingMs - tl) / 1000).toFixed(1).replace('.', ','));
+        break;
+      }
+
+      case 'fim':
+        return;
     }
-    texto(this.hudTempo, (Math.max(0, this.tempos.total - t) / 1000).toFixed(1).replace('.', ','));
     this.cena.posicionarMira(this.yaw, this.pitch);
   };
-
-  private trocarBloco(novo: Bloco, t: number): void {
-    // alvo não acertado no fim do bloco fica registrado sem tAcerto
-    this.alvoAtual = null;
-    this.cena.esconderAlvo();
-    this.blocoAtual = novo;
-    if (novo === 'micro') this.criarAlvo('micro', t);
-    else if (novo === 'tracking')
-      this.trajetoria = this.roteiro.trajetoriaTracking(null, this.pitch, this.tempos.total - this.tempos.microFim);
-    else if (novo === 'fim') this.encerrar(null);
-  }
 
   private encerrar(erro: Error | null): void {
     if (this.raf === -1) return;
     cancelAnimationFrame(this.raf);
     this.raf = -1;
-    this.ativo = false;
     this.pararMovimento?.();
     document.removeEventListener('pointerlockchange', this.onLockChange);
     document.removeEventListener('mousedown', this.onClique);
@@ -307,11 +344,11 @@ export class RodadaMira {
     this.resolver({
       sens: this.o.sens,
       rawInput: this.raw,
-      duracaoMs: this.tempos.total,
+      duracaoMs: performance.now() - this.t0,
       alvos: this.alvos,
       tracking: this.tracking,
       raioTracking: BLOCOS.tracking.raio,
-      inicioTracking: this.tempos.microFim,
+      inicioTracking: this.tTracking,
     });
   }
 }

@@ -118,3 +118,15 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     CSS (sem GIF/vídeo): na vermelha, a mira vai até a bola, clica e ela some; na amarela, a bola vai de um lado para
     o outro e a mira a acompanha com um pequeno atraso. Elas animam mesmo com "reduzir movimento" ligado no sistema
     (a animação é a própria explicação); o resto da app continua respeitando essa opção. Sem setas na amarela.
+46. **Teste por alvos, não por tempo** (análise do vídeo de teste do usuário): antes, aos 7 s o bloco mudava *por
+    tempo* e a bola vermelha na tela era trocada na hora por uma menor, sem acerto; e a bola amarela começava
+    instantaneamente. Agora:
+    - teste rápido = 20 bolas vermelhas: 13 grandes (raio 1,5°) e 7 pequenas (0,6°). O tamanho só muda entre um
+      acerto e o próximo alvo; alvo não acertado em 4 s é pulado (conta como não acertado) para o teste nunca travar;
+    - cliques fora da bola contam como "cliques errados"; **precisão** = acertos / (acertos + cliques errados),
+      mostrada no resultado e salva no histórico;
+    - antes da bola amarela, um aviso "Agora siga a bola amarela" com contagem de 5 s, com a bola já parada no lugar
+      onde vai começar (o jogador põe a mira em cima antes de ela andar); depois 4 s de bola amarela;
+    - teste preciso = 6 rodadas de 10 bolas vermelhas (7 + 3), **sem** bola amarela, para manter ~1 minuto (5 s de
+      aviso em cada rodada somariam 30 s). A pontuação do preciso já tratava a falta de tracking igual para as duas
+      sensis comparadas.

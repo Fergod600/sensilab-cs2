@@ -1,6 +1,6 @@
 # SensiLab CS2
 
-Aplicação web para encontrar sua sensibilidade no **Counter-Strike 2** a partir de um teste de mira de 15 segundos.
+Aplicação web para encontrar sua sensibilidade no **Counter-Strike 2** a partir de um teste de mira de 20 alvos (cerca de 30 segundos).
 Você informa a sensi, o DPI e a resolução; a app reproduz no navegador a mesma rotação de câmera do jogo, mede como
 você mira (overshoot, undershoot, correções, tracking) e sugere um ajuste com a explicação do porquê.
 
@@ -31,11 +31,14 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro), o formato da tela e a
    resolução do jogo. O teste se ajusta a qualquer monitor: 16:9, 16:10, ultrawide, 4:3, 5:4.
-2. **Teste rápido (15 s)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
+2. **Teste rápido (20 alvos)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar.
+   São 20 bolas vermelhas (13 grandes e depois 7 menores; o tamanho só muda depois de um acerto): mire e clique.
+   Cliques fora contam na precisão. Depois aparece um aviso com 5 s de contagem e a bola amarela: não
    clique, só mantenha a mira em cima dela. Esc cancela.
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, uma frase com o
    motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
-4. **Teste preciso (1 min)**: 6 rodadas curtas comparando uma sensi menor e outra maior, no estilo PSA.
+4. **Teste preciso (1 min)**: 6 rodadas de 10 bolas vermelhas (sem a amarela) comparando uma sensi menor e outra
+   maior, no estilo PSA.
 
 O DPI nunca muda nos testes: só a sensibilidade é ajustada.
 
@@ -90,7 +93,7 @@ valor recomendado. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes
 
 ```
 src/core/        conversões puras (sensibilidade, FOV) e perfis de jogos
-src/aim/         teste de mira: input (pointer lock), quadro 2D, som, roteiro de 15 s e presets, sessão
+src/aim/         teste de mira: input (pointer lock), quadro 2D, som, roteiro por alvos e presets, sessão
 src/analysis/    métricas por alvo/tracking e algoritmo de sugestão/refino
 src/ui/          telas (configuração, resultado), régua, gráfico
 src/reaction/    teste de tempo de reação (sorteio, detecção, estatísticas)
@@ -110,7 +113,7 @@ registre-o em `src/core/games/index.ts` e documente as constantes, com fonte, em
   teste.
 - Há relatos de que o Chrome escala `movementX` pelo `devicePixelRatio`. Isso não está confirmado para todas as versões;
   a calibração opcional corrige.
-- Uma rodada de 15 s tem poucas amostras. Por isso a sugestão é conservadora e vem com nível de confiança; faça 2 ou 3
+- Uma rodada de 20 alvos tem poucas amostras. Por isso a sugestão é conservadora e vem com nível de confiança; faça 2 ou 3
   rodadas ou use o refino.
 - Os pesos do algoritmo são **heurísticos**: são baseados na relação entre overshoot/undershoot e sensibilidade
   descrita na literatura (arXiv 2203.12050), mas não foram validados experimentalmente.

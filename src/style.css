@@ -1141,3 +1141,42 @@ kbd {
     left: 82%;
   }
 }
+
+.previas.uma {
+  grid-template-columns: minmax(0, 300px);
+}
+
+/* aviso antes da bola amarela, com contagem */
+.mira-aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(640px, 90vw);
+  padding: 20px 30px;
+  background: rgb(18 22 28 / 0.86);
+  border: 1px solid #ffd23f;
+  border-radius: var(--r-md);
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 2.2vh, 1.5rem);
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: center;
+  text-shadow: none;
+}
+.mira-aviso strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3.4vh, 2.4rem);
+  color: #ffd23f;
+}
+.mira-aviso b {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vh, 5rem);
+  line-height: 1;
+  color: var(--text);
+}
+/* o aviso fica mais alto para não cobrir a bola amarela (que aparece na altura do centro) */
+.mira-centro:has(.mira-aviso) {
+  top: 24%;
+}

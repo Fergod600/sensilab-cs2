@@ -1,41 +1,46 @@
 /**
- * Roteiro determinístico do teste de 15 s.
- * Mesma seed → mesma sequência de alvos, o que permite comparar rodadas (modo refinar).
+ * Roteiro do teste: sequência por ALVOS (não por tempo) e posições determinísticas por preset.
+ * Mesma seed → mesma sequência de alvos, o que permite comparar rodadas (teste preciso).
  */
 import { wrap180 } from '../core/fov';
 
-export const DURACAO_TOTAL_MS = 15_000;
-
 export const BLOCOS = {
-  flick: { inicio: 0, fim: 7_000, raio: 1.5, distMin: 15, distMax: 60, pitchMax: 10 },
-  micro: { inicio: 7_000, fim: 11_000, raio: 0.6, distMin: 2, distMax: 8 },
-  tracking: { inicio: 11_000, fim: 15_000, raio: 1.2, velocidade: 30 },
+  flick: { raio: 1.5, distMin: 15, distMax: 60, pitchMax: 10 },
+  micro: { raio: 0.6, distMin: 2, distMax: 8 },
+  tracking: { raio: 1.2, velocidade: 30 },
 } as const;
+
+/**
+ * Sequência de uma rodada. O tamanho do alvo só muda entre um acerto e o próximo alvo
+ * (os primeiros `flicks` são grandes, os `micros` seguintes são pequenos).
+ */
+export interface Sequencia {
+  flicks: number;
+  micros: number;
+  /** duração da bola amarela (0 = sem bola amarela) */
+  trackingMs: number;
+  /** aviso com contagem antes da bola amarela */
+  preparoMs: number;
+}
+
+/** Teste rápido: 20 alvos (13 grandes + 7 pequenos), 5 s de aviso e 4 s de bola amarela. */
+export const SEQ_COMPLETA: Sequencia = { flicks: 13, micros: 7, trackingMs: 4_000, preparoMs: 5_000 };
+
+/** Rodada do teste preciso: 10 alvos (7 + 3), sem bola amarela, para o teste todo durar ~1 minuto. */
+export const SEQ_CURTA: Sequencia = { flicks: 7, micros: 3, trackingMs: 0, preparoMs: 0 };
+
+/** Alvo não acertado em 4 s é pulado (conta como não acertado), para o teste nunca travar. */
+export const TIMEOUT_ALVO_MS = 4_000;
+
+/** Tipo do próximo alvo depois de `concluidos` alvos (acertados ou pulados); null = acabaram os alvos. */
+export function proximoTipo(concluidos: number, seq: Sequencia): 'flick' | 'micro' | null {
+  if (concluidos < seq.flicks) return 'flick';
+  if (concluidos < seq.flicks + seq.micros) return 'micro';
+  return null;
+}
 
 /** Limite de pitch absoluto dos alvos para não exigir olhar muito para cima/baixo. */
 const PITCH_ABS_MAX = 20;
-
-export type Bloco = 'flick' | 'micro' | 'tracking' | 'fim';
-
-/** Fim de cada bloco (ms desde o início da rodada). Os alvos são os mesmos; só muda o tempo de cada bloco. */
-export interface Tempos {
-  flickFim: number;
-  microFim: number;
-  total: number;
-}
-
-/** Teste normal: 15 s. */
-export const TEMPOS_COMPLETO: Tempos = { flickFim: BLOCOS.flick.fim, microFim: BLOCOS.micro.fim, total: DURACAO_TOTAL_MS };
-
-/** Rodada curta do refino: 9 s (flicks 4,5 s, micro-ajuste 2 s, tracking 2,5 s). */
-export const TEMPOS_CURTO: Tempos = { flickFim: 4_500, microFim: 6_500, total: 9_000 };
-
-export function blocoNoTempo(t: number, tempos: Tempos = TEMPOS_COMPLETO): Bloco {
-  if (t < tempos.flickFim) return 'flick';
-  if (t < tempos.microFim) return 'micro';
-  if (t < tempos.total) return 'tracking';
-  return 'fim';
-}
 
 /** PRNG mulberry32 — pequeno, rápido e determinístico. */
 export function criarRng(seed: number): () => number {
@@ -151,7 +156,7 @@ export class Roteiro {
   trajetoriaTracking(
     yaw0: number | null,
     pitch0: number,
-    dur: number = BLOCOS.tracking.fim - BLOCOS.tracking.inicio,
+    dur: number = SEQ_COMPLETA.trackingMs,
   ): TrajetoriaTracking {
     const sorteio = this.rng();
     const nViradas = dur < 3_500 ? 1 : sorteio < 0.5 ? 2 : 3;

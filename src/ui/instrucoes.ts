@@ -19,22 +19,24 @@ const PREVIA_AMARELA = `
   </div>`;
 
 /** Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora). */
-export function confirmarInstrucoes(titulo: string, duracao: string): Promise<boolean> {
+export function confirmarInstrucoes(titulo: string, duracao: string, comAmarela = true): Promise<boolean> {
   const dlg = document.createElement('dialog');
   dlg.className = 'popup';
   dlg.setAttribute('aria-labelledby', 'popup-titulo');
   dlg.innerHTML = `
     <h2 id="popup-titulo">${titulo}</h2>
     <p class="popup-dur">${duracao}</p>
-    <div class="previas">
+    <div class="previas${comAmarela ? '' : ' uma'}">
       <figure>
         ${PREVIA_VERMELHA}
-        <figcaption><strong>Bola vermelha</strong>Leve a mira até ela e clique. Ela some e outra aparece.</figcaption>
+        <figcaption><strong>Bola vermelha</strong>Leve a mira até ela e clique. Ela some e outra aparece. Depois de alguns
+        acertos as bolas ficam menores. Clique errado conta contra a sua precisão.</figcaption>
       </figure>
-      <figure>
+      ${comAmarela ? `<figure>
         ${PREVIA_AMARELA}
-        <figcaption><strong>Bola amarela (no fim)</strong>Não clique. Só mantenha a mira em cima dela enquanto ela anda de um lado para o outro.</figcaption>
-      </figure>
+        <figcaption><strong>Bola amarela (no fim)</strong>Antes dela aparece um aviso com 5 s para você se preparar. Não
+        clique: só mantenha a mira em cima dela enquanto ela anda de um lado para o outro.</figcaption>
+      </figure>` : ''}
     </div>
     <p class="popup-nota">Esc sai do teste a qualquer momento.</p>
     <div class="popup-acoes">

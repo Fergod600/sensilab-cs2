@@ -1,28 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
   BLOCOS,
-  DURACAO_TOTAL_MS,
   PRESETS,
   Roteiro,
-  TEMPOS_CURTO,
-  blocoNoTempo,
+  SEQ_COMPLETA,
+  SEQ_CURTA,
   criarRng,
+  proximoTipo,
   sortearPreset,
 } from '../src/aim/timeline';
 import { anguloEntre } from '../src/core/fov';
 
 describe('roteiro do teste', () => {
-  it('dura no máximo 15 s', () => {
-    expect(DURACAO_TOTAL_MS).toBeLessThanOrEqual(15_000);
-    expect(BLOCOS.tracking.fim).toBe(DURACAO_TOTAL_MS);
-  });
-
-  it('blocos em sequência', () => {
-    expect(blocoNoTempo(0)).toBe('flick');
-    expect(blocoNoTempo(6_999)).toBe('flick');
-    expect(blocoNoTempo(7_000)).toBe('micro');
-    expect(blocoNoTempo(11_000)).toBe('tracking');
-    expect(blocoNoTempo(15_000)).toBe('fim');
+  it('teste rápido: 20 alvos, 13 grandes e depois 7 pequenos (o tamanho muda só entre alvos)', () => {
+    expect(SEQ_COMPLETA.flicks + SEQ_COMPLETA.micros).toBe(20);
+    const tipos = Array.from({ length: 21 }, (_, i) => proximoTipo(i, SEQ_COMPLETA));
+    expect(tipos.slice(0, 13).every((t) => t === 'flick')).toBe(true);
+    expect(tipos.slice(13, 20).every((t) => t === 'micro')).toBe(true);
+    expect(tipos[20]).toBeNull();
+    expect(SEQ_COMPLETA.preparoMs).toBe(5_000);
+    expect(BLOCOS.flick.raio).toBeGreaterThan(BLOCOS.micro.raio);
   });
 
   it('mesma seed → mesma sequência', () => {
@@ -72,13 +69,12 @@ describe('roteiro do teste', () => {
     expect(Math.sign(depois.velYaw)).toBe(-t.dir0);
   });
 
-  it('rodada curta do refino: 9 s com os três blocos', () => {
-    expect(TEMPOS_CURTO.total).toBe(9_000);
-    expect(blocoNoTempo(0, TEMPOS_CURTO)).toBe('flick');
-    expect(blocoNoTempo(4_500, TEMPOS_CURTO)).toBe('micro');
-    expect(blocoNoTempo(6_500, TEMPOS_CURTO)).toBe('tracking');
-    expect(blocoNoTempo(9_000, TEMPOS_CURTO)).toBe('fim');
-    const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, TEMPOS_CURTO.total - TEMPOS_CURTO.microFim);
+  it('rodada do teste preciso: 10 alvos, sem bola amarela', () => {
+    expect(SEQ_CURTA.flicks + SEQ_CURTA.micros).toBe(10);
+    expect(SEQ_CURTA.trackingMs).toBe(0);
+    expect(proximoTipo(9, SEQ_CURTA)).toBe('micro');
+    expect(proximoTipo(10, SEQ_CURTA)).toBeNull();
+    const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, 2_500);
     expect(t.viradas.length).toBe(1);
   });
 

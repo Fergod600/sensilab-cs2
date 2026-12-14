@@ -41,6 +41,10 @@ export interface Resumo {
   inversoesPorSeg: number;
   trackingNoAlvo: number | null;
   trackingVies: number | null;
+  /** cliques fora das bolas vermelhas */
+  cliquesErrados: number;
+  /** acertos / (acertos + cliques errados), 0–1 */
+  precisao: number;
 }
 
 export interface Sugestao {
@@ -115,6 +119,7 @@ const MEIA_FAIXA: Record<Confianca, number> = { alta: 0.03, media: 0.05, baixa: 
 
 export function resumir(alvos: readonly MetricasAlvo[], trk: MetricasTracking | null): Resumo {
   const v = alvos.filter((a) => a.acertou);
+  const erros = alvos.reduce((s, a) => s + a.cliquesErrados, 0);
   return {
     alvos: alvos.length,
     acertos: v.length,
@@ -128,6 +133,8 @@ export function resumir(alvos: readonly MetricasAlvo[], trk: MetricasTracking | 
     inversoesPorSeg: media(v.map((a) => a.inversoesPorSeg)),
     trackingNoAlvo: trk ? trk.noAlvo : null,
     trackingVies: trk ? trk.vies : null,
+    cliquesErrados: erros,
+    precisao: v.length + erros > 0 ? v.length / (v.length + erros) : 0,
   };
 }
 

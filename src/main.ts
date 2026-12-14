@@ -10,7 +10,7 @@ import {
   sugerir,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
-import { TEMPOS_CURTO, sortearPreset, type PresetTreino } from './aim/timeline';
+import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
@@ -174,7 +174,7 @@ async function executarRodada(
     preset,
     rotulo: o.rotulo,
     titulo: o.titulo,
-    tempos: o.curta ? TEMPOS_CURTO : undefined,
+    sequencia: o.curta ? SEQ_CURTA : undefined,
     contagemMs: o.curta ? 1_500 : undefined,
   });
   let reg: RegistroRodada | null = null;
@@ -248,6 +248,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     confianca: s.confianca,
     rawInput: reg.rawInput,
     reacaoMs: reacao?.mediana ?? null,
+    precisao: s.resumo.precisao,
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
@@ -259,7 +260,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 /* ---------- modo refinar (estilo PSA) ---------- */
 
 /**
- * Refino: 3 etapas × 2 rodadas curtas de 9 s (cerca de 1 minuto no total). A tela do teste fica aberta entre as
+ * Refino: 3 etapas × 2 rodadas curtas de 10 alvos, sem bola amarela (cerca de 1 minuto no total). A tela do teste fica aberta entre as
  * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
  * O DPI nunca muda: só a sensibilidade varia.
  */
@@ -333,7 +334,7 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
 } else if (import.meta.env.DEV && location.hash === '#popup') {
   mostrarConfig();
-  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '15 segundos'));
+  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '20 bolas vermelhas e a bola amarela, cerca de 30 segundos'));
 } else if (location.hash === '#reacao') {
   mostrarReacao();
 } else {

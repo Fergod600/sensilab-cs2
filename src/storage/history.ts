@@ -35,6 +35,8 @@ export interface ItemHistorico {
   rawInput: boolean;
   /** mediana do tempo de reação nos flicks (ms) */
   reacaoMs?: number | null;
+  /** acertos / (acertos + cliques errados), 0–1 */
+  precisao?: number;
 }
 
 function ler<T>(chave: string): T | null {

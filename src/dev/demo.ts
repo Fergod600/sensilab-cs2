@@ -70,6 +70,16 @@ export async function mostrarCena(
     `<div class="mira-hud"><span class="hud-bloco">Flicks</span><span class="hud-tempo">12,4</span><span class="hud-rotulo">${w}×${h} ${modo} · janela ${window.innerWidth}×${window.innerHeight}</span></div>`,
   );
   const q = new QuadroMira(palco, p, modo === 'esticado');
+  if (location.hash.includes('aviso')) {
+    // tela de preparo da bola amarela
+    palco.insertAdjacentHTML(
+      'beforeend',
+      '<div class="mira-centro"><span class="mira-aviso"><strong>Agora siga a bola amarela</strong>Coloque a mira em cima dela e acompanhe quando ela andar. Não clique.<b>4</b></span></div>',
+    );
+    q.mostrarAlvo(-20, 0, 1.2, 'amarelo');
+    q.posicionarMira(-5, -8);
+    return;
+  }
   // alvo encostado na borda direita e um amarelo à esquerda
   q.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
   q.posicionarMira(-20, 5);

@@ -118,7 +118,7 @@ export function telaConfig(
         <p class="erro" role="alert"></p>
         ${bloqueio ? `<p class="aviso ruim">${esc(bloqueio)}</p>` : ''}
         <div class="acoes acoes-col">
-          <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>15 s</span></button>
+          <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>20 alvos</span></button>
           <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span>1 min</span></button>
         </div>
       </form>
@@ -215,13 +215,13 @@ export function telaConfig(
 
   bIniciar.addEventListener('click', () => {
     if (!ler().ok) return;
-    void confirmarInstrucoes('Teste rápido', '15 segundos').then((ok) => {
+    void confirmarInstrucoes('Teste rápido', '20 bolas vermelhas e a bola amarela, cerca de 30 segundos').then((ok) => {
       if (ok) cb.iniciar(cfg, jogo);
     });
   });
   bRefinar.addEventListener('click', () => {
     if (!ler().ok) return;
-    void confirmarInstrucoes('Teste preciso', '6 rodadas curtas, cerca de 1 minuto').then((ok) => {
+    void confirmarInstrucoes('Teste preciso', '6 rodadas de 10 bolas vermelhas, cerca de 1 minuto', false).then((ok) => {
       if (ok) cb.refinar(cfg, jogo);
     });
   });

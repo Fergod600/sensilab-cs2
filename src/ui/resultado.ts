@@ -61,9 +61,9 @@ export function telaResultado(
         <kbd>R</kbd> repetir com ${sensJogo(s.sensAtual, c)}</p>
       <dl class="stats">
         <div><dt>Acertos</dt><dd>${r.acertos} de ${r.alvos}</dd></div>
+        <div><dt>Precisão</dt><dd>${Math.round(r.precisao * 100)}%</dd></div>
+        <div><dt>Cliques errados</dt><dd>${r.cliquesErrados}</dd></div>
         <div><dt>Tempo por alvo</dt><dd>${(r.tempoMedioMs / 1000).toFixed(2).replace('.', ',')} s</dd></div>
-        <div><dt>Passou do alvo</dt><dd>${r.comOvershoot}×</dd></div>
-        <div><dt>Parou antes</dt><dd>${r.comUndershoot}×</dd></div>
       </dl>
       ${blocoHistorico(jogo, historico)}
     </div>`;
