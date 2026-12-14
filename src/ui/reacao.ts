@@ -29,7 +29,6 @@ import { ligarAtalhos } from './atalhos';
 import { esc } from './fmt';
 
 const MOTIVOS: Record<string, string> = {
-  movendo: 'o mouse já estava se mexendo quando a bola apareceu',
   antecipou: 'você se mexeu antes de ver a bola',
   'sem-movimento': 'não deu para medir',
 };
@@ -47,7 +46,7 @@ export function telaReacao(el: HTMLElement, sinal: AbortSignal, bloqueio: string
         : `<div class="arena" tabindex="-1">
             <div class="arena-inicio">
               <button type="button" class="btn btn-prim b-comecar">Começar</button>
-              <p>Deixe o mouse parado enquanto espera cada bola.</p>
+              <p>Pode mexer o mouse à vontade enquanto espera.</p>
             </div>
           </div>`
     }
@@ -90,10 +89,8 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
   let alvo: Ponto | null = null;
   let anterior: Ponto | null = null;
   let tAparece = 0;
-  let ultimoMovAntes: number | null = null;
   let movimentos: Movimento[] = [];
   let cliquesFora = 0;
-  let ultimoMov: number | null = null;
   let msgTimer = 0;
 
   sig.addEventListener('abort', () => {
@@ -121,8 +118,9 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
     alvoEl.style.top = `${alvo.y}px`;
     alvoEl.hidden = false;
     estado = 'alvo';
-    ultimoMovAntes = ultimoMov;
-    movimentos = [];
+    // guarda só o rastro recente (inclui a posição de antes do alvo aparecer, usada como referência)
+    const agora = performance.now();
+    movimentos = movimentos.filter((m, i) => m.t >= agora - 200 || i === movimentos.length - 1);
     cliquesFora = 0;
     tAparece = performance.now();
     // o alvo fica visível no próximo quadro: usa o horário desse quadro
@@ -138,8 +136,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
       const eventos = lista.length ? lista : [e];
       const caixa = arena.getBoundingClientRect();
       for (const ev of eventos) {
-        ultimoMov = ev.timeStamp;
-        if (estado === 'alvo') movimentos.push({ t: ev.timeStamp, x: ev.clientX - caixa.left, y: ev.clientY - caixa.top });
+        movimentos.push({ t: ev.timeStamp, x: ev.clientX - caixa.left, y: ev.clientY - caixa.top });
       }
     },
     { signal: sig },
@@ -163,7 +160,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
         cliquesFora++;
         return;
       }
-      const r = detectarReacao(movimentos, tAparece, ultimoMovAntes);
+      const r = detectarReacao(movimentos, tAparece, alvo, e.timeStamp, cfg.velMinPx);
       tentativas.push({
         indice: tentativas.length,
         x: alvo.x,
@@ -251,14 +248,12 @@ function resultadoHtml(r: ResumoReacao, _tentativas: readonly Tentativa[]): stri
   const ref = REFERENCIAS.reacaoMedianaMs;
   const cmp = r.reacao ? comparar(r.reacao.mediana, ref) : null;
   const frase = !cmp
-    ? 'Não deu para medir: deixe o mouse parado até a bola aparecer.'
+    ? 'Não deu para medir desta vez. Tente de novo.'
     : Math.abs(cmp.diffMs) < 5
       ? `Igual à média das pessoas (${ref} ms).`
       : cmp.diffMs < 0
         ? `${Math.round(-cmp.diffMs)} ms mais rápido que a média das pessoas (${ref} ms).`
         : `${Math.round(cmp.diffMs)} ms mais lento que a média das pessoas (${ref} ms).`;
-  const dica =
-    r.reacao && r.semReacao > 2 ? '<p class="aviso">Algumas bolas não contaram: deixe o mouse parado até a bola aparecer.</p>' : '';
   return `
     <div class="coluna">
       <section class="no-jogo">
@@ -266,7 +261,6 @@ function resultadoHtml(r: ResumoReacao, _tentativas: readonly Tentativa[]): stri
         <p class="valor">${r.reacao ? Math.round(r.reacao.mediana) : '—'}<small> ms</small></p>
         <p class="sub">${esc(frase)}</p>
       </section>
-      ${dica}
       <div class="acoes acoes-col"><button type="button" class="btn btn-prim b-de-novo">Jogar de novo</button></div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> ou <kbd>R</kbd> jogar de novo</p>
       <dl class="stats">

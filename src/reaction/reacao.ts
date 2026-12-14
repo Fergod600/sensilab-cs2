@@ -1,7 +1,8 @@
 /**
- * Teste de tempo de reação: funções puras (sorteio, detecção do início do movimento, estatísticas).
- * Referências e fontes em docs/pesquisa.md (seção "Tempo de reação").
+ * Tempo de reação: funções puras (sorteio, detecção do início do movimento, estatísticas), usadas na aba Reação e
+ * nos flicks do teste de sensibilidade. Referências e fontes em docs/pesquisa.md (seção "Tempo de reação").
  */
+import type { AlvoRegistro } from '../aim/types';
 
 /** Valores de referência publicados. Não são metas oficiais, só comparação. */
 export const REFERENCIAS = {
@@ -21,12 +22,12 @@ export const CONFIG_REACAO = {
   /** espera aleatória antes de cada alvo, para não dar para antecipar o ritmo */
   atrasoMinMs: 400,
   atrasoMaxMs: 1400,
-  /** deslocamento acumulado que conta como "começou a mover" */
-  limiarMovimentoPx: 3,
+  /** velocidade mínima de aproximação que conta como reação, na aba Reação (px/ms) */
+  velMinPx: 0.1,
+  /** o mesmo para o teste de sensibilidade, em graus/ms (15°/s) */
+  velMinGraus: 0.015,
   /** abaixo disso é antecipação (chute), não reação */
   reacaoMinimaMs: 100,
-  /** se o mouse se mexeu neste intervalo antes do alvo aparecer, não dá para medir a reação daquele alvo */
-  quietoAntesMs: 100,
   margemPx: 12,
 } as const;
 
@@ -90,37 +91,77 @@ export interface Movimento {
   y: number;
 }
 
-export type SemReacao = 'movendo' | 'antecipou' | 'sem-movimento';
+export type SemReacao = 'antecipou' | 'sem-movimento';
 
 export interface ResultadoReacao {
   reacaoMs: number | null;
   motivo?: SemReacao;
 }
 
+/** Janela usada para calcular a velocidade (ms). */
+const JANELA_MS = 16;
+/** Antes disso nenhuma pessoa reage: serve para medir o movimento que já existia (ms). */
+const BASE_MS = 90;
+
 /**
- * Tempo de reação = do alvo aparecer até o mouse começar a se mover em direção a ele
- * (primeiro ponto em que o deslocamento acumulado passa do limiar).
+ * Tempo de reação com o mouse parado OU em movimento.
+ *
+ * Mede a velocidade de aproximação do alvo (quanto a distância até ele diminui por ms). Nos primeiros 90 ms depois
+ * de o alvo aparecer ninguém consegue reagir, então essa velocidade é o "movimento que já existia". A reação é o
+ * primeiro momento em que a aproximação passa desse valor por uma margem clara:
+ * max(velMin, 25% do ganho até o pico). Com o mouse parado, isso é simplesmente o início do movimento.
+ *
+ * @param pontos posições (inclua a última posição antes do alvo aparecer, se houver)
+ * @param tAparece instante em que o alvo apareceu
+ * @param alvo posição do alvo (px, ou graus yaw/pitch)
+ * @param tFim até quando olhar (ex.: o clique de acerto)
+ * @param velMin velocidade mínima de aproximação que conta (mesma unidade de `alvo` por ms)
  */
 export function detectarReacao(
-  movimentos: readonly Movimento[],
+  pontos: readonly Movimento[],
   tAparece: number,
-  ultimoMovimentoAntes: number | null,
-  limiar: number = CONFIG_REACAO.limiarMovimentoPx,
+  alvo: Ponto,
+  tFim: number,
+  velMin: number,
 ): ResultadoReacao {
-  if (ultimoMovimentoAntes !== null && tAparece - ultimoMovimentoAntes < CONFIG_REACAO.quietoAntesMs) {
-    return { reacaoMs: null, motivo: 'movendo' };
+  const pts = pontos.filter((p) => p.t <= tFim);
+  if (pts.length < 2) return { reacaoMs: null, motivo: 'sem-movimento' };
+  const dist = (p: Movimento): number => Math.hypot(p.x - alvo.x, p.y - alvo.y);
+
+  // velocidade de aproximação de cada ponto, sobre uma janela de ~16 ms
+  const vel: { i: number; t: number; v: number }[] = [];
+  let j = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const pi = pts[i]!;
+    while (j + 1 < i && pts[j + 1]!.t <= pi.t - JANELA_MS) j++;
+    const pj = pts[j]!;
+    const dt = pi.t - pj.t;
+    if (dt <= 0) continue;
+    vel.push({ i, t: pi.t, v: (dist(pj) - dist(pi)) / dt });
   }
-  const depois = movimentos.filter((m) => m.t >= tAparece);
-  const origem = depois[0];
-  if (!origem) return { reacaoMs: null, motivo: 'sem-movimento' };
-  for (const m of depois) {
-    if (Math.hypot(m.x - origem.x, m.y - origem.y) >= limiar) {
-      const r = m.t - tAparece;
-      if (r < CONFIG_REACAO.reacaoMinimaMs) return { reacaoMs: null, motivo: 'antecipou' };
-      return { reacaoMs: r };
-    }
-  }
-  return { reacaoMs: null, motivo: 'sem-movimento' };
+
+  const base = vel.filter((x) => x.t >= tAparece && x.t <= tAparece + BASE_MS).map((x) => x.v);
+  const v0 = base.length ? mediana(base) : 0;
+  const depois = vel.filter((x) => x.t >= tAparece);
+  const pico = Math.max(-Infinity, ...depois.map((x) => x.v));
+  if (!depois.length || pico - v0 < velMin) return { reacaoMs: null, motivo: 'sem-movimento' };
+  const limiar = v0 + Math.max(velMin, 0.25 * (pico - v0));
+  const achado = depois.find((x) => x.v >= limiar && x.t > tAparece + BASE_MS * 0.5);
+  if (!achado) return { reacaoMs: null, motivo: 'sem-movimento' };
+  // volta ponto a ponto até onde a aproximação começou a subir (velocidade entre pontos vizinhos)
+  const passo = (k: number): number => (dist(pts[k - 1]!) - dist(pts[k]!)) / Math.max(1e-6, pts[k]!.t - pts[k - 1]!.t);
+  const meio = v0 + 0.5 * (limiar - v0);
+  let k = achado.i;
+  while (k > 1 && pts[k - 1]!.t > tAparece && passo(k - 1) > meio) k--;
+  const r = Math.max(pts[k - 1]!.t, tAparece) - tAparece;
+  if (r < CONFIG_REACAO.reacaoMinimaMs) return { reacaoMs: null, motivo: 'antecipou' };
+  return { reacaoMs: r };
+}
+
+function mediana(v: readonly number[]): number {
+  const o = [...v].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m]! : (o[m - 1]! + o[m]!) / 2;
 }
 
 export interface Estatisticas {
@@ -196,4 +237,19 @@ export function resumir(tentativas: readonly Tentativa[], antecipacoes: number):
     antecipacoes,
     semReacao: tentativas.length - reacoes.length,
   };
+}
+
+/**
+ * Reação nos flicks do teste de sensibilidade: do alvo aparecer até a mira começar a ir em direção a ele.
+ * Usa as amostras de yaw/pitch (graus) de cada alvo. Alvos sem medida válida são ignorados.
+ */
+export function reacoesDosFlicks(alvos: readonly AlvoRegistro[]): number[] {
+  const r: number[] = [];
+  for (const a of alvos) {
+    if (a.tipo !== 'flick' || a.tAcerto === undefined) continue;
+    const pts = a.amostras.map((m) => ({ t: m.t, x: m.yaw, y: m.pitch }));
+    const res = detectarReacao(pts, a.tInicio, { x: a.yaw, y: a.pitch }, a.tAcerto, CONFIG_REACAO.velMinGraus);
+    if (res.reacaoMs !== null) r.push(res.reacaoMs);
+  }
+  return r;
 }

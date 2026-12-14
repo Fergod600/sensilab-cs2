@@ -33,6 +33,8 @@ export interface ItemHistorico {
   direcao: 'reduzir' | 'aumentar' | 'manter';
   confianca: 'baixa' | 'media' | 'alta';
   rawInput: boolean;
+  /** mediana do tempo de reação nos flicks (ms) */
+  reacaoMs?: number | null;
 }
 
 function ler<T>(chave: string): T | null {

@@ -2,6 +2,7 @@
 import type { EstadoRefino, Sugestao } from '../analysis/suggest';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
+import { REFERENCIAS, type Estatisticas } from '../reaction/reacao';
 import { esc } from './fmt';
 
 export interface AcoesResultado {
@@ -35,6 +36,7 @@ export function telaResultado(
   s: Sugestao,
   historico: readonly ItemHistorico[],
   acoes: AcoesResultado,
+  reacao: Estatisticas | null = null,
 ): void {
   const c = jogo.sensi.casas;
   const r = s.resumo;
@@ -48,6 +50,7 @@ export function telaResultado(
     <div class="coluna">
       ${blocoNoJogo(jogo, s.sensRecomendada, s.sensAtual, s.dpi)}
       <p class="motivo">${esc(motivo(s))}</p>
+      ${blocoReacao(reacao)}
       ${dicas.map((d) => `<p class="aviso">${esc(d)}</p>`).join('')}
       <div class="acoes acoes-col">
         ${mudou ? `<button type="button" class="btn btn-prim a-sug">Testar ${sensJogo(s.sensRecomendada, c)}</button>` : ''}
@@ -76,6 +79,7 @@ export function telaResultadoRefino(
   rawInput: boolean,
   historico: readonly ItemHistorico[],
   acoes: AcoesResultado,
+  reacao: Estatisticas | null = null,
 ): void {
   const c = jogo.sensi.casas;
   const mudou = sensJogo(e.centro, c) !== sensJogo(sensInicial, c);
@@ -83,6 +87,7 @@ export function telaResultadoRefino(
     <div class="coluna">
       ${blocoNoJogo(jogo, e.centro, sensInicial, dpi)}
       <p class="motivo">Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.</p>
+      ${blocoReacao(reacao)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
       <div class="acoes acoes-col">
         ${mudou ? `<button type="button" class="btn btn-prim a-sug">Teste rápido com ${sensJogo(e.centro, c)}</button>` : ''}
@@ -94,6 +99,21 @@ export function telaResultadoRefino(
       ${blocoHistorico(jogo, historico)}
     </div>`;
   ligarAcoes(raiz, acoes);
+}
+
+/** Tempo de reação medido nos flicks do próprio teste, comparado com a média das pessoas. */
+function blocoReacao(reacao: Estatisticas | null): string {
+  if (!reacao) return '';
+  const ref = REFERENCIAS.reacaoMedianaMs;
+  const v = Math.round(reacao.mediana);
+  const d = v - ref;
+  const frase =
+    Math.abs(d) < 5 ? 'igual à média das pessoas' : d < 0 ? `${-d} ms mais rápido que a média` : `${d} ms mais lento que a média`;
+  return `<div class="reacao-linha">
+    <span class="rl-rotulo">Tempo de reação</span>
+    <strong>${v} ms</strong>
+    <span class="rl-comp">${frase} (${ref} ms)</span>
+  </div>`;
 }
 
 /** O número para colocar no jogo, com o comando pronto para copiar. O DPI nunca muda. */
@@ -122,6 +142,7 @@ function blocoHistorico(jogo: GameProfile, h: readonly ItemHistorico[]): string 
         <span>${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
         <span>${i.tipo === 'refino' ? 'Preciso' : 'Rápido'}</span>
         <span class="num">${sensJogo(i.sensAtual, c)} → <strong>${sensJogo(i.sensRecomendada, c)}</strong></span>
+        <span class="num rl-hist">${typeof i.reacaoMs === 'number' ? `${Math.round(i.reacaoMs)} ms` : '—'}</span>
       </li>`;
     })
     .join('');

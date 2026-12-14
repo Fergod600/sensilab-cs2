@@ -989,3 +989,33 @@ kbd {
 .mira-convite {
   font-size: clamp(1.2rem, 3.2vh, 2.6rem);
 }
+
+/* tempo de reação no resultado da sensi */
+.reacao-linha {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.reacao-linha strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.rl-rotulo,
+.rl-comp {
+  color: var(--text-2);
+  font-size: 0.95rem;
+}
+.lista-hist li .rl-hist {
+  margin-left: 0;
+  min-width: 5ch;
+  text-align: right;
+  color: var(--text-2);
+}

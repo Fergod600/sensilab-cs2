@@ -103,3 +103,14 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     ou nas laterais; esticado ocupa a tela toda e estica também a imagem de fundo, como o jogo). A mira e os textos do
     teste escalam com a altura da tela (de notebooks a 4K), e o alvo é redesenhado quando a janela muda de tamanho
     (ex.: ao entrar em tela cheia). Verificado em 16:9, 16:10, ultrawide e 5:4 (`#cena?r=LxA&m=modo`, só em dev).
+43. **Reação com o mouse em movimento** (substitui a decisão 26): a reação é o momento em que a mira começa a
+    *acelerar em direção ao alvo*. Mede a velocidade de aproximação (redução da distância ao alvo, janela de 16 ms);
+    o movimento dos primeiros 90 ms depois de o alvo aparecer é o "movimento que já existia" (ninguém reage tão
+    rápido); a reação é o primeiro ponto acima de max(velocidade mínima, 25% do ganho até o pico), recuando ponto a
+    ponto até onde a subida começou. Com o mouse parado, é o início do movimento. Abaixo de 100 ms não conta. Alvos
+    sem medida são ignorados em silêncio (sem aviso para o jogador). Velocidade mínima: 0,1 px/ms na aba Reação,
+    15°/s no teste de sensi.
+44. **Um teste só para sensi e reação**: o teste de sensibilidade mede a reação em cada flick acertado (do alvo
+    aparecer até a mira começar a ir para ele) e o resultado mostra a sensi sugerida e o tempo de reação (mediana),
+    comparado com a média de 273 ms. No teste preciso, a reação junta os flicks de todas as rodadas. O histórico
+    guarda a reação de cada teste. A aba Reação continua disponível como teste separado.

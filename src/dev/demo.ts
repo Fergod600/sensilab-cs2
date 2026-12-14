@@ -4,6 +4,7 @@
  */
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../analysis/metrics';
 import { sugerir } from '../analysis/suggest';
+import { estatisticas } from '../reaction/reacao';
 import { CS2 } from '../core/games';
 import { telaResultado } from '../ui/resultado';
 import { alvoSintetico, trackingSintetico } from '../../tests/helpers';
@@ -41,13 +42,14 @@ export function mostrarDemo(el: HTMLElement): void {
   const trk = metricasTracking(trackingSintetico(0.8), 1.2, 0);
   const s = sugerir({ jogo: CS2, sens: 1.6, dpi: 800, rawInput: true, alvos, tracking: trk });
   const nada = (): void => undefined;
-  telaResultado(el, CS2, s, [], {
-    testarSugerida: nada,
-    repetir: nada,
-    refinar: nada,
-    configurar: nada,
-    limparHistorico: nada,
-  });
+  telaResultado(
+    el,
+    CS2,
+    s,
+    [],
+    { testarSugerida: nada, repetir: nada, refinar: nada, configurar: nada, limparHistorico: nada },
+    estatisticas([231, 248, 262, 219, 240, 255]),
+  );
 }
 
 /** #cena: quadro com um alvo na borda do campo de visão e a mira no centro (sem pointer lock). */
@@ -90,7 +92,7 @@ export async function mostrarDemoReacao(el: HTMLElement): Promise<void> {
       y: 0,
       atrasoMs: 400 + ((i * 137) % 1000),
       reacaoMs: r,
-      motivoSemReacao: r === null ? ('movendo' as const) : undefined,
+      motivoSemReacao: r === null ? ('sem-movimento' as const) : undefined,
       cliqueMs: (r ?? 250) + 160 + ((i * 53) % 90),
       cliquesFora: i % 7 === 0 ? 1 : 0,
     })),

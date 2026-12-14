@@ -33,8 +33,8 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    resolução do jogo (a do seu monitor é detectada). O teste se ajusta a qualquer monitor: 16:9, 16:10, ultrawide, 4:3, 5:4.
 2. **Teste rápido (15 s)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
    clique, só mantenha a mira em cima dela. Esc cancela.
-3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, e uma frase com o
-   motivo.
+3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, uma frase com o
+   motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
 4. **Teste preciso (1 min)**: 6 rodadas curtas comparando uma sensi menor e outra maior, no estilo PSA.
 
 O DPI nunca muda nos testes: só a sensibilidade é ajustada.
@@ -45,7 +45,8 @@ se repete em sequência. Um som curto toca a cada acerto (botão de som no topo)
 
 Atalhos no resultado: **Espaço** faz a ação principal e **R** repete com a mesma sensi.
 
-Na aba **Reação**, clique em 20 bolas vermelhas que aparecem em lugares e momentos aleatórios. A app mostra seu tempo
+Na aba **Reação**, clique em 20 bolas vermelhas que aparecem em lugares e momentos aleatórios (pode mexer o mouse à
+vontade enquanto espera). A app mostra seu tempo
 de reação e compara com a média das pessoas (273 ms, Human Benchmark).
 
 Se o mouse parecer rápido ou lento demais no teste (telas com zoom do Windows em 125% ou 150%), use a calibração no

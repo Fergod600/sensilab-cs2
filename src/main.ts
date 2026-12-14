@@ -11,6 +11,7 @@ import {
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import { TEMPOS_CURTO, sortearPreset, type PresetTreino } from './aim/timeline';
+import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
 import { JOGOS, type GameProfile } from './core/games';
@@ -233,6 +234,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
   const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk });
+  const reacao = estatisticas(reacoesDosFlicks(reg.alvos));
   adicionarHistorico({
     tipo: 'rodada',
     jogoId: jogo.id,
@@ -245,9 +247,10 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     direcao: s.direcao,
     confianca: s.confianca,
     rawInput: reg.rawInput,
+    reacaoMs: reacao?.mediana ?? null,
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
-  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes));
+  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
   // Espaço = botão principal da tela; R = repetir com a mesma sensi
   const mudou = s.sensRecomendada.toFixed(jogo.sensi.casas) !== sens.toFixed(jogo.sensi.casas);
   ligarAtalhos(ctrlTela.signal, { espaco: mudou ? acoes.testarSugerida : acoes.refinar, r: acoes.repetir });
@@ -263,6 +266,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   let estado = iniciarRefino(sensInicial);
   let tudoRaw = true;
+  const reacoes: number[] = [];
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
@@ -283,6 +287,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       });
       if (!reg) return telaCancelada(() => void refinar(jogo, sensInicial));
       tudoRaw &&= reg.rawInput;
+      reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);
       pontos.push(pontuacaoRodada(alvos, trk));
     }
@@ -306,10 +311,11 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     direcao: estado.centro < sensInicial ? 'reduzir' : estado.centro > sensInicial ? 'aumentar' : 'manter',
     confianca: tudoRaw ? 'alta' : 'baixa',
     rawInput: tudoRaw,
+    reacaoMs: estatisticas(reacoes)?.mediana ?? null,
   });
   const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
   casca((el) =>
-    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino),
+    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes)),
   );
   const mudouRefino = estado.centro.toFixed(c) !== sensInicial.toFixed(c);
   ligarAtalhos(ctrlTela.signal, { espaco: mudouRefino ? acoesRefino.testarSugerida : acoesRefino.refinar, r: acoesRefino.refinar });
