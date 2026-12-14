@@ -2,7 +2,7 @@
 
 Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode ser revista.
 
-1. **Stack: Vite + TypeScript strict + Three.js + Vitest, sem framework de UI.** Three.js dá `PerspectiveCamera`
+1. **Stack: Vite + TypeScript strict + Vitest, sem framework de UI** (Three.js foi usado até a decisão 34). Three.js dá `PerspectiveCamera`
    com FOV vertical (projeção igual à do jogo); a UI tem só 3 telas, então TS puro basta.
 2. **Gráficos em SVG feito à mão**, sem biblioteca de gráficos.
 3. **FOV vertical fixo em 73,74°** (90° horizontais em 4:3, Hor+). O aspecto da câmera muda conforme a proporção.
@@ -71,3 +71,17 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
 33. **Instruções das bolas em pop-up**: não aparecem mais na tela inicial nem na tela "Clique para começar". Ao escolher
     "Teste rápido" ou "Teste preciso", um pop-up (`<dialog>`) mostra as instruções com os botões "Entendi" (começa) e
     "Voltar" (Esc ou clique fora também voltam). O lembrete "Siga a bola amarela" continua no próprio teste.
+34. **Quadro 2D no lugar da cena 3D**: o Three.js (~530 kB) saiu. O teste é um quadro com a imagem de fundo, a mira e
+    o alvo como elementos HTML movidos por `transform` (sem WebGL, sem redesenhar o fundo). A mira se move pelo
+    quadro em vez de a câmera girar. Posição na tela = projeção do jogo (x = centro + fx·tan(yaw)), então um alvo
+    aparece onde apareceria no jogo e exige o mesmo movimento de mão. Os alvos são desenhados como círculos com o raio
+    do centro da tela; o acerto continua sendo medido em graus. A mira para na borda do quadro, e os alvos e o
+    trajeto da bola amarela foram limitados para caber nele. JS total ≈ 51 kB (≈ 19 kB gzip) + imagem de 128 kB.
+35. **Som de acerto** gerado com Web Audio (bipe de 90 ms), sem arquivo de áudio. Também na aba Reação.
+36. **5 presets de treino** (Horizontal, Diagonais, Longe, Perto, Misto), cada um com roteiro fixo (seed própria) e um
+    estilo de flick (desvio vertical e faixa de distância). Sorteio sem repetir o anterior; o último fica salvo no
+    navegador. No teste preciso, as duas rodadas de uma etapa usam o mesmo preset (comparação justa) e cada etapa
+    usa um preset diferente.
+37. **Imagem de fundo** (`src/assets/fundo-quadro.jpg`) fornecida pelo usuário, usada no quadro do teste e na aba
+    Reação, com um escurecimento leve para os alvos aparecerem. É um print de um jogo: o uso público pode ter
+    restrição de direitos autorais.

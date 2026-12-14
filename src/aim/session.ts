@@ -1,15 +1,25 @@
 /**
- * Uma rodada de 15 s: contagem regressiva, flicks → micro-ajuste → tracking.
+ * Uma rodada de 15 s num quadro 2D: contagem regressiva, flicks → micro-ajuste → tracking.
  * Converte movementX/Y em rotação exatamente como o jogo: graus = counts × sensi × m_yaw.
  */
-import { anguloEntre, wrap180 } from '../core/fov';
+import { anguloEntre } from '../core/fov';
 import type { Projecao } from '../core/fov';
 import type { GameProfile } from '../core/games/types';
 import { countsParaGraus } from '../core/sensitivity';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
-import { COR_TRACKING } from './instrucoes';
-import { CenaMira } from './scene';
-import { BLOCOS, Roteiro, TEMPOS_COMPLETO, blocoNoTempo, type Bloco, type Tempos, type TrajetoriaTracking } from './timeline';
+import { QuadroMira } from './quadro';
+import { tocarAcerto } from './som';
+import {
+  BLOCOS,
+  PRESETS,
+  Roteiro,
+  TEMPOS_COMPLETO,
+  blocoNoTempo,
+  type Bloco,
+  type PresetTreino,
+  type Tempos,
+  type TrajetoriaTracking,
+} from './timeline';
 import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
 
 export const CONTAGEM_MS = 3000;
@@ -29,6 +39,8 @@ export interface OpcoesRodada {
   contagemMs?: number;
   /** Título mostrado acima de "Clique para começar" (ex.: etapa do refino). */
   titulo?: string;
+  /** Preset de treino (roteiro e estilo dos flicks). */
+  preset?: PresetTreino;
 }
 
 
@@ -50,7 +62,7 @@ export class RodadaMira {
   private pitch = 0;
   private t0 = 0;
   private ativo = false;
-  private cena!: CenaMira;
+  private cena!: QuadroMira;
   private alvoAtual: AlvoRegistro | null = null;
   private alvos: AlvoRegistro[] = [];
   private tracking: FrameTracking[] = [];
@@ -66,30 +78,27 @@ export class RodadaMira {
   private readonly hudTempo: HTMLElement;
   private readonly hudBloco: HTMLElement;
   private readonly hudCentro: HTMLElement;
-  private readonly canvas: HTMLCanvasElement;
   private readonly degX: number;
   private readonly degY: number;
   private readonly tempos: Tempos;
 
   constructor(
-    raiz: HTMLElement,
+    private readonly raiz: HTMLElement,
     private readonly o: OpcoesRodada,
   ) {
-    this.roteiro = new Roteiro(o.seed, o.projecao.hfov / 2);
+    const preset = o.preset ?? PRESETS[4]!;
+    this.roteiro = new Roteiro(o.seed, o.projecao.hfov / 2, preset);
     this.tempos = o.tempos ?? TEMPOS_COMPLETO;
     // graus por count já com calibração
     this.degX = countsParaGraus(1, o.sens, o.jogo.yaw, o.fatorCalibracao);
     this.degY = countsParaGraus(1, o.sens, o.jogo.pitch, o.fatorCalibracao);
     raiz.innerHTML = `
-      <canvas class="mira-canvas"></canvas>
-      <div class="mira-cruz" aria-hidden="true"></div>
       <div class="mira-hud">
         <span class="hud-bloco"></span>
         <span class="hud-tempo"></span>
-        <span class="hud-rotulo">${o.rotulo ?? ''}</span>
+        <span class="hud-rotulo">${[o.rotulo, `Treino ${preset.id}: ${preset.nome}`].filter(Boolean).join(' · ')}</span>
       </div>
       <div class="mira-centro" role="status" aria-live="polite"></div>`;
-    this.canvas = raiz.querySelector('canvas')!;
     this.hudTempo = raiz.querySelector('.hud-tempo')!;
     this.hudBloco = raiz.querySelector('.hud-bloco')!;
     this.hudCentro = raiz.querySelector('.mira-centro')!;
@@ -97,8 +106,8 @@ export class RodadaMira {
 
   /** Inicia a rodada. Deve ser chamado a partir de um clique (pointer lock exige gesto do usuário). */
   async iniciar(): Promise<RegistroRodada> {
-    this.cena = new CenaMira(this.canvas, this.o.projecao, this.o.esticado);
-    this.cena.render(0, 0);
+    this.cena = new QuadroMira(this.raiz, this.o.projecao, this.o.esticado);
+    this.cena.posicionarMira(0, 0);
     try {
       this.raw = (await this.esperarCliqueETravar()).raw;
     } catch (e) {
@@ -123,7 +132,7 @@ export class RodadaMira {
    * o Three.js o gesto do botão "Começar" já foi consumido, então pedimos um clique na própria tela do teste.
    */
   private esperarCliqueETravar(): Promise<{ raw: boolean }> {
-    const palco = this.canvas.parentElement!;
+    const palco = this.raiz;
     palco.classList.add('aguardando');
     const convite = (txt: string): string =>
       `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<small>Esc cancela</small></span>`;
@@ -145,7 +154,7 @@ export class RodadaMira {
       const tentar = (e: MouseEvent): void => {
         if (e.button !== 0) return;
         // chamado de forma síncrona dentro do clique
-        travarPonteiro(this.canvas).then(
+        travarPonteiro(this.raiz).then(
           (r) => {
             limpar();
             resolve(r);
@@ -183,6 +192,7 @@ export class RodadaMira {
       a.amostras.push({ t, yaw: this.yaw, pitch: this.pitch });
       this.alvoAtual = null;
       this.cena.esconderAlvo();
+      tocarAcerto();
       if (this.blocoAtual === 'flick' || this.blocoAtual === 'micro') this.criarAlvo(this.blocoAtual, t);
     } else {
       a.cliquesErrados++;
@@ -190,8 +200,11 @@ export class RodadaMira {
   };
 
   private mover(dx: number, dy: number, tAbs: number): void {
-    this.yaw = wrap180(this.yaw + dx * this.degX);
-    this.pitch = Math.max(-89, Math.min(89, this.pitch - dy * this.degY));
+    // a mira para na borda do quadro (= borda do campo de visão)
+    const mh = this.cena.meioH;
+    const mv = this.cena.meioV;
+    this.yaw = Math.max(-mh, Math.min(mh, this.yaw + dx * this.degX));
+    this.pitch = Math.max(-mv, Math.min(mv, this.pitch - dy * this.degY));
     if (this.ativo && this.alvoAtual) {
       this.alvoAtual.amostras.push({ t: tAbs - this.t0, yaw: this.yaw, pitch: this.pitch });
     }
@@ -223,7 +236,7 @@ export class RodadaMira {
     if (t < 0) {
       this.hudCentro.textContent = String(Math.ceil(-t / 1000));
       this.hudBloco.textContent = 'Prepare-se';
-      this.cena.render(this.yaw, this.pitch);
+      this.cena.posicionarMira(this.yaw, this.pitch);
       return;
     }
     if (!this.ativo) {
@@ -239,7 +252,7 @@ export class RodadaMira {
 
     if (bloco === 'tracking' && this.trajetoria) {
       const p = this.trajetoria.em(t - this.tempos.microFim);
-      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, COR_TRACKING);
+      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, 'amarelo');
       this.tracking.push({
         t,
         yaw: this.yaw,
@@ -257,7 +270,7 @@ export class RodadaMira {
       this.hudCentro.textContent = t - this.tempos.microFim < 1_200 ? 'Siga a bola amarela, sem clicar' : '';
     }
     this.hudTempo.textContent = (Math.max(0, this.tempos.total - t) / 1000).toFixed(1).replace('.', ',');
-    this.cena.render(this.yaw, this.pitch);
+    this.cena.posicionarMira(this.yaw, this.pitch);
   };
 
   private trocarBloco(novo: Bloco, t: number): void {
@@ -267,7 +280,7 @@ export class RodadaMira {
     this.blocoAtual = novo;
     if (novo === 'micro') this.criarAlvo('micro', t);
     else if (novo === 'tracking')
-      this.trajetoria = this.roteiro.trajetoriaTracking(this.yaw, this.pitch, this.tempos.total - this.tempos.microFim);
+      this.trajetoria = this.roteiro.trajetoriaTracking(null, this.pitch, this.tempos.total - this.tempos.microFim);
     else if (novo === 'fim') this.encerrar(null);
   }
 

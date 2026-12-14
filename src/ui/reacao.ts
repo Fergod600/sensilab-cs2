@@ -23,6 +23,8 @@ import {
   limparHistoricoReacao,
   type ItemReacao,
 } from '../storage/history';
+import fundoUrl from '../assets/fundo-quadro.jpg';
+import { tocarAcerto } from '../aim/som';
 import { esc } from './fmt';
 
 const MOTIVOS: Record<string, string> = {
@@ -66,6 +68,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
     <div class="arena-hud"><span class="hud-n">Alvo 1 de ${cfg.totalAlvos}</span><span class="hud-msg" role="status"></span></div>
     <div class="alvo-reacao" hidden></div>`;
   arena.classList.add('rodando');
+  arena.style.backgroundImage = `linear-gradient(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.28)), url("${fundoUrl}")`;
   arena.focus();
   const alvoEl = arena.querySelector<HTMLElement>('.alvo-reacao')!;
   const hudN = arena.querySelector<HTMLElement>('.hud-n')!;
@@ -171,6 +174,7 @@ function rodar(el: HTMLElement, arena: HTMLElement, sinal: AbortSignal, bloqueio
         cliquesFora,
       });
       alvoEl.hidden = true;
+      tocarAcerto();
       anterior = alvo;
       alvo = null;
       if (tentativas.length >= cfg.totalAlvos) {

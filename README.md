@@ -38,6 +38,10 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 O DPI nunca muda nos testes: só a sensibilidade é ajustada.
 
+O teste roda num quadro 2D leve (sem 3D e sem bibliotecas: só HTML/CSS e Web Audio), pensado para Chrome, Edge, Brave e
+Firefox. Cada rodada usa um de 5 presets de treino (Horizontal, Diagonais, Longe, Perto, Misto), e o mesmo preset nunca
+se repete em sequência. Um som curto toca a cada acerto.
+
 Na aba **Reação**, clique em 20 bolas vermelhas que aparecem em lugares e momentos aleatórios. A app mostra seu tempo
 de reação e compara com a média das pessoas (273 ms, Human Benchmark).
 
@@ -82,7 +86,7 @@ valor recomendado. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes
 
 ```
 src/core/        conversões puras (sensibilidade, FOV) e perfis de jogos
-src/aim/         teste de mira: input (pointer lock), cena Three.js, roteiro de 15 s, sessão
+src/aim/         teste de mira: input (pointer lock), quadro 2D, som, roteiro de 15 s e presets, sessão
 src/analysis/    métricas por alvo/tracking e algoritmo de sugestão/refino
 src/ui/          telas (configuração, resultado), régua, gráfico
 src/reaction/    teste de tempo de reação (sorteio, detecção, estatísticas)

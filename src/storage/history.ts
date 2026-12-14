@@ -112,3 +112,16 @@ export function adicionarHistoricoReacao(item: Omit<ItemReacao, 'id' | 'data'>):
 export function limparHistoricoReacao(): void {
   gravar(CHAVE_REACAO, []);
 }
+
+/* ---------- último preset de treino (para não repetir em sequência) ---------- */
+
+const CHAVE_PRESET = 'sensilab:preset:v1';
+
+export function lerUltimoPreset(): number | null {
+  const v = ler<number>(CHAVE_PRESET);
+  return typeof v === 'number' ? v : null;
+}
+
+export function salvarUltimoPreset(id: number): void {
+  gravar(CHAVE_PRESET, id);
+}

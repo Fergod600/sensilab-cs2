@@ -10,6 +10,7 @@ import {
   sugerir,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
+import { TEMPOS_CURTO, sortearPreset, type PresetTreino } from './aim/timeline';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
 import { JOGOS, type GameProfile } from './core/games';
@@ -19,7 +20,9 @@ import {
   lerConfig,
   lerHistorico,
   limparHistorico,
+  lerUltimoPreset,
   salvarConfig,
+  salvarUltimoPreset,
   type ConfigUsuario,
 } from './storage/history';
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
@@ -108,7 +111,12 @@ function mostrarConfig(): void {
   );
 }
 
-let seedBase = Math.floor(Math.random() * 1e9);
+/** Próximo preset de treino: nunca repete o da rodada anterior (fica salvo entre visitas). */
+function proximoPreset(): PresetTreino {
+  const p = sortearPreset(lerUltimoPreset());
+  salvarUltimoPreset(p.id);
+  return p;
+}
 
 interface OpcoesExecucao {
   rotulo?: string;
@@ -118,7 +126,12 @@ interface OpcoesExecucao {
   fecharAoFim?: boolean;
 }
 
-async function executarRodada(jogo: GameProfile, sens: number, seed: number, o: OpcoesExecucao = {}): Promise<RegistroRodada | null> {
+async function executarRodada(
+  jogo: GameProfile,
+  sens: number,
+  preset: PresetTreino,
+  o: OpcoesExecucao = {},
+): Promise<RegistroRodada | null> {
   const projecao = calcProjecao(jogo, { largura: cfg.largura, altura: cfg.altura }, cfg.modo, proporcaoMonitor());
   palco.hidden = false;
   if (!document.fullscreenElement) {
@@ -130,14 +143,14 @@ async function executarRodada(jogo: GameProfile, sens: number, seed: number, o: 
   }
   // Three.js só é carregado quando o teste começa (bundle inicial menor)
   const { RodadaMira, RodadaCancelada } = await import('./aim/session');
-  const { TEMPOS_CURTO } = await import('./aim/timeline');
   const rodada = new RodadaMira(palco, {
     jogo,
     sens,
     projecao,
     esticado: cfg.modo === 'esticado',
     fatorCalibracao: cfg.fatorCalibracao,
-    seed,
+    seed: preset.seed,
+    preset,
     rotulo: o.rotulo,
     titulo: o.titulo,
     tempos: o.curta ? TEMPOS_CURTO : undefined,
@@ -196,7 +209,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 }
 
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
-  const reg = await executarRodada(jogo, sens, seedBase++, { rotulo: `Sensi ${num(sens, jogo.sensi.casas)}` });
+  const reg = await executarRodada(jogo, sens, proximoPreset(), { rotulo: `Sensi ${num(sens, jogo.sensi.casas)}` });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
   const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk });
@@ -232,12 +245,13 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
     const ordem = estado.etapa % 2 === 0 ? [baixa, alta] : [alta, baixa];
-    const seed = seedBase++;
+    // um preset por etapa: as duas sensis da etapa jogam exatamente o mesmo roteiro
+    const preset = proximoPreset();
     const pontos: number[] = [];
     for (let i = 0; i < 2; i++) {
       const sens = ordem[i]!;
       const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
-      const reg = await executarRodada(jogo, sens, seed, {
+      const reg = await executarRodada(jogo, sens, preset, {
         rotulo: `${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
         titulo: `Teste preciso: rodada ${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
         curta: true,

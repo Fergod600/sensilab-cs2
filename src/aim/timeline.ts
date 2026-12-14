@@ -53,6 +53,34 @@ function entre(rng: () => number, min: number, max: number): number {
   return min + (max - min) * rng();
 }
 
+/**
+ * Presets de treino: cada um tem um roteiro fixo (seed própria) e um estilo de flick.
+ * O mesmo preset nunca é usado duas vezes seguidas (ver sortearPreset).
+ */
+export interface PresetTreino {
+  id: number;
+  nome: string;
+  seed: number;
+  /** desvio vertical máximo dos flicks (graus) */
+  pitchMax: number;
+  /** fatia da faixa de distância usada pelos flicks (0 = mais perto, 1 = mais longe) */
+  faixa: readonly [number, number];
+}
+
+export const PRESETS: readonly PresetTreino[] = [
+  { id: 1, nome: 'Horizontal', seed: 1101, pitchMax: 2, faixa: [0, 1] },
+  { id: 2, nome: 'Diagonais', seed: 2203, pitchMax: 12, faixa: [0, 1] },
+  { id: 3, nome: 'Longe', seed: 3307, pitchMax: 6, faixa: [0.4, 1] },
+  { id: 4, nome: 'Perto', seed: 4409, pitchMax: 6, faixa: [0, 0.6] },
+  { id: 5, nome: 'Misto', seed: 5501, pitchMax: 8, faixa: [0, 1] },
+];
+
+/** Escolhe um preset aleatório diferente do anterior. */
+export function sortearPreset(anteriorId: number | null, aleatorio: () => number = Math.random): PresetTreino {
+  const opcoes = PRESETS.filter((p) => p.id !== anteriorId);
+  return opcoes[Math.min(opcoes.length - 1, Math.floor(aleatorio() * opcoes.length))]!;
+}
+
 export interface PosicaoAlvo {
   yaw: number;
   pitch: number;
@@ -67,23 +95,34 @@ export class Roteiro {
    * @param seed semente do roteiro
    * @param meioHfov metade do FOV horizontal renderizado — flicks ficam sempre visíveis
    */
-  constructor(seed: number, private readonly meioHfov: number) {
+  /** maior |yaw| que um alvo pode ter: a mira e o alvo ficam sempre dentro do quadro */
+  private readonly limYaw: number;
+
+  constructor(
+    seed: number,
+    private readonly meioHfov: number,
+    private readonly preset: PresetTreino = PRESETS[4]!,
+  ) {
     this.rng = criarRng(seed);
+    this.limYaw = meioHfov - 3;
   }
 
-  /** Próximo alvo de flick: lado alternado, distância 15°–60° limitada ao que cabe na tela. */
+  /**
+   * Próximo alvo de flick: distância 15°–60° (limitada ao que cabe no quadro), lado alternado quando possível.
+   * O alvo sempre fica dentro do quadro: se o lado da vez não cabe, usa o outro.
+   */
   proximoFlick(mYaw: number, mPitch: number): PosicaoAlvo {
     const b = BLOCOS.flick;
     const distMax = Math.max(b.distMin + 5, Math.min(b.distMax, this.meioHfov - 4));
-    const dist = entre(this.rng, b.distMin, distMax);
-    const dPitch = entre(this.rng, -1, 1) * Math.min(b.pitchMax, dist * 0.3);
-    const dYaw = Math.sqrt(Math.max(0, dist * dist - dPitch * dPitch)) * this.ladoFlick;
-    this.ladoFlick *= -1;
-    return {
-      yaw: wrap180(mYaw + dYaw),
-      pitch: limitarPitch(mPitch + dPitch),
-      raio: b.raio,
-    };
+    const [f0, f1] = this.preset.faixa;
+    const dist = entre(this.rng, b.distMin + (distMax - b.distMin) * f0, b.distMin + (distMax - b.distMin) * f1);
+    const dPitch = entre(this.rng, -1, 1) * Math.min(this.preset.pitchMax, dist * 0.3);
+    const dYaw = Math.sqrt(Math.max(0, dist * dist - dPitch * dPitch));
+    let lado = this.ladoFlick;
+    if (Math.abs(mYaw + lado * dYaw) > this.limYaw) lado = -lado;
+    this.ladoFlick = -lado;
+    const yaw = Math.max(-this.limYaw, Math.min(this.limYaw, mYaw + lado * dYaw));
+    return { yaw: wrap180(yaw), pitch: limitarPitch(mPitch + dPitch), raio: b.raio };
   }
 
   /** Próximo alvo de micro-ajuste: 2°–8° em qualquer direção. */
@@ -91,16 +130,20 @@ export class Roteiro {
     const b = BLOCOS.micro;
     const dist = entre(this.rng, b.distMin, b.distMax);
     const ang = entre(this.rng, 0, Math.PI * 2);
+    let dYaw = dist * Math.cos(ang);
+    // espelha para dentro se sair do quadro
+    if (Math.abs(mYaw + dYaw) > this.limYaw) dYaw = -dYaw;
     return {
-      yaw: wrap180(mYaw + dist * Math.cos(ang)),
+      yaw: wrap180(Math.max(-this.limYaw, Math.min(this.limYaw, mYaw + dYaw))),
       pitch: limitarPitch(mPitch + dist * Math.sin(ang)),
       raio: b.raio,
     };
   }
 
   /** Cria a trajetória do alvo de tracking (strafe horizontal; 2–3 viradas em 4 s, 1 virada em blocos curtos). */
+  /** @param yaw0 yaw inicial; null = posição automática que mantém o trajeto dentro do quadro */
   trajetoriaTracking(
-    yaw0: number,
+    yaw0: number | null,
     pitch0: number,
     dur: number = BLOCOS.tracking.fim - BLOCOS.tracking.inicio,
   ): TrajetoriaTracking {
@@ -112,7 +155,9 @@ export class Roteiro {
       viradas.push(fatia * i + entre(this.rng, -fatia * 0.25, fatia * 0.25));
     }
     const dir0 = this.rng() < 0.5 ? -1 : 1;
-    return new TrajetoriaTracking(yaw0, limitarPitch(pitch0), BLOCOS.tracking.velocidade, dir0, viradas);
+    // começa um pouco para o lado oposto ao da primeira corrida, para o trajeto caber no quadro
+    const inicio = Math.max(-this.limYaw + 20, Math.min(this.limYaw - 20, yaw0 === null ? -dir0 * 20 : yaw0));
+    return new TrajetoriaTracking(inicio, limitarPitch(pitch0), BLOCOS.tracking.velocidade, dir0, viradas);
   }
 }
 

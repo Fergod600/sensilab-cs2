@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, TEMPOS_CURTO, blocoNoTempo, criarRng } from '../src/aim/timeline';
+import {
+  BLOCOS,
+  DURACAO_TOTAL_MS,
+  PRESETS,
+  Roteiro,
+  TEMPOS_CURTO,
+  blocoNoTempo,
+  criarRng,
+  sortearPreset,
+} from '../src/aim/timeline';
 import { anguloEntre } from '../src/core/fov';
 
 describe('roteiro do teste', () => {
@@ -71,5 +80,42 @@ describe('roteiro do teste', () => {
     expect(blocoNoTempo(9_000, TEMPOS_CURTO)).toBe('fim');
     const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, TEMPOS_CURTO.total - TEMPOS_CURTO.microFim);
     expect(t.viradas.length).toBe(1);
+  });
+
+  it('5 presets e nunca o mesmo duas vezes seguidas', () => {
+    expect(PRESETS).toHaveLength(5);
+    expect(new Set(PRESETS.map((p) => p.seed)).size).toBe(5);
+    const rng = criarRng(99);
+    let ant: number | null = null;
+    const usados = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      const p = sortearPreset(ant, rng);
+      expect(p.id).not.toBe(ant);
+      usados.add(p.id);
+      ant = p.id;
+    }
+    expect(usados.size).toBe(5);
+  });
+
+  it('alvos e trajeto da bola amarela sempre dentro do quadro, em qualquer preset', () => {
+    for (const meio of [45, 53.13]) {
+      for (const preset of PRESETS) {
+        const r = new Roteiro(preset.seed, meio, preset);
+        let yaw = 0;
+        let pitch = 0;
+        for (let i = 0; i < 60; i++) {
+          const f = r.proximoFlick(yaw, pitch);
+          expect(Math.abs(f.yaw) + f.raio).toBeLessThan(meio);
+          const m = r.proximoMicro(f.yaw, f.pitch);
+          expect(Math.abs(m.yaw) + m.raio).toBeLessThan(meio);
+          yaw = m.yaw;
+          pitch = m.pitch;
+        }
+        for (const dur of [4_000, 2_500]) {
+          const t = r.trajetoriaTracking(null, 0, dur);
+          for (let ms = 0; ms <= dur; ms += 50) expect(Math.abs(t.em(ms).yaw)).toBeLessThan(meio);
+        }
+      }
+    }
   });
 });

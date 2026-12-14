@@ -50,18 +50,23 @@ export function mostrarDemo(el: HTMLElement): void {
   });
 }
 
-/** #cena: renderiza a cena com alvos em ângulos conhecidos para conferir o FOV (sem pointer lock). */
+/** #cena: quadro com um alvo na borda do campo de visão e a mira no centro (sem pointer lock). */
 export async function mostrarCena(palco: HTMLElement, modo: 'nativo' | 'esticado'): Promise<void> {
-  const { CenaMira } = await import('../aim/scene');
+  const { QuadroMira } = await import('../aim/quadro');
   const { calcProjecao } = await import('../core/fov');
   const res = modo === 'esticado' ? { largura: 1280, altura: 960 } : { largura: 1920, altura: 1080 };
   const p = calcProjecao(CS2, res, modo, 16 / 9);
   palco.hidden = false;
-  palco.innerHTML = '<canvas class="mira-canvas"></canvas><div class="mira-cruz"></div>';
-  const cena = new CenaMira(palco.querySelector('canvas')!, p, modo === 'esticado');
-  // alvo na borda horizontal: yaw = hfov/2 deve encostar na borda da imagem
-  cena.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
-  cena.render(0, 0);
+  palco.innerHTML = '';
+  const q = new QuadroMira(palco, p, modo === 'esticado');
+  // alvo encostado na borda direita e um amarelo à esquerda
+  q.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
+  q.posicionarMira(-20, 5);
+  window.addEventListener('resize', () => {
+    q.ajustarTamanho();
+    q.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
+    q.posicionarMira(-20, 5);
+  });
 }
 
 /** #reacao-demo: resultado do teste de reação com dados sintéticos. */

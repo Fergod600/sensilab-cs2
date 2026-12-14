@@ -365,16 +365,41 @@ details.calib ol {
 .mira[hidden] {
   display: none;
 }
-.mira-canvas {
-  display: block;
+/* quadro 2D do teste */
+.quadro {
+  position: relative;
+  overflow: hidden;
+  background-color: #2a2620;
+  background-position: center;
+  background-size: cover;
+  contain: strict;
 }
-.mira-cruz {
+.quadro-alvo {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 0 10px rgb(0 0 0 / 0.5);
+  will-change: transform;
+  pointer-events: none;
+}
+.quadro-alvo.amarelo {
+  background: #ffd23f;
+  box-shadow:
+    0 0 0 2px rgb(20 20 20 / 0.85),
+    0 0 10px rgb(0 0 0 / 0.5);
+}
+.quadro-mira {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -11px 0 0 -11px;
   width: 22px;
   height: 22px;
-  transform: translate(-50%, -50%);
+  will-change: transform;
   pointer-events: none;
   background:
     linear-gradient(var(--accent), var(--accent)) center top / 2px 7px no-repeat,
@@ -766,7 +791,9 @@ details.detalhes[open] > summary {
 }
 .arena.rodando {
   cursor: crosshair;
-  background: var(--surface);
+  background-color: #2a2620;
+  background-position: center;
+  background-size: cover;
 }
 .arena-inicio {
   position: absolute;
@@ -802,7 +829,9 @@ details.detalhes[open] > summary {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0 14%, #e5383b 15% 100%);
-  box-shadow: 0 0 0 2px #7a1416;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 0 10px rgb(0 0 0 / 0.5);
   pointer-events: none;
 }
 .ref-reacao {
