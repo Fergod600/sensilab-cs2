@@ -1,0 +1,234 @@
+/**
+ * Uma rodada de 15 s: contagem regressiva, flicks → micro-ajuste → tracking.
+ * Converte movementX/Y em rotação exatamente como o jogo: graus = counts × sensi × m_yaw.
+ */
+import { anguloEntre, wrap180 } from '../core/fov';
+import type { Projecao } from '../core/fov';
+import type { GameProfile } from '../core/games/types';
+import { countsParaGraus } from '../core/sensitivity';
+import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
+import { CenaMira } from './scene';
+import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, blocoNoTempo, type Bloco, type TrajetoriaTracking } from './timeline';
+import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
+
+export const CONTAGEM_MS = 3000;
+
+export interface OpcoesRodada {
+  jogo: GameProfile;
+  sens: number;
+  projecao: Projecao;
+  esticado: boolean;
+  fatorCalibracao: number;
+  seed: number;
+  /** Texto curto mostrado no HUD (ex.: "Refino 2/4 · sensi 1,70"). */
+  rotulo?: string;
+}
+
+export class RodadaCancelada extends Error {
+  constructor() {
+    super('Rodada cancelada');
+  }
+}
+
+const NOME_BLOCO: Record<Bloco, string> = {
+  flick: 'Flicks',
+  micro: 'Micro-ajuste',
+  tracking: 'Tracking',
+  fim: 'Fim',
+};
+
+export class RodadaMira {
+  private yaw = 0;
+  private pitch = 0;
+  private t0 = 0;
+  private ativo = false;
+  private cena!: CenaMira;
+  private alvoAtual: AlvoRegistro | null = null;
+  private alvos: AlvoRegistro[] = [];
+  private tracking: FrameTracking[] = [];
+  private trajetoria: TrajetoriaTracking | null = null;
+  private roteiro: Roteiro;
+  private blocoAtual: Bloco = 'flick';
+  private raw = false;
+  private proxId = 0;
+  private raf = 0;
+  private pararMovimento: (() => void) | null = null;
+  private resolver!: (r: RegistroRodada) => void;
+  private rejeitar!: (e: Error) => void;
+  private readonly hudTempo: HTMLElement;
+  private readonly hudBloco: HTMLElement;
+  private readonly hudCentro: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly degX: number;
+  private readonly degY: number;
+
+  constructor(
+    raiz: HTMLElement,
+    private readonly o: OpcoesRodada,
+  ) {
+    this.roteiro = new Roteiro(o.seed, o.projecao.hfov / 2);
+    // graus por count já com calibração
+    this.degX = countsParaGraus(1, o.sens, o.jogo.yaw, o.fatorCalibracao);
+    this.degY = countsParaGraus(1, o.sens, o.jogo.pitch, o.fatorCalibracao);
+    raiz.innerHTML = `
+      <canvas class="mira-canvas"></canvas>
+      <div class="mira-cruz" aria-hidden="true"></div>
+      <div class="mira-hud">
+        <span class="hud-bloco"></span>
+        <span class="hud-tempo">15,0</span>
+        <span class="hud-rotulo">${o.rotulo ?? ''}</span>
+      </div>
+      <div class="mira-centro" role="status" aria-live="polite"></div>`;
+    this.canvas = raiz.querySelector('canvas')!;
+    this.hudTempo = raiz.querySelector('.hud-tempo')!;
+    this.hudBloco = raiz.querySelector('.hud-bloco')!;
+    this.hudCentro = raiz.querySelector('.mira-centro')!;
+  }
+
+  /** Inicia a rodada. Deve ser chamado a partir de um clique (pointer lock exige gesto do usuário). */
+  async iniciar(): Promise<RegistroRodada> {
+    this.cena = new CenaMira(this.canvas, this.o.projecao, this.o.esticado);
+    try {
+      this.raw = (await travarPonteiro(this.canvas)).raw;
+    } catch (e) {
+      this.cena.destruir();
+      throw e;
+    }
+    this.pararMovimento = ouvirMovimento((dx, dy, t) => this.mover(dx, dy, t));
+    document.addEventListener('pointerlockchange', this.onLockChange);
+    document.addEventListener('mousedown', this.onClique);
+    window.addEventListener('resize', this.onResize);
+    return new Promise<RegistroRodada>((res, rej) => {
+      this.resolver = res;
+      this.rejeitar = rej;
+      const inicioContagem = performance.now();
+      this.t0 = inicioContagem + CONTAGEM_MS;
+      this.loop();
+    });
+  }
+
+  private onResize = (): void => this.cena.ajustarTamanho();
+
+  private onLockChange = (): void => {
+    if (!document.pointerLockElement) this.encerrar(new RodadaCancelada());
+  };
+
+  private onClique = (e: MouseEvent): void => {
+    if (e.button !== 0 || !this.ativo || !this.alvoAtual) return;
+    const t = performance.now() - this.t0;
+    const a = this.alvoAtual;
+    const ang = anguloEntre(this.yaw, this.pitch, a.yaw, a.pitch);
+    if (ang <= a.raio) {
+      a.tAcerto = t;
+      a.amostras.push({ t, yaw: this.yaw, pitch: this.pitch });
+      this.alvoAtual = null;
+      this.cena.esconderAlvo();
+      if (this.blocoAtual === 'flick' || this.blocoAtual === 'micro') this.criarAlvo(this.blocoAtual, t);
+    } else {
+      a.cliquesErrados++;
+    }
+  };
+
+  private mover(dx: number, dy: number, tAbs: number): void {
+    this.yaw = wrap180(this.yaw + dx * this.degX);
+    this.pitch = Math.max(-89, Math.min(89, this.pitch - dy * this.degY));
+    if (this.ativo && this.alvoAtual) {
+      this.alvoAtual.amostras.push({ t: tAbs - this.t0, yaw: this.yaw, pitch: this.pitch });
+    }
+  }
+
+  private criarAlvo(tipo: 'flick' | 'micro', t: number): void {
+    const pos =
+      tipo === 'flick' ? this.roteiro.proximoFlick(this.yaw, this.pitch) : this.roteiro.proximoMicro(this.yaw, this.pitch);
+    const alvo: AlvoRegistro = {
+      id: this.proxId++,
+      tipo,
+      yaw: pos.yaw,
+      pitch: pos.pitch,
+      raio: pos.raio,
+      tInicio: t,
+      amostras: [{ t, yaw: this.yaw, pitch: this.pitch }],
+      cliquesErrados: 0,
+    };
+    this.alvos.push(alvo);
+    this.alvoAtual = alvo;
+    this.cena.mostrarAlvo(pos.yaw, pos.pitch, pos.raio);
+  }
+
+  private loop = (): void => {
+    this.raf = requestAnimationFrame(this.loop);
+    const agora = performance.now();
+    const t = agora - this.t0;
+
+    if (t < 0) {
+      this.hudCentro.textContent = String(Math.ceil(-t / 1000));
+      this.hudBloco.textContent = 'Prepare-se';
+      this.cena.render(this.yaw, this.pitch);
+      return;
+    }
+    if (!this.ativo) {
+      this.ativo = true;
+      this.hudCentro.textContent = '';
+      this.blocoAtual = 'flick';
+      this.criarAlvo('flick', t);
+    }
+
+    const bloco = blocoNoTempo(t);
+    if (bloco !== this.blocoAtual) this.trocarBloco(bloco, t);
+    if (bloco === 'fim') return;
+
+    if (bloco === 'tracking' && this.trajetoria) {
+      const p = this.trajetoria.em(t - BLOCOS.tracking.inicio);
+      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, '#ffb347');
+      this.tracking.push({
+        t,
+        yaw: this.yaw,
+        pitch: this.pitch,
+        alvoYaw: p.yaw,
+        alvoPitch: p.pitch,
+        alvoVelYaw: p.velYaw,
+        tUltimaVirada: p.tUltimaVirada,
+      });
+    }
+
+    this.hudBloco.textContent = NOME_BLOCO[bloco];
+    this.hudTempo.textContent = (Math.max(0, DURACAO_TOTAL_MS - t) / 1000).toFixed(1).replace('.', ',');
+    this.cena.render(this.yaw, this.pitch);
+  };
+
+  private trocarBloco(novo: Bloco, t: number): void {
+    // alvo não acertado no fim do bloco fica registrado sem tAcerto
+    this.alvoAtual = null;
+    this.cena.esconderAlvo();
+    this.blocoAtual = novo;
+    if (novo === 'micro') this.criarAlvo('micro', t);
+    else if (novo === 'tracking') this.trajetoria = this.roteiro.trajetoriaTracking(this.yaw, this.pitch);
+    else if (novo === 'fim') this.encerrar(null);
+  }
+
+  private encerrar(erro: Error | null): void {
+    if (this.raf === -1) return;
+    cancelAnimationFrame(this.raf);
+    this.raf = -1;
+    this.ativo = false;
+    this.pararMovimento?.();
+    document.removeEventListener('pointerlockchange', this.onLockChange);
+    document.removeEventListener('mousedown', this.onClique);
+    window.removeEventListener('resize', this.onResize);
+    soltarPonteiro();
+    this.cena.destruir();
+    if (erro) {
+      this.rejeitar(erro);
+      return;
+    }
+    this.resolver({
+      sens: this.o.sens,
+      rawInput: this.raw,
+      duracaoMs: DURACAO_TOTAL_MS,
+      alvos: this.alvos,
+      tracking: this.tracking,
+      raioTracking: BLOCOS.tracking.raio,
+      inicioTracking: BLOCOS.tracking.inicio,
+    });
+  }
+}

@@ -1,0 +1,80 @@
+/**
+ * Histórico e preferências no localStorage. Toda leitura/escrita é protegida:
+ * em janela anônima ou com armazenamento bloqueado a app continua funcionando.
+ */
+import type { ModoTela } from '../core/games/types';
+
+const CHAVE_HIST = 'sensilab:historico:v1';
+const CHAVE_CONFIG = 'sensilab:config:v1';
+const MAX_ITENS = 50;
+
+export interface ConfigUsuario {
+  jogoId: string;
+  sens: number;
+  dpi: number;
+  largura: number;
+  altura: number;
+  modo: ModoTela;
+  zoomRatio: number | null;
+  fatorCalibracao: number;
+}
+
+export interface ItemHistorico {
+  id: string;
+  data: string;
+  tipo: 'rodada' | 'refino';
+  jogoId: string;
+  dpi: number;
+  sensAtual: number;
+  sensRecomendada: number;
+  faixa: [number, number];
+  cm360Atual: number;
+  cm360Recomendado: number;
+  direcao: 'reduzir' | 'aumentar' | 'manter';
+  confianca: 'baixa' | 'media' | 'alta';
+  rawInput: boolean;
+}
+
+function ler<T>(chave: string): T | null {
+  try {
+    const s = localStorage.getItem(chave);
+    return s ? (JSON.parse(s) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function gravar(chave: string, v: unknown): void {
+  try {
+    localStorage.setItem(chave, JSON.stringify(v));
+  } catch {
+    /* armazenamento indisponível — ignora */
+  }
+}
+
+export function lerHistorico(): ItemHistorico[] {
+  const h = ler<ItemHistorico[]>(CHAVE_HIST);
+  return Array.isArray(h) ? h : [];
+}
+
+export function adicionarHistorico(item: Omit<ItemHistorico, 'id' | 'data'>): ItemHistorico {
+  const novo: ItemHistorico = {
+    ...item,
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    data: new Date().toISOString(),
+  };
+  gravar(CHAVE_HIST, [novo, ...lerHistorico()].slice(0, MAX_ITENS));
+  return novo;
+}
+
+export function limparHistorico(): void {
+  gravar(CHAVE_HIST, []);
+}
+
+export function lerConfig(): Partial<ConfigUsuario> | null {
+  return ler<Partial<ConfigUsuario>>(CHAVE_CONFIG);
+}
+
+export function salvarConfig(c: ConfigUsuario): void {
+  gravar(CHAVE_CONFIG, c);
+}
