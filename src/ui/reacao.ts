@@ -25,6 +25,7 @@ import {
 } from '../storage/history';
 import fundoUrl from '../assets/fundo-quadro.jpg';
 import { tocarAcerto } from '../aim/som';
+import { ligarAtalhos } from './atalhos';
 import { esc } from './fmt';
 
 const MOTIVOS: Record<string, string> = {
@@ -220,7 +221,25 @@ function concluir(
   el.innerHTML = resultadoHtml(r, tentativas);
   graficoReacao(el.querySelector<HTMLElement>('.graf-reacao')!, tentativas);
   ligarHistorico(el);
-  el.querySelector('.b-de-novo')!.addEventListener('click', () => telaReacao(el, sinal, bloqueio), { signal: sinal });
+  // "jogar de novo" já começa o teste (sem passar pela tela inicial)
+  const deNovo = (): void => {
+    telaReacao(el, sinal, bloqueio);
+    el.querySelector<HTMLButtonElement>('.b-comecar')?.click();
+  };
+  el.querySelector('.b-de-novo')!.addEventListener('click', deNovo, { signal: sinal });
+  const ctrl = new AbortController();
+  sinal.addEventListener('abort', () => ctrl.abort(), { once: true });
+  ligarAtalhos(ctrl.signal, {
+    espaco: () => {
+      ctrl.abort();
+      deNovo();
+    },
+    r: () => {
+      ctrl.abort();
+      deNovo();
+    },
+  });
+  el.querySelector('.b-de-novo')!.addEventListener('click', () => ctrl.abort(), { signal: sinal });
   window.scrollTo({ top: 0 });
 }
 
@@ -249,6 +268,7 @@ function resultadoHtml(r: ResumoReacao, _tentativas: readonly Tentativa[]): stri
       </section>
       ${dica}
       <div class="acoes acoes-col"><button type="button" class="btn btn-prim b-de-novo">Jogar de novo</button></div>
+      <p class="atalhos-dica"><kbd>Espaço</kbd> ou <kbd>R</kbd> jogar de novo</p>
       <dl class="stats">
         <div><dt>Melhor</dt><dd>${ms(r.reacao?.melhor)}</dd></div>
         <div><dt>Até clicar</dt><dd>${ms(r.clique?.mediana)}</dd></div>

@@ -301,19 +301,23 @@ details.calib ol {
     0 0 10px rgb(0 0 0 / 0.5);
 }
 .quadro-mira {
+  /* tamanho da mira acompanha o quadro (--esc = altura / 1080) */
+  --t: calc(22px * var(--esc, 1));
+  --b: max(2px, calc(2px * var(--esc, 1)));
+  --l: calc(7px * var(--esc, 1));
   position: absolute;
   left: 0;
   top: 0;
-  margin: -11px 0 0 -11px;
-  width: 22px;
-  height: 22px;
+  margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2);
+  width: var(--t);
+  height: var(--t);
   will-change: transform;
   pointer-events: none;
   background:
-    linear-gradient(var(--accent), var(--accent)) center top / 2px 7px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) center bottom / 2px 7px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left center / 7px 2px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right center / 7px 2px no-repeat;
+    linear-gradient(var(--accent), var(--accent)) center top / var(--b) var(--l) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) center bottom / var(--b) var(--l) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left center / var(--l) var(--b) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right center / var(--l) var(--b) no-repeat;
   filter: drop-shadow(0 0 1px #000);
 }
 .mira-hud {
@@ -900,4 +904,88 @@ th.num {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 22px;
+}
+
+/* botão de som no topo */
+.topo .abas {
+  margin-left: auto;
+}
+.som {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.som:hover {
+  color: var(--text);
+}
+.som svg {
+  width: 20px;
+  height: 20px;
+}
+.som[aria-pressed='false'] {
+  color: var(--muted);
+}
+
+/* dica de atalhos */
+.atalhos-dica {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.atalhos-dica kbd:not(:first-child) {
+  margin-left: 8px;
+}
+kbd {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* formato + resolução lado a lado */
+.rotulo-campo {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.linha-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .linha-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* HUD e textos do teste escalam com a altura da tela (de notebooks a monitores 4K) */
+.hud-tempo {
+  font-size: clamp(1.4rem, 3.4vh, 3rem);
+}
+.hud-bloco,
+.hud-rotulo {
+  font-size: clamp(0.85rem, 1.6vh, 1.4rem);
+}
+.mira-centro {
+  font-size: clamp(2.4rem, 8vh, 7rem);
+}
+.mira-convite {
+  font-size: clamp(1.2rem, 3.2vh, 2.6rem);
 }

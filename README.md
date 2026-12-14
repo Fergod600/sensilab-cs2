@@ -29,7 +29,8 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 ## Como usar
 
-1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro) e o formato da tela.
+1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro), o formato da tela e a
+   resolução do jogo (a do seu monitor é detectada). O teste se ajusta a qualquer monitor: 16:9, 16:10, ultrawide, 4:3, 5:4.
 2. **Teste rápido (15 s)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
    clique, só mantenha a mira em cima dela. Esc cancela.
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, e uma frase com o
@@ -40,7 +41,9 @@ O DPI nunca muda nos testes: só a sensibilidade é ajustada.
 
 O teste roda num quadro 2D leve (sem 3D e sem bibliotecas: só HTML/CSS e Web Audio), pensado para Chrome, Edge, Brave e
 Firefox. Cada rodada usa um de 5 presets de treino (Horizontal, Diagonais, Longe, Perto, Misto), e o mesmo preset nunca
-se repete em sequência. Um som curto toca a cada acerto.
+se repete em sequência. Um som curto toca a cada acerto (botão de som no topo).
+
+Atalhos no resultado: **Espaço** faz a ação principal e **R** repete com a mesma sensi.
 
 Na aba **Reação**, clique em 20 bolas vermelhas que aparecem em lugares e momentos aleatórios. A app mostra seu tempo
 de reação e compara com a média das pessoas (273 ms, Human Benchmark).

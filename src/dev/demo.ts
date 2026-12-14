@@ -51,13 +51,22 @@ export function mostrarDemo(el: HTMLElement): void {
 }
 
 /** #cena: quadro com um alvo na borda do campo de visão e a mira no centro (sem pointer lock). */
-export async function mostrarCena(palco: HTMLElement, modo: 'nativo' | 'esticado'): Promise<void> {
+export async function mostrarCena(
+  palco: HTMLElement,
+  modo: 'nativo' | 'esticado' | 'bordas',
+  resolucao?: [number, number],
+): Promise<void> {
   const { QuadroMira } = await import('../aim/quadro');
   const { calcProjecao } = await import('../core/fov');
-  const res = modo === 'esticado' ? { largura: 1280, altura: 960 } : { largura: 1920, altura: 1080 };
-  const p = calcProjecao(CS2, res, modo, 16 / 9);
+  const [w, h] = resolucao ?? (modo === 'nativo' ? [1920, 1080] : [1280, 960]);
+  const res = { largura: w, altura: h };
+  const p = calcProjecao(CS2, res, modo, window.innerWidth / window.innerHeight);
   palco.hidden = false;
   palco.innerHTML = '';
+  palco.insertAdjacentHTML(
+    'beforeend',
+    `<div class="mira-hud"><span class="hud-bloco">Flicks</span><span class="hud-tempo">12,4</span><span class="hud-rotulo">${w}×${h} ${modo} · janela ${window.innerWidth}×${window.innerHeight}</span></div>`,
+  );
   const q = new QuadroMira(palco, p, modo === 'esticado');
   // alvo encostado na borda direita e um amarelo à esquerda
   q.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);

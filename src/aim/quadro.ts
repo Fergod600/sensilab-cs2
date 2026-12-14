@@ -11,6 +11,8 @@ import type { Projecao } from '../core/fov';
 import fundoUrl from '../assets/fundo-quadro.jpg';
 
 const RAD = Math.PI / 180;
+/** Proporção da imagem de fundo (1200 × 675). */
+const PROPORCAO_FUNDO = 1200 / 675;
 
 export class QuadroMira {
   private readonly quadro: HTMLElement;
@@ -20,6 +22,8 @@ export class QuadroMira {
   private altura = 0;
   private fx = 1;
   private fy = 1;
+  /** último alvo desenhado, para redesenhar quando a janela muda de tamanho */
+  private ultimoAlvo: [number, number, number, 'amarelo' | undefined] | null = null;
   /** metade do campo de visão (graus): limites da mira e dos alvos */
   readonly meioH: number;
   readonly meioV: number;
@@ -58,6 +62,16 @@ export class QuadroMira {
     this.quadro.style.height = `${h}px`;
     this.fx = w / 2 / Math.tan(this.meioH * RAD);
     this.fy = h / 2 / Math.tan(this.meioV * RAD);
+    // fundo: "cover" na proporção renderizada pelo jogo; no esticado, esticado para os lados como no jogo
+    const pr = this.projecao.proporcaoRender;
+    const wRender = h * pr;
+    let bw = PROPORCAO_FUNDO > pr ? h * PROPORCAO_FUNDO : wRender;
+    const bh = PROPORCAO_FUNDO > pr ? h : wRender / PROPORCAO_FUNDO;
+    bw *= w / wRender;
+    this.quadro.style.backgroundSize = `${Math.ceil(bw)}px ${Math.ceil(bh)}px`;
+    // mira e textos acompanham o tamanho do quadro (1 = quadro de 1080 px de altura)
+    this.quadro.style.setProperty('--esc', String(Math.min(2, Math.max(0.6, h / 1080))));
+    if (this.ultimoAlvo && !this.alvo.hidden) this.mostrarAlvo(...this.ultimoAlvo);
   }
 
   private x(yaw: number): number {
@@ -76,6 +90,7 @@ export class QuadroMira {
    * (na borda o jogo esticaria o círculo para os lados; aqui ele fica redondo).
    */
   mostrarAlvo(yaw: number, pitch: number, raio: number, cor?: 'amarelo'): void {
+    this.ultimoAlvo = [yaw, pitch, raio, cor];
     const r = this.fy * Math.tan(raio * RAD);
     const s = this.alvo.style;
     s.width = s.height = `${2 * r}px`;

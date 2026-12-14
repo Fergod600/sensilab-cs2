@@ -26,6 +26,8 @@ import {
   type ConfigUsuario,
 } from './storage/history';
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
+import { definirSom, somLigado, tocarAcerto } from './aim/som';
+import { ligarAtalhos } from './ui/atalhos';
 import { telaReacao } from './ui/reacao';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
@@ -36,6 +38,11 @@ let cfg: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
 if (!JOGOS.some((j) => j.id === cfg.jogoId)) cfg.jogoId = CONFIG_PADRAO.jogoId;
 
 type Aba = 'sensi' | 'reacao';
+
+const ICONE_SOM =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICONE_MUDO =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let abaAtual: Aba = 'sensi';
 /** cancela ouvintes da tela anterior (ex.: teste de reação em andamento) ao trocar de tela */
 let ctrlTela = new AbortController();
@@ -55,9 +62,23 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
           <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Reação</button>
         </nav>
+        <button type="button" class="som" aria-pressed="${somLigado()}" title="Som de acerto"></button>
       </header>
       <main id="conteudo"></main>
     </div>`;
+  const bSom = app.querySelector<HTMLButtonElement>('.som')!;
+  const pintarSom = (): void => {
+    const on = somLigado();
+    bSom.setAttribute('aria-pressed', String(on));
+    bSom.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+    bSom.innerHTML = on ? ICONE_SOM : ICONE_MUDO;
+  };
+  pintarSom();
+  bSom.addEventListener('click', () => {
+    definirSom(!somLigado());
+    pintarSom();
+    if (somLigado()) tocarAcerto();
+  });
   app.querySelectorAll<HTMLButtonElement>('.aba').forEach((b) =>
     b.addEventListener('click', () => {
       const alvo = b.dataset.aba as Aba;
@@ -225,7 +246,11 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     confianca: s.confianca,
     rawInput: reg.rawInput,
   });
-  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoesPadrao(jogo, s.sensRecomendada, sens)));
+  const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
+  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes));
+  // Espaço = botão principal da tela; R = repetir com a mesma sensi
+  const mudou = s.sensRecomendada.toFixed(jogo.sensi.casas) !== sens.toFixed(jogo.sensi.casas);
+  ligarAtalhos(ctrlTela.signal, { espaco: mudou ? acoes.testarSugerida : acoes.refinar, r: acoes.repetir });
 }
 
 /* ---------- modo refinar (estilo PSA) ---------- */
@@ -282,13 +307,20 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     confianca: tudoRaw ? 'alta' : 'baixa',
     rawInput: tudoRaw,
   });
+  const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
   casca((el) =>
-    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesPadrao(jogo, estado.centro, sensInicial)),
+    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino),
   );
+  const mudouRefino = estado.centro.toFixed(c) !== sensInicial.toFixed(c);
+  ligarAtalhos(ctrlTela.signal, { espaco: mudouRefino ? acoesRefino.testarSugerida : acoesRefino.refinar, r: acoesRefino.refinar });
 }
 
 if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
-  void import('./dev/demo').then((m) => m.mostrarCena(palco, location.hash === '#cena-esticado' ? 'esticado' : 'nativo'));
+  // #cena, #cena-esticado ou #cena?r=1280x960&m=esticado|bordas|nativo
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const r = q.get('r')?.split('x').map(Number) as [number, number] | undefined;
+  const m = (q.get('m') ?? (location.hash.startsWith('#cena-esticado') ? 'esticado' : 'nativo')) as 'nativo' | 'esticado' | 'bordas';
+  void import('./dev/demo').then((d) => d.mostrarCena(palco, m, r));
 } else if (import.meta.env.DEV && location.hash === '#demo') {
   void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
 } else if (import.meta.env.DEV && location.hash === '#reacao-demo') {

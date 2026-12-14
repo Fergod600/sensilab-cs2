@@ -54,6 +54,8 @@ export function telaResultado(
         <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Teste preciso <span>1 min</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
+      <p class="atalhos-dica"><kbd>Espaço</kbd> ${mudou ? `testar ${sensJogo(s.sensRecomendada, c)}` : 'teste preciso'}
+        <kbd>R</kbd> repetir com ${sensJogo(s.sensAtual, c)}</p>
       <dl class="stats">
         <div><dt>Acertos</dt><dd>${r.acertos} de ${r.alvos}</dd></div>
         <div><dt>Tempo por alvo</dt><dd>${(r.tempoMedioMs / 1000).toFixed(2).replace('.', ',')} s</dd></div>
@@ -87,6 +89,8 @@ export function telaResultadoRefino(
         <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Fazer de novo</button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
+      <p class="atalhos-dica"><kbd>Espaço</kbd> ${mudou ? `teste rápido com ${sensJogo(e.centro, c)}` : 'fazer de novo'}
+        <kbd>R</kbd> fazer de novo</p>
       ${blocoHistorico(jogo, historico)}
     </div>`;
   ligarAcoes(raiz, acoes);

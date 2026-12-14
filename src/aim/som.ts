@@ -1,10 +1,35 @@
 /**
  * Som curto de acerto, gerado na hora com Web Audio (sem arquivo de áudio).
  * O AudioContext só é criado no primeiro acerto, que sempre vem de um clique (exigência dos navegadores).
+ * A preferência liga/desliga fica salva no navegador.
  */
+const CHAVE = 'sensilab:som:v1';
 let ctx: AudioContext | null = null;
+let ligado = lerPreferencia();
+
+function lerPreferencia(): boolean {
+  try {
+    return localStorage.getItem(CHAVE) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function somLigado(): boolean {
+  return ligado;
+}
+
+export function definirSom(v: boolean): void {
+  ligado = v;
+  try {
+    localStorage.setItem(CHAVE, v ? 'on' : 'off');
+  } catch {
+    /* armazenamento indisponível: vale só nesta visita */
+  }
+}
 
 export function tocarAcerto(): void {
+  if (!ligado) return;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();

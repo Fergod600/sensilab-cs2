@@ -15,20 +15,39 @@ interface OpcaoProporcao {
 }
 
 const PROPORCOES: OpcaoProporcao[] = [
-  { id: '16:9', nome: '16:9 (padrão)', modo: 'nativo', resolucoes: [[1920, 1080], [2560, 1440], [1600, 900], [1280, 720], [3840, 2160]] },
-  { id: '16:10', nome: '16:10', modo: 'nativo', resolucoes: [[1680, 1050], [1920, 1200], [1440, 900], [1280, 800]] },
+  { id: '16:9', nome: '16:9 (padrão)', modo: 'nativo', resolucoes: [[1920, 1080], [2560, 1440], [3840, 2160], [1600, 900], [1366, 768], [1280, 720]] },
+  { id: '16:10', nome: '16:10', modo: 'nativo', resolucoes: [[1920, 1200], [2560, 1600], [1680, 1050], [1440, 900], [1280, 800]] },
   { id: '4:3e', nome: '4:3 esticado', modo: 'esticado', resolucoes: [[1280, 960], [1440, 1080], [1024, 768], [1152, 864], [1600, 1200]] },
   { id: '4:3b', nome: '4:3 com barras pretas', modo: 'bordas', resolucoes: [[1280, 960], [1440, 1080], [1024, 768], [1152, 864], [1600, 1200]] },
   { id: '5:4e', nome: '5:4 esticado', modo: 'esticado', resolucoes: [[1280, 1024]] },
   { id: '5:4b', nome: '5:4 com barras pretas', modo: 'bordas', resolucoes: [[1280, 1024]] },
 ];
 
+/** Resolução real do monitor (pixels físicos: considera o zoom do Windows). */
+export function resolucaoMonitor(): [number, number] {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round((window.screen?.width || window.innerWidth) * dpr);
+  const h = Math.round((window.screen?.height || window.innerHeight) * dpr);
+  return [w, h];
+}
+
+const mesmaProporcao = (a: [number, number], b: [number, number]): boolean => Math.abs(a[0] / a[1] - b[0] / b[1]) < 0.01;
+
+/** Resolução inicial: a do monitor, se for 16:9 ou 16:10; senão 1920×1080. */
+function resolucaoInicial(): [number, number] {
+  const m = resolucaoMonitor();
+  const ok = PROPORCOES.slice(0, 2).some((p) => p.resolucoes.some((r) => mesmaProporcao(r, m)));
+  return ok ? m : [1920, 1080];
+}
+
+const [larguraInicial, alturaInicial] = resolucaoInicial();
+
 export const CONFIG_PADRAO: ConfigUsuario = {
   jogoId: 'cs2',
   sens: 1.25,
   dpi: 800,
-  largura: 1920,
-  altura: 1080,
+  largura: larguraInicial,
+  altura: alturaInicial,
   modo: 'nativo',
   zoomRatio: null,
   fatorCalibracao: 1,
@@ -88,10 +107,14 @@ export function telaConfig(
           <span class="dica">Não muda durante o teste. Só a sensi é ajustada.</span>
         </div>
         <div class="campo">
-          <label for="f-prop">Tela no jogo</label>
-          <select id="f-prop">
-            ${PROPORCOES.map((p) => `<option value="${p.id}" ${p.id === prop.id ? 'selected' : ''}>${p.nome}</option>`).join('')}
-          </select>
+          <span class="rotulo-campo" id="l-tela">Tela no jogo</span>
+          <div class="linha-2" role="group" aria-labelledby="l-tela">
+            <select id="f-prop" aria-label="Formato">
+              ${PROPORCOES.map((p) => `<option value="${p.id}" ${p.id === prop.id ? 'selected' : ''}>${p.nome}</option>`).join('')}
+            </select>
+            <select id="f-res" aria-label="Resolução"></select>
+          </div>
+          <span class="dica v-monitor"></span>
         </div>
         <p class="erro" role="alert"></p>
         ${bloqueio ? `<p class="aviso ruim">${esc(bloqueio)}</p>` : ''}
@@ -116,6 +139,26 @@ export function telaConfig(
   const fSens = qs<HTMLInputElement>(raiz, '#f-sens');
   const fDpi = qs<HTMLInputElement>(raiz, '#f-dpi');
   const fProp = qs<HTMLSelectElement>(raiz, '#f-prop');
+  const fRes = qs<HTMLSelectElement>(raiz, '#f-res');
+  const monitor = resolucaoMonitor();
+  qs(raiz, '.v-monitor').textContent = `Seu monitor: ${monitor[0]} × ${monitor[1]}. A resolução só muda o formato da imagem, não a sensi.`;
+
+  /** Lista de resoluções do formato, com a do monitor incluída (e marcada) quando tem a mesma proporção. */
+  function preencherResolucoes(preferida: [number, number]): void {
+    const lista = [...prop.resolucoes];
+    if (mesmaProporcao(monitor, lista[0]!) && !lista.some((r) => r[0] === monitor[0] && r[1] === monitor[1])) {
+      lista.unshift(monitor);
+    }
+    const escolhida = lista.find((r) => r[0] === preferida[0] && r[1] === preferida[1]) ?? lista[0]!;
+    fRes.innerHTML = lista
+      .map(([w, h]) => {
+        const sel = w === escolhida[0] && h === escolhida[1];
+        const doMonitor = w === monitor[0] && h === monitor[1];
+        return `<option value="${w}x${h}" ${sel ? 'selected' : ''}>${w} × ${h}${doMonitor ? ' (seu monitor)' : ''}</option>`;
+      })
+      .join('');
+    cfg = { ...cfg, largura: escolhida[0], altura: escolhida[1], modo: prop.modo };
+  }
   const erro = qs<HTMLElement>(raiz, '.erro');
   const bIniciar = qs<HTMLButtonElement>(raiz, '.b-iniciar');
   const bRefinar = qs<HTMLButtonElement>(raiz, '.b-refinar');
@@ -144,11 +187,16 @@ export function telaConfig(
 
   fProp.addEventListener('change', () => {
     prop = PROPORCOES.find((p) => p.id === fProp.value) ?? PROPORCOES[0]!;
-    // a resolução só define o formato da imagem no teste; usa a mais comum do formato
-    const [w, h] = prop.resolucoes[0]!;
-    cfg = { ...cfg, largura: w, altura: h, modo: prop.modo };
+    // ao trocar de formato, prefere a resolução do monitor (se couber no formato)
+    preencherResolucoes(monitor);
     atualizar();
   });
+  fRes.addEventListener('change', () => {
+    const [w, h] = fRes.value.split('x').map(Number);
+    cfg = { ...cfg, largura: w!, altura: h! };
+    atualizar();
+  });
+  preencherResolucoes([cfg.largura, cfg.altura]);
   for (const el of [fSens, fDpi]) el.addEventListener('input', atualizar);
 
   const botoesDpi = Array.from(raiz.querySelectorAll<HTMLButtonElement>('.dpi-opcoes button'));

@@ -92,3 +92,14 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - O HUD só reescreve textos quando mudam (antes reescrevia a cada quadro).
     - Sensi no HUD com ponto decimal, como no resto da app.
     - Removidos ~270 linhas de CSS das telas antigas (régua, cm/360, tabelas, métricas).
+39. **Botão de som** no topo (liga/desliga), salvo no navegador. Ao ligar, toca o som uma vez como prévia.
+40. **Atalhos nas telas de resultado**: Espaço = ação principal (testar a sensi sugerida; se não mudou, teste
+    preciso) e R = repetir com a mesma sensi. Na aba Reação, Espaço ou R jogam de novo direto. Ignorados quando o foco
+    está em campo, botão ou pop-up, e durante o teste. Uma linha com as teclas aparece abaixo dos botões.
+41. **Resoluções**: o campo de resolução voltou ao lado do formato, com as resoluções comuns do jogo para cada
+    formato e a do monitor detectada (pixels físicos = tela × devicePixelRatio) e marcada "(seu monitor)". A
+    configuração inicial usa a resolução do monitor quando ela é 16:9 ou 16:10.
+42. **Quadro responsivo**: proporção da resolução escolhida encaixada em qualquer monitor (barras pretas em cima/baixo
+    ou nas laterais; esticado ocupa a tela toda e estica também a imagem de fundo, como o jogo). A mira e os textos do
+    teste escalam com a altura da tela (de notebooks a 4K), e o alvo é redesenhado quando a janela muda de tamanho
+    (ex.: ao entrar em tela cheia). Verificado em 16:9, 16:10, ultrawide e 5:4 (`#cena?r=LxA&m=modo`, só em dev).
