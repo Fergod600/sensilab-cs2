@@ -836,7 +836,8 @@ th.num {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  /* as prévias do pop-up (.previa) são a própria explicação do teste: continuam animando */
+  *:not(.previa *) {
     transition: none !important;
     animation: none !important;
   }
@@ -1032,8 +1033,7 @@ kbd {
 }
 .pv-bola,
 .pv-mira,
-.pv-clique,
-.pv-seta {
+.pv-clique {
   position: absolute;
   transform: translate(-50%, -50%);
 }
@@ -1050,7 +1050,7 @@ kbd {
   animation: pv-verm 2.6s infinite;
 }
 .pv-amar {
-  left: 30%;
+  left: 18%;
   top: 48%;
   background: #ffd23f;
   box-shadow: 0 0 0 2px rgb(20 20 20 / 0.85);
@@ -1072,7 +1072,7 @@ kbd {
   animation: pv-mira-verm 2.6s infinite;
 }
 .pv-mira-amar {
-  left: 30%;
+  left: 18%;
   top: 48%;
   /* a mesma ida e volta da bola, um pouco atrasada: é o "seguir" */
   animation: pv-vai-volta 2.4s ease-in-out infinite alternate;
@@ -1087,19 +1087,6 @@ kbd {
   border: 2px solid #fff;
   opacity: 0;
   animation: pv-clique 2.6s infinite;
-}
-.pv-seta {
-  top: 48%;
-  color: rgb(255 255 255 / 0.75);
-  font-size: 1.4rem;
-  font-weight: 700;
-  text-shadow: 0 1px 2px #000;
-}
-.pv-seta-esq {
-  left: 18%;
-}
-.pv-seta-dir {
-  left: 82%;
 }
 /* bola vermelha: mira vai até a bola (0–40%), clique (45%), bola some (50–80%), volta (80–100%) */
 @keyframes pv-mira-verm {
@@ -1148,21 +1135,9 @@ kbd {
 }
 @keyframes pv-vai-volta {
   from {
-    left: 30%;
+    left: 18%;
   }
   to {
-    left: 70%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pv-verm,
-  .pv-amar,
-  .pv-mira,
-  .pv-clique {
-    animation: none !important;
-  }
-  .pv-mira-verm {
-    left: 70%;
-    top: 40%;
+    left: 82%;
   }
 }

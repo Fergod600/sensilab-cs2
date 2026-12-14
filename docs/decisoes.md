@@ -116,4 +116,5 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     guarda a reação de cada teste. A aba Reação continua disponível como teste separado.
 45. **Prévias animadas no pop-up de instruções**: cada bola tem um mini quadro com a imagem de fundo, animado só com
     CSS (sem GIF/vídeo): na vermelha, a mira vai até a bola, clica e ela some; na amarela, a bola vai de um lado para
-    o outro e a mira a acompanha com um pequeno atraso. Ficam paradas com "reduzir movimento" do sistema.
+    o outro e a mira a acompanha com um pequeno atraso. Elas animam mesmo com "reduzir movimento" ligado no sistema
+    (a animação é a própria explicação); o resto da app continua respeitando essa opção. Sem setas na amarela.

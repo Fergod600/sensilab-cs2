@@ -1,6 +1,7 @@
 /**
  * Pop-up com as instruções das bolas, mostrado quando o jogador escolhe um teste.
- * As prévias são mini quadros animados só com CSS (sem GIF/vídeo): leves e nítidos em qualquer tela.
+ * As prévias são mini quadros animados só com CSS (sem GIF/vídeo): leves e nítidos em qualquer tela. Elas animam
+ * mesmo com "reduzir movimento" ligado, porque a animação é a própria explicação.
  */
 import fundoUrl from '../assets/fundo-quadro.jpg';
 
@@ -15,7 +16,6 @@ const PREVIA_AMARELA = `
   <div class="previa" style="background-image:url('${fundoUrl}')" aria-hidden="true">
     <span class="pv-bola pv-amar"></span>
     <span class="pv-mira pv-mira-amar"></span>
-    <span class="pv-seta pv-seta-esq">‹</span><span class="pv-seta pv-seta-dir">›</span>
   </div>`;
 
 /** Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora). */
