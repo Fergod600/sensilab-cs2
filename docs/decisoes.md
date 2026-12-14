@@ -68,3 +68,6 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     "confiança" saíram da interface (continuam nos cálculos e na documentação). A resolução saiu do formulário: só
     o formato da tela importa para o teste, então cada formato usa a resolução mais comum dele.
     Os nomes viraram "Teste rápido (15 s)" e "Teste preciso (1 min)" no lugar de "teste" e "refino".
+33. **Instruções das bolas em pop-up**: não aparecem mais na tela inicial nem na tela "Clique para começar". Ao escolher
+    "Teste rápido" ou "Teste preciso", um pop-up (`<dialog>`) mostra as instruções com os botões "Entendi" (começa) e
+    "Voltar" (Esc ou clique fora também voltam). O lembrete "Siga a bola amarela" continua no próprio teste.

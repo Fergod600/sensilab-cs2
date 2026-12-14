@@ -7,7 +7,7 @@ import type { Projecao } from '../core/fov';
 import type { GameProfile } from '../core/games/types';
 import { countsParaGraus } from '../core/sensitivity';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
-import { COR_TRACKING, INSTRUCOES_ALVOS } from './instrucoes';
+import { COR_TRACKING } from './instrucoes';
 import { CenaMira } from './scene';
 import { BLOCOS, Roteiro, TEMPOS_COMPLETO, blocoNoTempo, type Bloco, type Tempos, type TrajetoriaTracking } from './timeline';
 import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
@@ -126,7 +126,7 @@ export class RodadaMira {
     const palco = this.canvas.parentElement!;
     palco.classList.add('aguardando');
     const convite = (txt: string): string =>
-      `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<span class="instr">${INSTRUCOES_ALVOS}</span><small>Esc cancela</small></span>`;
+      `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<small>Esc cancela</small></span>`;
     this.hudCentro.innerHTML = convite('Clique para começar');
     // em tela cheia o navegador consome o Esc; sair da tela cheia também cancela
     const estavaCheia = !!document.fullscreenElement;

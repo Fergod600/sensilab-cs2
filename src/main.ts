@@ -280,6 +280,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
 } else if (import.meta.env.DEV && location.hash === '#reacao-demo') {
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
+} else if (import.meta.env.DEV && location.hash === '#popup') {
+  mostrarConfig();
+  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '15 segundos'));
 } else if (location.hash === '#reacao') {
   mostrarReacao();
 } else {

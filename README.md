@@ -30,7 +30,7 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 ## Como usar
 
 1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro) e o formato da tela.
-2. **Teste rápido (15 s)**: clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
+2. **Teste rápido (15 s)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar. Bola vermelha: mire e clique. Bola amarela (no fim): não
    clique, só mantenha a mira em cima dela. Esc cancela.
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, e uma frase com o
    motivo.

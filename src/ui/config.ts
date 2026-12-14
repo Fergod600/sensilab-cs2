@@ -4,7 +4,7 @@ import type { GameProfile, ModoTela } from '../core/games/types';
 import { JOGOS } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
-import { INSTRUCOES_ALVOS } from '../aim/instrucoes';
+import { confirmarInstrucoes } from './instrucoes';
 import { esc, lerNumero, qs } from './fmt';
 
 interface OpcaoProporcao {
@@ -99,7 +99,6 @@ export function telaConfig(
           <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>15 s</span></button>
           <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span>1 min</span></button>
         </div>
-        <div class="legenda-alvos">${INSTRUCOES_ALVOS}</div>
       </form>
       <details class="calib">
         <summary>O mouse ficou rápido ou lento demais no teste?</summary>
@@ -170,10 +169,16 @@ export function telaConfig(
   raiz.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
   bIniciar.addEventListener('click', () => {
-    if (ler().ok) cb.iniciar(cfg, jogo);
+    if (!ler().ok) return;
+    void confirmarInstrucoes('Teste rápido', '15 segundos').then((ok) => {
+      if (ok) cb.iniciar(cfg, jogo);
+    });
   });
   bRefinar.addEventListener('click', () => {
-    if (ler().ok) cb.refinar(cfg, jogo);
+    if (!ler().ok) return;
+    void confirmarInstrucoes('Teste preciso', '6 rodadas curtas, cerca de 1 minuto').then((ok) => {
+      if (ok) cb.refinar(cfg, jogo);
+    });
   });
 
   configurarCalibracao(raiz, () => cfg, (f) => {
