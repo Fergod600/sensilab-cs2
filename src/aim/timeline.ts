@@ -1,0 +1,132 @@
+/**
+ * Roteiro determinístico do teste de 15 s.
+ * Mesma seed → mesma sequência de alvos, o que permite comparar rodadas (modo refinar).
+ */
+import { wrap180 } from '../core/fov';
+
+export const DURACAO_TOTAL_MS = 15_000;
+
+export const BLOCOS = {
+  flick: { inicio: 0, fim: 7_000, raio: 1.5, distMin: 15, distMax: 60, pitchMax: 10 },
+  micro: { inicio: 7_000, fim: 11_000, raio: 0.6, distMin: 2, distMax: 8 },
+  tracking: { inicio: 11_000, fim: 15_000, raio: 1.2, velocidade: 30 },
+} as const;
+
+/** Limite de pitch absoluto dos alvos para não exigir olhar muito para cima/baixo. */
+const PITCH_ABS_MAX = 20;
+
+export type Bloco = 'flick' | 'micro' | 'tracking' | 'fim';
+
+export function blocoNoTempo(t: number): Bloco {
+  if (t < BLOCOS.flick.fim) return 'flick';
+  if (t < BLOCOS.micro.fim) return 'micro';
+  if (t < BLOCOS.tracking.fim) return 'tracking';
+  return 'fim';
+}
+
+/** PRNG mulberry32 — pequeno, rápido e determinístico. */
+export function criarRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function entre(rng: () => number, min: number, max: number): number {
+  return min + (max - min) * rng();
+}
+
+export interface PosicaoAlvo {
+  yaw: number;
+  pitch: number;
+  raio: number;
+}
+
+export class Roteiro {
+  private rng: () => number;
+  private ladoFlick = 1;
+
+  /**
+   * @param seed semente do roteiro
+   * @param meioHfov metade do FOV horizontal renderizado — flicks ficam sempre visíveis
+   */
+  constructor(seed: number, private readonly meioHfov: number) {
+    this.rng = criarRng(seed);
+  }
+
+  /** Próximo alvo de flick: lado alternado, distância 15°–60° limitada ao que cabe na tela. */
+  proximoFlick(mYaw: number, mPitch: number): PosicaoAlvo {
+    const b = BLOCOS.flick;
+    const distMax = Math.max(b.distMin + 5, Math.min(b.distMax, this.meioHfov - 4));
+    const dist = entre(this.rng, b.distMin, distMax);
+    const dPitch = entre(this.rng, -1, 1) * Math.min(b.pitchMax, dist * 0.3);
+    const dYaw = Math.sqrt(Math.max(0, dist * dist - dPitch * dPitch)) * this.ladoFlick;
+    this.ladoFlick *= -1;
+    return {
+      yaw: wrap180(mYaw + dYaw),
+      pitch: limitarPitch(mPitch + dPitch),
+      raio: b.raio,
+    };
+  }
+
+  /** Próximo alvo de micro-ajuste: 2°–8° em qualquer direção. */
+  proximoMicro(mYaw: number, mPitch: number): PosicaoAlvo {
+    const b = BLOCOS.micro;
+    const dist = entre(this.rng, b.distMin, b.distMax);
+    const ang = entre(this.rng, 0, Math.PI * 2);
+    return {
+      yaw: wrap180(mYaw + dist * Math.cos(ang)),
+      pitch: limitarPitch(mPitch + dist * Math.sin(ang)),
+      raio: b.raio,
+    };
+  }
+
+  /** Cria a trajetória do alvo de tracking (strafe horizontal com 2–3 viradas). */
+  trajetoriaTracking(yaw0: number, pitch0: number): TrajetoriaTracking {
+    const dur = BLOCOS.tracking.fim - BLOCOS.tracking.inicio;
+    const nViradas = this.rng() < 0.5 ? 2 : 3;
+    const viradas: number[] = [];
+    const fatia = dur / (nViradas + 1);
+    for (let i = 1; i <= nViradas; i++) {
+      viradas.push(fatia * i + entre(this.rng, -fatia * 0.25, fatia * 0.25));
+    }
+    const dir0 = this.rng() < 0.5 ? -1 : 1;
+    return new TrajetoriaTracking(yaw0, limitarPitch(pitch0), BLOCOS.tracking.velocidade, dir0, viradas);
+  }
+}
+
+function limitarPitch(p: number): number {
+  return Math.max(-PITCH_ABS_MAX, Math.min(PITCH_ABS_MAX, p));
+}
+
+export class TrajetoriaTracking {
+  constructor(
+    readonly yaw0: number,
+    readonly pitch: number,
+    readonly velocidade: number,
+    readonly dir0: number,
+    /** Tempos (ms, relativos ao início do bloco) em que o alvo inverte a direção. */
+    readonly viradas: readonly number[],
+  ) {}
+
+  /** Posição e velocidade no tempo local `t` (ms desde o início do bloco). */
+  em(t: number): { yaw: number; pitch: number; velYaw: number; tUltimaVirada: number } {
+    let yaw = this.yaw0;
+    let dir = this.dir0;
+    let tAnt = 0;
+    let tUltima = 0;
+    for (const v of this.viradas) {
+      if (t <= v) break;
+      yaw += dir * this.velocidade * ((v - tAnt) / 1000);
+      dir = -dir;
+      tAnt = v;
+      tUltima = v;
+    }
+    yaw += dir * this.velocidade * ((Math.max(t, tAnt) - tAnt) / 1000);
+    return { yaw: wrap180(yaw), pitch: this.pitch, velYaw: dir * this.velocidade, tUltimaVirada: tUltima };
+  }
+}

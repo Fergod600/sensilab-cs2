@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../src/analysis/metrics';
+import {
+  AJUSTE_MAX,
+  fatorDoVies,
+  iniciarRefino,
+  pontuacaoRodada,
+  refinoConcluido,
+  registrarEtapa,
+  sensDaEtapa,
+  sugerir,
+} from '../src/analysis/suggest';
+import { CS2 } from '../src/core/games';
+import { calcCm360 } from '../src/core/sensitivity';
+import { alvoSintetico, trackingSintetico, type Fase } from './helpers';
+
+function lote(fases: Fase[], n = 10, ruido = 0): MetricasAlvo[] {
+  return Array.from({ length: n }, (_, i) =>
+    metricasAlvo(alvoSintetico(20 + i * 3, 1.5, fases, { id: i, ruido }))!,
+  );
+}
+
+const OVERSHOOT: Fase[] = [
+  { ate: 1.25, dur: 250, pausa: 80 },
+  { ate: 0.97, dur: 150, pausa: 60 },
+  { ate: 1, dur: 80, pausa: 40 },
+];
+const UNDERSHOOT: Fase[] = [
+  { ate: 0.75, dur: 250, pausa: 80 },
+  { ate: 0.9, dur: 150, pausa: 80 },
+  { ate: 1, dur: 120, pausa: 40 },
+];
+const PERFEITO: Fase[] = [{ ate: 1, dur: 250, pausa: 60 }];
+
+const base = { jogo: CS2, sens: 2, dpi: 800, rawInput: true };
+
+describe('sugerir', () => {
+  it('muito overshoot → reduzir', () => {
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    expect(s.direcao).toBe('reduzir');
+    expect(s.sensRecomendada).toBeLessThan(2);
+    expect(s.cm360Recomendado).toBeGreaterThan(s.cm360Atual);
+  });
+
+  it('muito undershoot + correções → aumentar', () => {
+    const s = sugerir({ ...base, alvos: lote(UNDERSHOOT), tracking: null });
+    expect(s.direcao).toBe('aumentar');
+    expect(s.sensRecomendada).toBeGreaterThan(2);
+  });
+
+  it('equilibrado → manter', () => {
+    const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: null });
+    expect(s.direcao).toBe('manter');
+    expect(s.sensRecomendada).toBe(2);
+    expect(s.faixa[0]).toBeLessThan(2);
+    expect(s.faixa[1]).toBeGreaterThan(2);
+  });
+
+  it('ajuste nunca passa de ±15% por rodada', () => {
+    const extremo: Fase[] = [
+      { ate: 2.5, dur: 250, pausa: 80 },
+      { ate: 1, dur: 200, pausa: 40 },
+    ];
+    const s = sugerir({ ...base, alvos: lote(extremo, 10, 0.5), tracking: null });
+    expect(s.sensRecomendada).toBeGreaterThanOrEqual(2 * (1 - AJUSTE_MAX) - 0.005);
+    const u: Fase[] = [
+      { ate: 0.3, dur: 250, pausa: 80 },
+      { ate: 0.6, dur: 200, pausa: 80 },
+      { ate: 0.85, dur: 200, pausa: 80 },
+      { ate: 1, dur: 200, pausa: 40 },
+    ];
+    const s2 = sugerir({ ...base, alvos: lote(u), tracking: null });
+    expect(s2.sensRecomendada).toBeLessThanOrEqual(2 * (1 + AJUSTE_MAX) + 0.005);
+  });
+
+  it('cm/360 da sugestão é consistente com a sensi recomendada', () => {
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    expect(s.cm360Recomendado).toBeCloseTo(calcCm360(s.sensRecomendada, 800, CS2.yaw), 10);
+    expect(s.edpiRecomendado).toBeCloseTo(800 * s.sensRecomendada, 10);
+  });
+
+  it('tracking adiantado empurra para reduzir quando o resto está neutro', () => {
+    const trk = metricasTracking(trackingSintetico(3), 1.2, 0);
+    const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: trk });
+    expect(s.vies).toBeGreaterThan(0);
+  });
+
+  it('sem raw input → confiança baixa e aviso', () => {
+    const s = sugerir({ ...base, rawInput: false, alvos: lote(OVERSHOOT), tracking: null });
+    expect(s.confianca).toBe('baixa');
+    expect(s.avisos.join(' ')).toMatch(/raw input/);
+  });
+
+  it('poucos alvos → confiança baixa', () => {
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT, 3), tracking: null });
+    expect(s.confianca).toBe('baixa');
+  });
+
+  it('sem nenhum acerto não quebra', () => {
+    const s = sugerir({ ...base, alvos: [], tracking: null });
+    expect(s.direcao).toBe('manter');
+    expect(s.explicacao.length).toBeGreaterThan(0);
+  });
+
+  it('explicação em português menciona a direção', () => {
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    expect(s.explicacao.join(' ')).toMatch(/reduzir/);
+  });
+});
+
+describe('fatorDoVies', () => {
+  it('zona morta', () => expect(fatorDoVies(0.05)).toBe(1));
+  it('limites', () => {
+    expect(fatorDoVies(1)).toBeCloseTo(0.85, 10);
+    expect(fatorDoVies(-1)).toBeCloseTo(1.15, 10);
+  });
+});
+
+describe('refino (PSA)', () => {
+  it('converge para o lado vencedor e reduz o delta pela metade', () => {
+    let e = iniciarRefino(2);
+    expect(sensDaEtapa(e, 2)).toEqual({ baixa: 1.7, alta: 2.3 });
+    e = registrarEtapa(e, 2, 10, 8); // baixa venceu
+    expect(e.centro).toBe(1.7);
+    expect(e.delta).toBeCloseTo(0.075, 10);
+    e = registrarEtapa(e, 2, 5, 9); // alta venceu
+    expect(e.centro).toBeCloseTo(1.83, 2);
+    e = registrarEtapa(e, 2, 10, 10.1); // empate → centro mantém
+    expect(e.centro).toBeCloseTo(1.83, 2);
+    e = registrarEtapa(e, 2, 1, 1);
+    expect(refinoConcluido(e)).toBe(true);
+    expect(e.historico).toHaveLength(4);
+  });
+
+  it('pontuação maior para rodadas mais rápidas', () => {
+    const rapido = lote([{ ate: 1, dur: 200, pausa: 40 }]);
+    const lento = lote(UNDERSHOOT);
+    expect(pontuacaoRodada(rapido, null)).toBeGreaterThan(pontuacaoRodada(lento, null));
+  });
+});
