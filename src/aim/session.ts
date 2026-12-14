@@ -88,8 +88,9 @@ export class RodadaMira {
   /** Inicia a rodada. Deve ser chamado a partir de um clique (pointer lock exige gesto do usuário). */
   async iniciar(): Promise<RegistroRodada> {
     this.cena = new CenaMira(this.canvas, this.o.projecao, this.o.esticado);
+    this.cena.render(0, 0);
     try {
-      this.raw = (await travarPonteiro(this.canvas)).raw;
+      this.raw = (await this.esperarCliqueETravar()).raw;
     } catch (e) {
       this.cena.destruir();
       throw e;
@@ -104,6 +105,54 @@ export class RodadaMira {
       const inicioContagem = performance.now();
       this.t0 = inicioContagem + CONTAGEM_MS;
       this.loop();
+    });
+  }
+
+  /**
+   * O pointer lock só é aceito dentro de um gesto do usuário "fresco". Depois de entrar em tela cheia e carregar
+   * o Three.js o gesto do botão "Começar" já foi consumido, então pedimos um clique na própria tela do teste.
+   */
+  private esperarCliqueETravar(): Promise<{ raw: boolean }> {
+    const palco = this.canvas.parentElement!;
+    palco.classList.add('aguardando');
+    this.hudCentro.innerHTML = '<span class="mira-convite">Clique para começar<small>Esc cancela</small></span>';
+    // em tela cheia o navegador consome o Esc; sair da tela cheia também cancela
+    const estavaCheia = !!document.fullscreenElement;
+    return new Promise((resolve, reject) => {
+      const limpar = (): void => {
+        palco.removeEventListener('mousedown', tentar);
+        document.removeEventListener('keydown', onTecla);
+        document.removeEventListener('fullscreenchange', onTelaCheia);
+        palco.classList.remove('aguardando');
+        this.hudCentro.textContent = '';
+      };
+      const cancelar = (): void => {
+        limpar();
+        reject(new RodadaCancelada());
+      };
+      const tentar = (e: MouseEvent): void => {
+        if (e.button !== 0) return;
+        // chamado de forma síncrona dentro do clique
+        travarPonteiro(this.canvas).then(
+          (r) => {
+            limpar();
+            resolve(r);
+          },
+          () => {
+            this.hudCentro.innerHTML =
+              '<span class="mira-convite">Clique de novo para capturar o mouse<small>Esc cancela</small></span>';
+          },
+        );
+      };
+      const onTecla = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') cancelar();
+      };
+      const onTelaCheia = (): void => {
+        if (estavaCheia && !document.fullscreenElement) cancelar();
+      };
+      palco.addEventListener('mousedown', tentar);
+      document.addEventListener('keydown', onTecla);
+      document.addEventListener('fullscreenchange', onTelaCheia);
     });
   }
 
