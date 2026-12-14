@@ -97,7 +97,7 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     preciso) e R = repetir com a mesma sensi. Na aba Reação, Espaço ou R jogam de novo direto. Ignorados quando o foco
     está em campo, botão ou pop-up, e durante o teste. Uma linha com as teclas aparece abaixo dos botões.
 41. **Resoluções**: o campo de resolução voltou ao lado do formato, com as resoluções comuns do jogo para cada
-    formato e a do monitor detectada (pixels físicos = tela × devicePixelRatio) e marcada "(seu monitor)". A
+    formato e a do monitor incluída na lista quando cabe no formato (sem mostrar a resolução do monitor na tela). A
     configuração inicial usa a resolução do monitor quando ela é 16:9 ou 16:10.
 42. **Quadro responsivo**: proporção da resolução escolhida encaixada em qualquer monitor (barras pretas em cima/baixo
     ou nas laterais; esticado ocupa a tela toda e estica também a imagem de fundo, como o jogo). A mira e os textos do

@@ -114,7 +114,6 @@ export function telaConfig(
             </select>
             <select id="f-res" aria-label="Resolução"></select>
           </div>
-          <span class="dica v-monitor"></span>
         </div>
         <p class="erro" role="alert"></p>
         ${bloqueio ? `<p class="aviso ruim">${esc(bloqueio)}</p>` : ''}
@@ -141,9 +140,8 @@ export function telaConfig(
   const fProp = qs<HTMLSelectElement>(raiz, '#f-prop');
   const fRes = qs<HTMLSelectElement>(raiz, '#f-res');
   const monitor = resolucaoMonitor();
-  qs(raiz, '.v-monitor').textContent = `Seu monitor: ${monitor[0]} × ${monitor[1]}. A resolução só muda o formato da imagem, não a sensi.`;
 
-  /** Lista de resoluções do formato, com a do monitor incluída (e marcada) quando tem a mesma proporção. */
+  /** Lista de resoluções do formato; inclui a do monitor (sem destacar) quando tem a mesma proporção. */
   function preencherResolucoes(preferida: [number, number]): void {
     const lista = [...prop.resolucoes];
     if (mesmaProporcao(monitor, lista[0]!) && !lista.some((r) => r[0] === monitor[0] && r[1] === monitor[1])) {
@@ -153,8 +151,7 @@ export function telaConfig(
     fRes.innerHTML = lista
       .map(([w, h]) => {
         const sel = w === escolhida[0] && h === escolhida[1];
-        const doMonitor = w === monitor[0] && h === monitor[1];
-        return `<option value="${w}x${h}" ${sel ? 'selected' : ''}>${w} × ${h}${doMonitor ? ' (seu monitor)' : ''}</option>`;
+        return `<option value="${w}x${h}" ${sel ? 'selected' : ''}>${w} × ${h}</option>`;
       })
       .join('');
     cfg = { ...cfg, largura: escolhida[0], altura: escolhida[1], modo: prop.modo };
