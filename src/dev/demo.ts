@@ -63,3 +63,22 @@ export async function mostrarCena(palco: HTMLElement, modo: 'nativo' | 'esticado
   cena.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
   cena.render(0, 0);
 }
+
+/** #reacao-demo: resultado do teste de reação com dados sintéticos. */
+export async function mostrarDemoReacao(el: HTMLElement): Promise<void> {
+  const { concluirDemo } = await import('../ui/reacao');
+  const reacoes = [262, 241, 298, 255, null, 233, 281, 247, 270, 226, 309, 251, 244, null, 266, 238, 259, 290, 249, 236];
+  concluirDemo(
+    el,
+    reacoes.map((r, i) => ({
+      indice: i,
+      x: 0,
+      y: 0,
+      atrasoMs: 400 + ((i * 137) % 1000),
+      reacaoMs: r,
+      motivoSemReacao: r === null ? ('movendo' as const) : undefined,
+      cliqueMs: (r ?? 250) + 160 + ((i * 53) % 90),
+      cliquesFora: i % 7 === 0 ? 1 : 0,
+    })),
+  );
+}

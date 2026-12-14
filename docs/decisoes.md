@@ -39,3 +39,16 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     laranja `#d07a22` (passou do alvo) × azul `#3f8fd9` (parou antes).
 22. **Telas de desenvolvimento** (`npm run dev` + `#demo` / `#cena` / `#cena-esticado`) para revisar o layout e o FOV
     sem pointer lock; não entram no build.
+23. **Captura do mouse por clique na tela do teste**: o Chrome recusava o pointer lock pedido depois de entrar em tela
+    cheia e carregar o Three.js (o gesto do botão "Começar" já tinha sido consumido), e o teste não iniciava. Agora a
+    tela do teste mostra "Clique para começar" e o pointer lock é pedido dentro desse clique.
+24. **Aba "Tempo de reação"** em 2D, com o cursor normal do sistema (sem pointer lock): 20 círculos vermelhos de
+    26 px de raio, um por vez, em posição aleatória a pelo menos max(4 raios, 25% do menor lado) do anterior.
+25. **Espera aleatória de 0,4 a 1,4 s** antes de cada alvo, para que não dê para antecipar o ritmo. Clique durante a
+    espera conta como antecipação e reinicia a espera.
+26. **Reação = início do movimento**: primeiro ponto (eventos coalescidos de `pointermove`) com deslocamento ≥ 3 px
+    desde o alvo aparecer. O instante do alvo é o do quadro em que ele é desenhado (`requestAnimationFrame`).
+    Abaixo de 100 ms conta como antecipação; se o mouse se mexeu nos 100 ms antes do alvo, a reação daquele alvo não
+    é medida (só o tempo até o clique).
+27. **Resumo pela mediana** (robusta a um alvo perdido), com média, melhor e desvio-padrão; comparação com 273 ms
+    (reação) e ~400 ms (até o clique). Gráfico de série única em menta com linha tracejada de referência.

@@ -31,11 +31,18 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 1. **Configuração**: informe a sensi do CS2, o DPI, a proporção (16:9, 4:3 esticado, 4:3 com bordas...) e a resolução.
    A app mostra eDPI, cm/360 e o campo de visão, além de uma régua com a faixa usada pelos profissionais.
-2. **Teste (15 s)**: depois de uma contagem de 3 s, aparecem flicks (0–7 s), micro-ajustes (7–11 s) e um alvo em
+2. **Teste (15 s)**: clique na tela para capturar o mouse; depois de uma contagem de 3 s, aparecem flicks (0–7 s), micro-ajustes (7–11 s) e um alvo em
    movimento para tracking (11–15 s). Clique nos alvos o mais rápido e preciso que puder. Esc cancela.
 3. **Resultado**: sensi recomendada, faixa, cm/360, explicação em texto e gráfico por alvo. O histórico fica no
    `localStorage` do navegador.
 4. **Refinar (opcional)**: 4 etapas comparando uma sensi menor e outra maior (±15%, depois ±7,5%...), no estilo PSA.
+
+### Aba Tempo de reação
+
+20 círculos vermelhos aparecem um de cada vez em posições aleatórias, com uma pausa aleatória (0,4–1,4 s) entre
+eles. A app mede o **tempo de reação** (do alvo aparecer até o mouse começar a se mover) e o **tempo até o clique**, e
+compara com a mediana de 273 ms do Human Benchmark e com ~400 ms do Aim Trainer. Fontes em
+[`docs/pesquisa.md`](docs/pesquisa.md#tempo-de-reação-aba-tempo-de-reação).
 
 Calibração opcional: se a tela usa escala (125%, 150%) ou o navegador escala o movimento do mouse, abra
 “Calibrar o movimento do mouse”, arraste 10 cm numa régua e a app corrige o fator.
@@ -79,6 +86,7 @@ src/core/        conversões puras (sensibilidade, FOV) e perfis de jogos
 src/aim/         teste de mira: input (pointer lock), cena Three.js, roteiro de 15 s, sessão
 src/analysis/    métricas por alvo/tracking e algoritmo de sugestão/refino
 src/ui/          telas (configuração, resultado), régua, gráfico
+src/reaction/    teste de tempo de reação (sorteio, detecção, estatísticas)
 src/storage/     histórico e preferências no localStorage
 tests/           testes Vitest
 docs/            pesquisa (com fontes) e registro de decisões

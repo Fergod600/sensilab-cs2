@@ -79,3 +79,18 @@ Data da pesquisa: 2026-12-14. Toda constante usada no código está listada aqui
 | [freddysae0/threejs-aim-trainer](https://github.com/freddysae0/threejs-aim-trainer) | MIT | Estrutura Vite + TS + Three.js; câmera com objetos yaw/pitch aninhados. A sensi dele é arbitrária (`valor × 0.0002` rad/px) — não equivale a nenhum jogo, reforça a necessidade da conversão `sensi × m_yaw`. |
 | [NVlabs/WebFPSci](https://github.com/NVlabs/WebFPSci) | MIT | Projeto da NVIDIA para experimentos de "feel" (FOV horizontal configurável, frame delay). Também usa `movementX × sensi` sem unidade física. Ideia aproveitada: FOV e sensi como parâmetros explícitos e registrar dados por alvo. |
 | [xVoidByte/AimForge](https://github.com/xVoidByte/AimForge) | não verificada (não clonado) | Apenas referência de modos (flick, switching, tracking). |
+
+## Tempo de reação (aba "Tempo de reação")
+
+| Valor | Uso na app | Fonte |
+|---|---|---|
+| Mediana 273 ms, média 284 ms (teste de reação simples) | Referência principal | Human Benchmark, citado por [Insider Gaming](https://insider-gaming.com/what-is-reaction-time-and-does-it-make-you-better-at-cs2-or-valorant/) e [Blur Busters](https://www.blurbusters.com/human-reflex-input-lag-and-the-limits-of-human-reaction-time/2/) (≈ 270 ms, inclui input lag) |
+| ~400 ms por alvo (Aim Trainer) | Referência para "tempo até o clique" | Human Benchmark, segundo [Insider Gaming](https://insider-gaming.com/what-is-reaction-time-and-does-it-make-you-better-at-cs2-or-valorant/). **Fonte secundária**: não consegui confirmar na página do Human Benchmark |
+| Semi/pros de CS 88,94 ms mais rápidos que iniciantes (tarefa de escolha com 2 opções) | Texto informativo | [Univ. de Sheffield](https://sheffield.ac.uk/news/counter-strike-players-faster-decision-making-study-shows), publicado no *Journal of Experimental Psychology: Human Perception and Performance*. Estudo transversal; não dá um valor absoluto para pros |
+
+Não usei valores do tipo "pros de CS2 reagem em 150–180 ms": aparecem em blogs de sites de teste de reação, sem
+método nem dados publicados.
+
+Os números de referência incluem a latência do mouse, do sistema e do monitor de quem fez o teste, como o nosso
+teste. A comparação é aproximada: no Human Benchmark a resposta é um clique quando a tela muda de cor; aqui a
+"reação" é o início do movimento do mouse em direção a um alvo em posição aleatória.

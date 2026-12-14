@@ -78,3 +78,37 @@ export function lerConfig(): Partial<ConfigUsuario> | null {
 export function salvarConfig(c: ConfigUsuario): void {
   gravar(CHAVE_CONFIG, c);
 }
+
+/* ---------- teste de reação ---------- */
+
+const CHAVE_REACAO = 'sensilab:reacao:v1';
+
+export interface ItemReacao {
+  id: string;
+  data: string;
+  alvos: number;
+  medianaReacao: number | null;
+  mediaReacao: number | null;
+  melhorReacao: number | null;
+  medianaClique: number | null;
+  cliquesFora: number;
+}
+
+export function lerHistoricoReacao(): ItemReacao[] {
+  const h = ler<ItemReacao[]>(CHAVE_REACAO);
+  return Array.isArray(h) ? h : [];
+}
+
+export function adicionarHistoricoReacao(item: Omit<ItemReacao, 'id' | 'data'>): ItemReacao {
+  const novo: ItemReacao = {
+    ...item,
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    data: new Date().toISOString(),
+  };
+  gravar(CHAVE_REACAO, [novo, ...lerHistoricoReacao()].slice(0, MAX_ITENS));
+  return novo;
+}
+
+export function limparHistoricoReacao(): void {
+  gravar(CHAVE_REACAO, []);
+}

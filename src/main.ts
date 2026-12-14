@@ -25,6 +25,7 @@ import {
 } from './storage/history';
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
 import { esc, num } from './ui/fmt';
+import { telaReacao } from './ui/reacao';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
 const app = document.getElementById('app')!;
@@ -33,7 +34,15 @@ const palco = document.getElementById('mira')!;
 let cfg: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
 if (!JOGOS.some((j) => j.id === cfg.jogoId)) cfg.jogoId = CONFIG_PADRAO.jogoId;
 
-function casca(conteudo: (el: HTMLElement) => void): void {
+type Aba = 'sensi' | 'reacao';
+let abaAtual: Aba = 'sensi';
+/** cancela ouvintes da tela anterior (ex.: teste de reação em andamento) ao trocar de tela */
+let ctrlTela = new AbortController();
+
+function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
+  ctrlTela.abort();
+  ctrlTela = new AbortController();
+  abaAtual = aba;
   const jogo = getJogo(cfg.jogoId);
   app.innerHTML = `
     <div class="wrap">
@@ -42,11 +51,28 @@ function casca(conteudo: (el: HTMLElement) => void): void {
           <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="var(--accent)" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="var(--accent)"/></svg>
           SensiLab
         </div>
-        <div class="jogo-sel">Jogo: <strong style="color:var(--text)">${esc(jogo.nome)}</strong></div>
+        <nav class="abas" aria-label="Testes">
+          <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
+          <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Tempo de reação</button>
+        </nav>
+        <div class="jogo-sel" ${aba === 'sensi' ? '' : 'hidden'}>Jogo: <strong style="color:var(--text)">${esc(jogo.nome)}</strong></div>
       </header>
       <main id="conteudo"></main>
     </div>`;
+  app.querySelectorAll<HTMLButtonElement>('.aba').forEach((b) =>
+    b.addEventListener('click', () => {
+      const alvo = b.dataset.aba as Aba;
+      if (alvo === abaAtual) return;
+      history.replaceState(null, '', alvo === 'reacao' ? '#reacao' : location.pathname + location.search);
+      if (alvo === 'reacao') mostrarReacao();
+      else mostrarConfig();
+    }),
+  );
   conteudo(document.getElementById('conteudo')!);
+}
+
+function mostrarReacao(): void {
+  casca((el) => telaReacao(el, ctrlTela.signal, ehDispositivoMovel() ? 'O teste de reação precisa de mouse. Abra esta página num computador.' : null), 'reacao');
 }
 
 function motivoBloqueio(): string | null {
@@ -284,6 +310,10 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((m) => m.mostrarCena(palco, location.hash === '#cena-esticado' ? 'esticado' : 'nativo'));
 } else if (import.meta.env.DEV && location.hash === '#demo') {
   void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
+} else if (import.meta.env.DEV && location.hash === '#reacao-demo') {
+  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
+} else if (location.hash === '#reacao') {
+  mostrarReacao();
 } else {
   mostrarConfig();
 }
