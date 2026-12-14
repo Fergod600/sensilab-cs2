@@ -95,7 +95,7 @@ export class Roteiro {
    * @param seed semente do roteiro
    * @param meioHfov metade do FOV horizontal renderizado — flicks ficam sempre visíveis
    */
-  /** maior |yaw| que um alvo pode ter: a mira e o alvo ficam sempre dentro do quadro */
+  /** maior |yaw| que um alvo pode ter: o alvo fica dentro do quadro com folga para overshoot */
   private readonly limYaw: number;
 
   constructor(
@@ -104,7 +104,9 @@ export class Roteiro {
     private readonly preset: PresetTreino = PRESETS[4]!,
   ) {
     this.rng = criarRng(seed);
-    this.limYaw = meioHfov - 3;
+    // folga de 25% até a borda: se o jogador passar do alvo, a mira ainda tem espaço para mostrar o overshoot
+    // (a mira para na borda do quadro e cortaria a medida)
+    this.limYaw = meioHfov * 0.75;
   }
 
   /**
@@ -117,12 +119,16 @@ export class Roteiro {
     const [f0, f1] = this.preset.faixa;
     const dist = entre(this.rng, b.distMin + (distMax - b.distMin) * f0, b.distMin + (distMax - b.distMin) * f1);
     const dPitch = entre(this.rng, -1, 1) * Math.min(this.preset.pitchMax, dist * 0.3);
-    const dYaw = Math.sqrt(Math.max(0, dist * dist - dPitch * dPitch));
+    let dYaw = Math.sqrt(Math.max(0, dist * dist - dPitch * dPitch));
+    // espaço livre até a borda de cada lado
+    const espaco = (l: number): number => this.limYaw - l * mYaw;
     let lado = this.ladoFlick;
-    if (Math.abs(mYaw + lado * dYaw) > this.limYaw) lado = -lado;
+    if (espaco(lado) < dYaw && espaco(-lado) >= dYaw) lado = -lado;
+    else if (espaco(lado) < dYaw && espaco(-lado) > espaco(lado)) lado = -lado;
+    // nenhum lado comporta a distância sorteada: usa a maior que cabe
+    dYaw = Math.min(dYaw, espaco(lado));
     this.ladoFlick = -lado;
-    const yaw = Math.max(-this.limYaw, Math.min(this.limYaw, mYaw + lado * dYaw));
-    return { yaw: wrap180(yaw), pitch: limitarPitch(mPitch + dPitch), raio: b.raio };
+    return { yaw: wrap180(mYaw + lado * dYaw), pitch: limitarPitch(mPitch + dPitch), raio: b.raio };
   }
 
   /** Próximo alvo de micro-ajuste: 2°–8° em qualquer direção. */

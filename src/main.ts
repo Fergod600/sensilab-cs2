@@ -26,7 +26,6 @@ import {
   type ConfigUsuario,
 } from './storage/history';
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
-import { num } from './ui/fmt';
 import { telaReacao } from './ui/reacao';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
@@ -209,7 +208,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 }
 
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
-  const reg = await executarRodada(jogo, sens, proximoPreset(), { rotulo: `Sensi ${num(sens, jogo.sensi.casas)}` });
+  const reg = await executarRodada(jogo, sens, proximoPreset(), { rotulo: `Sensi ${sens.toFixed(jogo.sensi.casas)}` });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
   const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk });

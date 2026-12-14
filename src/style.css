@@ -104,13 +104,6 @@ a {
   width: 26px;
   height: 26px;
 }
-.jogo-sel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
 
 .intro {
   max-width: 62ch;
@@ -121,14 +114,6 @@ a {
   margin-top: 10px;
 }
 
-/* layout configuração */
-.grade-config {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 32px;
-  align-items: start;
-}
-
 .painel {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -136,18 +121,10 @@ a {
   padding: 24px;
 }
 
-.campos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 16px;
-}
 .campo {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-.campo.largo {
-  grid-column: 1 / -1;
 }
 .campo label {
   font-weight: 600;
@@ -177,80 +154,11 @@ select:focus {
 input[aria-invalid='true'] {
   border-color: var(--bad);
 }
-.res-custom {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
 
 .erro {
   color: var(--bad);
   font-size: 0.9rem;
   min-height: 1.4em;
-}
-
-/* leitura ao vivo */
-.leitura {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  margin-bottom: 22px;
-}
-.leitura > div {
-  padding: 14px 16px;
-  border-right: 1px solid var(--line);
-}
-.leitura > div:last-child {
-  border-right: 0;
-}
-.leitura dt {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.leitura dd {
-  margin: 2px 0 0;
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.leitura dd small {
-  font-size: 0.95rem;
-  color: var(--text-2);
-  margin-left: 3px;
-}
-
-/* régua de mousepad */
-.regua {
-  margin: 6px 0 4px;
-}
-.regua svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.regua-legenda {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  color: var(--text-2);
-  font-size: 0.88rem;
-  margin-top: 8px;
-}
-.regua-legenda span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.chip {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  display: inline-block;
 }
 
 .nota {
@@ -472,18 +380,6 @@ details.calib ol {
   font-size: 1rem;
   font-weight: 600;
   color: var(--accent);
-}
-.mira-convite .instr {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 8px 0 2px;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--text);
-  text-align: left;
 }
 .leg-alvo {
   display: inline-flex;
@@ -834,32 +730,6 @@ details.detalhes[open] > summary {
     0 0 10px rgb(0 0 0 / 0.5);
   pointer-events: none;
 }
-.ref-reacao {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 20px;
-}
-.ref-reacao > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-left: 2px solid var(--line-strong);
-  padding-left: 12px;
-}
-.ref-reacao strong {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-variant-numeric: tabular-nums;
-}
-.ref-reacao span {
-  color: var(--text-2);
-  font-size: 0.9rem;
-}
-.veredito .valor small {
-  font-size: 1.6rem;
-  color: var(--text-2);
-}
 .viz .tt .tt-nota {
   margin-top: 4px;
   color: var(--muted);
@@ -880,71 +750,6 @@ details.detalhes[open] > summary {
 .entre p {
   color: var(--text-2);
   margin-top: 10px;
-}
-.etapas {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  margin: 18px 0 4px;
-}
-.etapas span {
-  width: 34px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line-strong);
-}
-.etapas span.feita {
-  background: var(--accent);
-}
-
-/* resultado */
-.res-topo {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-  margin-bottom: 32px;
-}
-.veredito .rotulo {
-  color: var(--text-2);
-  font-size: 1rem;
-}
-.veredito .valor {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 5.2rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  margin: 6px 0 4px;
-}
-.veredito .sub {
-  font-size: 1.05rem;
-  color: var(--text-2);
-}
-.veredito .sub strong {
-  color: var(--text);
-  font-weight: 600;
-}
-.selo {
-  display: inline-block;
-  font-size: 0.85rem;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  color: var(--text-2);
-  margin-top: 12px;
-}
-
-.explicacao {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--text-2);
-}
-.explicacao li + li {
-  margin-top: 6px;
-}
-.explicacao li:last-child {
-  color: var(--text);
 }
 
 .bloco {
@@ -1017,33 +822,6 @@ details.detalhes[open] > summary {
   gap: 6px;
 }
 
-.metricas {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  margin-bottom: 18px;
-}
-.metricas > div {
-  padding: 12px 14px;
-  border-right: 1px solid var(--line);
-}
-.metricas > div:last-child {
-  border-right: 0;
-}
-.metricas dt {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.metricas dd {
-  margin: 2px 0 0;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 table {
   width: 100%;
   border-collapse: collapse;
@@ -1064,47 +842,10 @@ td.num,
 th.num {
   text-align: right;
 }
-details.tabela {
-  margin-top: 12px;
-}
-details.tabela summary {
-  cursor: pointer;
-  color: var(--text-2);
-}
-.tabela-rolagem {
-  overflow-x: auto;
-}
-
-.vazio {
-  color: var(--muted);
-}
-
-.desktop-only {
-  max-width: 520px;
-}
 
 @media (max-width: 860px) {
-  .grade-config,
-  .res-topo {
-    grid-template-columns: 1fr;
-  }
-  .metricas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .metricas > div:nth-child(2) {
-    border-right: 0;
-  }
-  .metricas > div:nth-child(-n + 2) {
-    border-bottom: 1px solid var(--line);
-  }
   h1 {
     font-size: 1.9rem;
-  }
-  .veredito .valor {
-    font-size: 4rem;
-  }
-  .ref-reacao {
-    grid-template-columns: 1fr;
   }
   .topo {
     flex-wrap: wrap;
@@ -1113,12 +854,6 @@ details.tabela summary {
 @media (max-width: 520px) {
   .wrap {
     padding: 0 16px 48px;
-  }
-  .campos {
-    grid-template-columns: 1fr;
-  }
-  .leitura dd {
-    font-size: 1.3rem;
   }
 }
 

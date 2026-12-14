@@ -44,6 +44,11 @@ export interface OpcoesRodada {
 }
 
 
+/** Só mexe no DOM quando o texto muda (o loop roda a cada quadro). */
+function texto(el: HTMLElement, v: string): void {
+  if (el.textContent !== v) el.textContent = v;
+}
+
 export class RodadaCancelada extends Error {
   constructor() {
     super('Rodada cancelada');
@@ -234,8 +239,8 @@ export class RodadaMira {
     const t = agora - this.t0;
 
     if (t < 0) {
-      this.hudCentro.textContent = String(Math.ceil(-t / 1000));
-      this.hudBloco.textContent = 'Prepare-se';
+      texto(this.hudCentro, String(Math.ceil(-t / 1000)));
+      texto(this.hudBloco, 'Prepare-se');
       this.cena.posicionarMira(this.yaw, this.pitch);
       return;
     }
@@ -264,12 +269,12 @@ export class RodadaMira {
       });
     }
 
-    this.hudBloco.textContent = NOME_BLOCO[bloco];
+    texto(this.hudBloco, NOME_BLOCO[bloco]);
     // lembrete do que fazer com a bola amarela no primeiro segundo do tracking
     if (bloco === 'tracking') {
-      this.hudCentro.textContent = t - this.tempos.microFim < 1_200 ? 'Siga a bola amarela, sem clicar' : '';
+      texto(this.hudCentro, t - this.tempos.microFim < 1_200 ? 'Siga a bola amarela, sem clicar' : '');
     }
-    this.hudTempo.textContent = (Math.max(0, this.tempos.total - t) / 1000).toFixed(1).replace('.', ',');
+    texto(this.hudTempo, (Math.max(0, this.tempos.total - t) / 1000).toFixed(1).replace('.', ','));
     this.cena.posicionarMira(this.yaw, this.pitch);
   };
 

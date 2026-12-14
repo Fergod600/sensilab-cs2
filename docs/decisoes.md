@@ -85,3 +85,10 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
 37. **Imagem de fundo** (`src/assets/fundo-quadro.jpg`) fornecida pelo usuário, usada no quadro do teste e na aba
     Reação, com um escurecimento leve para os alvos aparecerem. É um print de um jogo: o uso público pode ter
     restrição de direitos autorais.
+38. **Vistoria (revisão geral)**:
+    - Alvos limitados a 75% do meio campo de visão. Antes eles podiam ficar a 3° da borda; como a mira para na borda
+      do quadro, um overshoot perto dela era cortado e o teste tendia a sugerir sensi maior do que deveria. Flicks
+      longos que não cabem do lado da vez usam a maior distância que cabe (máx. ~40° a partir do centro em 16:9).
+    - O HUD só reescreve textos quando mudam (antes reescrevia a cada quadro).
+    - Sensi no HUD com ponto decimal, como no resto da app.
+    - Removidos ~270 linhas de CSS das telas antigas (régua, cm/360, tabelas, métricas).
