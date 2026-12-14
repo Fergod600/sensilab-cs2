@@ -18,3 +18,24 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
 10. **Faixa de referência dos pros**: 42–55 cm/360 (metade central, SteamDB/ProSettings dez/2026), apenas informativa.
 11. **Zoom sensitivity ratio** é só exibido/salvo; o teste não tem escopo (FOVs de escopo sem fonte oficial).
 12. **Mobile/touch**: bloqueia o teste e mostra aviso.
+13. **Pasta do teste de mira é `src/aim/`** (e não `src/test/` como no plano) para não confundir com `tests/` do Vitest.
+14. **Flicks limitados ao campo de visão**: distância máxima = min(60°, metade do hFOV − 4°), para o alvo estar sempre
+    visível (ex.: 4:3 → até 41°; 16:9 → até ~49°).
+15. **Normalizações do algoritmo** (em `suggest.ts`): overshoot/undershoot médios limitados a 50% e
+    `overUnder = clamp((over − under) × 4, −1, 1)`; `oscilação = clamp(correções/3, 0, 1) × sinal(taxaOver − taxaUnder)`;
+    `jitter = clamp((inversões/s − 2)/8, 0, 1)`; `tracking = clamp(viés°/2, −1, 1)`. Sem tracking válido, o peso dele é
+    redistribuído.
+16. **Detecção de movimento**: parada do movimento principal quando a velocidade suavizada cai abaixo de
+    max(10% do pico, 5°/s); correções = arranques acima de max(15% do pico, 8°/s) com histerese; trajetória
+    reamostrada a cada 4 ms.
+17. **Tracking**: ignora os primeiros 500 ms e 300 ms depois de cada virada do alvo (tempo de reação).
+18. **Confiança**: alta com ≥ 10 alvos acertados, raw input e ≥ 65% dos alvos concordando com a direção; baixa com
+    < 6 alvos ou sem raw input; média no resto. Meia-faixa: 3% / 5% / 8%.
+19. **Refino (PSA)**: 4 etapas, delta inicial ±15% (cai pela metade), mesma seed nas duas rodadas da etapa e ordem
+    alternada entre etapas; pontuação = throughput de Fitts × (1 − 0,5 × taxa de cliques fora) × (0,7 + 0,3 × tracking).
+    Empate abaixo de 3% mantém o centro.
+20. **Three.js carregado sob demanda** (chunk separado, pré-carregado na tela de configuração).
+21. **Cores do gráfico** validadas com o validador da skill dataviz contra a superfície `#161b22`:
+    laranja `#d07a22` (passou do alvo) × azul `#3f8fd9` (parou antes).
+22. **Telas de desenvolvimento** (`npm run dev` + `#demo` / `#cena` / `#cena-esticado`) para revisar o layout e o FOV
+    sem pointer lock; não entram no build.

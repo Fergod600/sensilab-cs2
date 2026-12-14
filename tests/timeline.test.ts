@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, blocoNoTempo, criarRng } from '../src/aim/timeline';
+import { anguloEntre } from '../src/core/fov';
+
+describe('roteiro do teste', () => {
+  it('dura no máximo 15 s', () => {
+    expect(DURACAO_TOTAL_MS).toBeLessThanOrEqual(15_000);
+    expect(BLOCOS.tracking.fim).toBe(DURACAO_TOTAL_MS);
+  });
+
+  it('blocos em sequência', () => {
+    expect(blocoNoTempo(0)).toBe('flick');
+    expect(blocoNoTempo(6_999)).toBe('flick');
+    expect(blocoNoTempo(7_000)).toBe('micro');
+    expect(blocoNoTempo(11_000)).toBe('tracking');
+    expect(blocoNoTempo(15_000)).toBe('fim');
+  });
+
+  it('mesma seed → mesma sequência', () => {
+    const a = new Roteiro(42, 53);
+    const b = new Roteiro(42, 53);
+    for (let i = 0; i < 10; i++) expect(a.proximoFlick(0, 0)).toEqual(b.proximoFlick(0, 0));
+    const r1 = criarRng(1);
+    const r2 = criarRng(1);
+    expect([r1(), r1()]).toEqual([r2(), r2()]);
+  });
+
+  it('flicks: 15° a 60°, lados alternados e sempre dentro do campo de visão', () => {
+    for (const meioHfov of [45, 53.13]) {
+      const r = new Roteiro(7, meioHfov);
+      let ladoAnt = 0;
+      for (let i = 0; i < 50; i++) {
+        const p = r.proximoFlick(0, 0);
+        const d = anguloEntre(0, 0, p.yaw, p.pitch);
+        expect(d).toBeGreaterThanOrEqual(BLOCOS.flick.distMin - 1e-9);
+        expect(d).toBeLessThanOrEqual(Math.min(BLOCOS.flick.distMax, meioHfov - 4) + 0.5);
+        expect(Math.abs(p.yaw)).toBeLessThan(meioHfov);
+        const lado = Math.sign(p.yaw);
+        expect(lado).not.toBe(ladoAnt);
+        ladoAnt = lado;
+      }
+    }
+  });
+
+  it('micro-ajuste: 2° a 8°', () => {
+    const r = new Roteiro(9, 45);
+    for (let i = 0; i < 50; i++) {
+      const p = r.proximoMicro(10, 5);
+      const d = anguloEntre(10, 5, p.yaw, p.pitch);
+      expect(d).toBeGreaterThanOrEqual(1.9);
+      expect(d).toBeLessThanOrEqual(8.1);
+    }
+  });
+
+  it('tracking: velocidade constante e 2–3 viradas', () => {
+    const t = new Roteiro(3, 45).trajetoriaTracking(0, 0);
+    expect(t.viradas.length).toBeGreaterThanOrEqual(2);
+    expect(t.viradas.length).toBeLessThanOrEqual(3);
+    const a = t.em(100);
+    const b = t.em(200);
+    if (t.viradas[0]! > 200) expect(Math.abs(b.yaw - a.yaw)).toBeCloseTo(3, 6); // 30°/s × 0,1 s
+    const depois = t.em(t.viradas[0]! + 10);
+    expect(Math.sign(depois.velYaw)).toBe(-t.dir0);
+  });
+});

@@ -280,4 +280,10 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   etapa();
 }
 
-mostrarConfig();
+if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
+  void import('./dev/demo').then((m) => m.mostrarCena(palco, location.hash === '#cena-esticado' ? 'esticado' : 'nativo'));
+} else if (import.meta.env.DEV && location.hash === '#demo') {
+  void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
+} else {
+  mostrarConfig();
+}
