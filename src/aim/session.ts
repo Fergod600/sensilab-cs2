@@ -7,8 +7,9 @@ import type { Projecao } from '../core/fov';
 import type { GameProfile } from '../core/games/types';
 import { countsParaGraus } from '../core/sensitivity';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
+import { COR_TRACKING, INSTRUCOES_ALVOS } from './instrucoes';
 import { CenaMira } from './scene';
-import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, blocoNoTempo, type Bloco, type TrajetoriaTracking } from './timeline';
+import { BLOCOS, Roteiro, TEMPOS_COMPLETO, blocoNoTempo, type Bloco, type Tempos, type TrajetoriaTracking } from './timeline';
 import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
 
 export const CONTAGEM_MS = 3000;
@@ -22,7 +23,14 @@ export interface OpcoesRodada {
   seed: number;
   /** Texto curto mostrado no HUD (ex.: "Refino 2/4 · sensi 1,70"). */
   rotulo?: string;
+  /** Duração dos blocos (padrão: teste completo de 15 s). */
+  tempos?: Tempos;
+  /** Contagem regressiva depois do clique (padrão 3 s). */
+  contagemMs?: number;
+  /** Título mostrado acima de "Clique para começar" (ex.: etapa do refino). */
+  titulo?: string;
 }
+
 
 export class RodadaCancelada extends Error {
   constructor() {
@@ -33,7 +41,7 @@ export class RodadaCancelada extends Error {
 const NOME_BLOCO: Record<Bloco, string> = {
   flick: 'Flicks',
   micro: 'Micro-ajuste',
-  tracking: 'Tracking',
+  tracking: 'Tracking: siga a bola amarela',
   fim: 'Fim',
 };
 
@@ -61,12 +69,14 @@ export class RodadaMira {
   private readonly canvas: HTMLCanvasElement;
   private readonly degX: number;
   private readonly degY: number;
+  private readonly tempos: Tempos;
 
   constructor(
     raiz: HTMLElement,
     private readonly o: OpcoesRodada,
   ) {
     this.roteiro = new Roteiro(o.seed, o.projecao.hfov / 2);
+    this.tempos = o.tempos ?? TEMPOS_COMPLETO;
     // graus por count já com calibração
     this.degX = countsParaGraus(1, o.sens, o.jogo.yaw, o.fatorCalibracao);
     this.degY = countsParaGraus(1, o.sens, o.jogo.pitch, o.fatorCalibracao);
@@ -75,7 +85,7 @@ export class RodadaMira {
       <div class="mira-cruz" aria-hidden="true"></div>
       <div class="mira-hud">
         <span class="hud-bloco"></span>
-        <span class="hud-tempo">15,0</span>
+        <span class="hud-tempo"></span>
         <span class="hud-rotulo">${o.rotulo ?? ''}</span>
       </div>
       <div class="mira-centro" role="status" aria-live="polite"></div>`;
@@ -103,7 +113,7 @@ export class RodadaMira {
       this.resolver = res;
       this.rejeitar = rej;
       const inicioContagem = performance.now();
-      this.t0 = inicioContagem + CONTAGEM_MS;
+      this.t0 = inicioContagem + (this.o.contagemMs ?? CONTAGEM_MS);
       this.loop();
     });
   }
@@ -115,7 +125,9 @@ export class RodadaMira {
   private esperarCliqueETravar(): Promise<{ raw: boolean }> {
     const palco = this.canvas.parentElement!;
     palco.classList.add('aguardando');
-    this.hudCentro.innerHTML = '<span class="mira-convite">Clique para começar<small>Esc cancela</small></span>';
+    const convite = (txt: string): string =>
+      `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<span class="instr">${INSTRUCOES_ALVOS}</span><small>Esc cancela</small></span>`;
+    this.hudCentro.innerHTML = convite('Clique para começar');
     // em tela cheia o navegador consome o Esc; sair da tela cheia também cancela
     const estavaCheia = !!document.fullscreenElement;
     return new Promise((resolve, reject) => {
@@ -139,8 +151,7 @@ export class RodadaMira {
             resolve(r);
           },
           () => {
-            this.hudCentro.innerHTML =
-              '<span class="mira-convite">Clique de novo para capturar o mouse<small>Esc cancela</small></span>';
+            this.hudCentro.innerHTML = convite('Clique de novo para capturar o mouse');
           },
         );
       };
@@ -222,13 +233,13 @@ export class RodadaMira {
       this.criarAlvo('flick', t);
     }
 
-    const bloco = blocoNoTempo(t);
+    const bloco = blocoNoTempo(t, this.tempos);
     if (bloco !== this.blocoAtual) this.trocarBloco(bloco, t);
     if (bloco === 'fim') return;
 
     if (bloco === 'tracking' && this.trajetoria) {
-      const p = this.trajetoria.em(t - BLOCOS.tracking.inicio);
-      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, '#ffb347');
+      const p = this.trajetoria.em(t - this.tempos.microFim);
+      this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, COR_TRACKING);
       this.tracking.push({
         t,
         yaw: this.yaw,
@@ -241,7 +252,11 @@ export class RodadaMira {
     }
 
     this.hudBloco.textContent = NOME_BLOCO[bloco];
-    this.hudTempo.textContent = (Math.max(0, DURACAO_TOTAL_MS - t) / 1000).toFixed(1).replace('.', ',');
+    // lembrete do que fazer com a bola amarela no primeiro segundo do tracking
+    if (bloco === 'tracking') {
+      this.hudCentro.textContent = t - this.tempos.microFim < 1_200 ? 'Siga a bola amarela, sem clicar' : '';
+    }
+    this.hudTempo.textContent = (Math.max(0, this.tempos.total - t) / 1000).toFixed(1).replace('.', ',');
     this.cena.render(this.yaw, this.pitch);
   };
 
@@ -251,7 +266,8 @@ export class RodadaMira {
     this.cena.esconderAlvo();
     this.blocoAtual = novo;
     if (novo === 'micro') this.criarAlvo('micro', t);
-    else if (novo === 'tracking') this.trajetoria = this.roteiro.trajetoriaTracking(this.yaw, this.pitch);
+    else if (novo === 'tracking')
+      this.trajetoria = this.roteiro.trajetoriaTracking(this.yaw, this.pitch, this.tempos.total - this.tempos.microFim);
     else if (novo === 'fim') this.encerrar(null);
   }
 
@@ -273,11 +289,11 @@ export class RodadaMira {
     this.resolver({
       sens: this.o.sens,
       rawInput: this.raw,
-      duracaoMs: DURACAO_TOTAL_MS,
+      duracaoMs: this.tempos.total,
       alvos: this.alvos,
       tracking: this.tracking,
       raioTracking: BLOCOS.tracking.raio,
-      inicioTracking: BLOCOS.tracking.inicio,
+      inicioTracking: this.tempos.microFim,
     });
   }
 }

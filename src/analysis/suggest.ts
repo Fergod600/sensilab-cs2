@@ -288,7 +288,7 @@ export interface EstadoRefino {
 }
 
 export const REFINO_DELTA_INICIAL = 0.15;
-export const REFINO_ETAPAS = 4;
+export const REFINO_ETAPAS = 3;
 /** Diferença relativa mínima para considerar que uma sensi venceu. */
 export const REFINO_EMPATE = 0.03;
 

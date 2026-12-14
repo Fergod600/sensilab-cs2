@@ -31,7 +31,7 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
 17. **Tracking**: ignora os primeiros 500 ms e 300 ms depois de cada virada do alvo (tempo de reação).
 18. **Confiança**: alta com ≥ 10 alvos acertados, raw input e ≥ 65% dos alvos concordando com a direção; baixa com
     < 6 alvos ou sem raw input; média no resto. Meia-faixa: 3% / 5% / 8%.
-19. **Refino (PSA)**: 4 etapas, delta inicial ±15% (cai pela metade), mesma seed nas duas rodadas da etapa e ordem
+19. **Refino (PSA)**: 3 etapas (eram 4; ver item 28), delta inicial ±15% (cai pela metade), mesma seed nas duas rodadas da etapa e ordem
     alternada entre etapas; pontuação = throughput de Fitts × (1 − 0,5 × taxa de cliques fora) × (0,7 + 0,3 × tracking).
     Empate abaixo de 3% mantém o centro.
 20. **Three.js carregado sob demanda** (chunk separado, pré-carregado na tela de configuração).
@@ -52,3 +52,13 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     é medida (só o tempo até o clique).
 27. **Resumo pela mediana** (robusta a um alvo perdido), com média, melhor e desvio-padrão; comparação com 273 ms
     (reação) e ~400 ms (até o clique). Gráfico de série única em menta com linha tracejada de referência.
+28. **Refino mais rápido**: 3 etapas × 2 rodadas curtas de 9 s (flicks 4,5 s, micro-ajuste 2 s, bola amarela 2,5 s com
+    1 virada), contagem de 1,5 s e sem telas entre as rodadas: a tela do teste fica aberta e cada rodada começa com um
+    clique, que também é exigido pelo pointer lock. Total ≈ 1 minuto (antes ≈ 2,5 minutos). A precisão final é ±3,75%
+    (antes ±1,9%), suficiente porque o teste normal já limita a mudança a ±15%.
+29. **DPI fixo**: os testes nunca alteram o DPI; só a sensibilidade do jogo varia. O campo de DPI virou botões
+    400 / 800 / 1200 / 1600 (valores comuns) + "Outro".
+30. **Resultado focado no número do jogo**: o destaque é a sensi com ponto decimal (como o jogo aceita) e o comando
+    `sensitivity X` com botão de copiar. Faixa, cm/360, eDPI, régua e gráficos ficam em "Detalhes".
+31. **Bola amarela explicada**: o alvo de tracking ficou amarelo (#ffd23f). A legenda "vermelha: mire e clique /
+    amarela: não clique, só acompanhe" aparece na configuração, antes de cada rodada e no HUD quando o tracking começa.

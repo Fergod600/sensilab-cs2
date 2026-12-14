@@ -8,7 +8,6 @@ import {
   registrarEtapa,
   sensDaEtapa,
   sugerir,
-  type EstadoRefino,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import type { RegistroRodada } from './aim/types';
@@ -113,16 +112,27 @@ function mostrarConfig(): void {
 
 let seedBase = Math.floor(Math.random() * 1e9);
 
-async function executarRodada(jogo: GameProfile, sens: number, seed: number, rotulo?: string): Promise<RegistroRodada | null> {
+interface OpcoesExecucao {
+  rotulo?: string;
+  titulo?: string;
+  curta?: boolean;
+  /** false = mantém a tela do teste aberta (próxima rodada do refino) */
+  fecharAoFim?: boolean;
+}
+
+async function executarRodada(jogo: GameProfile, sens: number, seed: number, o: OpcoesExecucao = {}): Promise<RegistroRodada | null> {
   const projecao = calcProjecao(jogo, { largura: cfg.largura, altura: cfg.altura }, cfg.modo, proporcaoMonitor());
   palco.hidden = false;
-  try {
-    await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
-  } catch {
-    /* tela cheia é opcional */
+  if (!document.fullscreenElement) {
+    try {
+      await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+    } catch {
+      /* tela cheia é opcional */
+    }
   }
   // Three.js só é carregado quando o teste começa (bundle inicial menor)
   const { RodadaMira, RodadaCancelada } = await import('./aim/session');
+  const { TEMPOS_CURTO } = await import('./aim/timeline');
   const rodada = new RodadaMira(palco, {
     jogo,
     sens,
@@ -130,18 +140,27 @@ async function executarRodada(jogo: GameProfile, sens: number, seed: number, rot
     esticado: cfg.modo === 'esticado',
     fatorCalibracao: cfg.fatorCalibracao,
     seed,
-    rotulo,
+    rotulo: o.rotulo,
+    titulo: o.titulo,
+    tempos: o.curta ? TEMPOS_CURTO : undefined,
+    contagemMs: o.curta ? 1_500 : undefined,
   });
+  let reg: RegistroRodada | null = null;
   try {
-    return await rodada.iniciar();
+    reg = await rodada.iniciar();
+    return reg;
   } catch (e) {
     if (!(e instanceof RodadaCancelada)) console.error(e);
     return null;
   } finally {
-    palco.hidden = true;
-    palco.innerHTML = '';
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    if (!reg || o.fecharAoFim !== false) await fecharPalco();
   }
+}
+
+async function fecharPalco(): Promise<void> {
+  palco.hidden = true;
+  palco.innerHTML = '';
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
 }
 
 function analisar(reg: RegistroRodada): { alvos: MetricasAlvo[]; trk: ReturnType<typeof metricasTracking> } {
@@ -186,7 +205,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 }
 
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
-  const reg = await executarRodada(jogo, sens, seedBase++, `Sensi ${num(sens, jogo.sensi.casas)}`);
+  const reg = await executarRodada(jogo, sens, seedBase++, { rotulo: `Sensi ${num(sens, jogo.sensi.casas)}` });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
   const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk });
@@ -208,102 +227,60 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 
 /* ---------- modo refinar (estilo PSA) ---------- */
 
-function telaEntreRodadas(
-  e: EstadoRefino,
-  jogo: GameProfile,
-  sensProxima: number,
-  ordem: 1 | 2,
-  continuar: () => void,
-): void {
-  const c = jogo.sensi.casas;
-  const barras = Array.from({ length: e.maxEtapas }, (_, i) => `<span class="${i < e.etapa ? 'feita' : ''}"></span>`).join('');
-  casca((el) => {
-    el.innerHTML = `<div class="entre"><div class="painel">
-      <h2>Etapa ${e.etapa + 1} de ${e.maxEtapas}, rodada ${ordem} de 2</h2>
-      <div class="etapas" aria-hidden="true">${barras}</div>
-      <p>Próxima sensi: <strong style="color:var(--text)">${num(sensProxima, c)}</strong>
-      (${num(calcCm360(sensProxima, cfg.dpi, jogo.yaw), 1)} cm/360). Jogue normalmente; a comparação é feita pelos números.</p>
-      <div class="acoes" style="justify-content:center">
-        <button type="button" class="btn btn-prim b-ir">Começar rodada</button>
-        <button type="button" class="btn b-sair">Parar refino</button>
-      </div></div></div>`;
-    const b = el.querySelector<HTMLButtonElement>('.b-ir')!;
-    b.addEventListener('click', continuar);
-    b.focus();
-    el.querySelector('.b-sair')!.addEventListener('click', mostrarConfig);
-  });
-}
-
+/**
+ * Refino: 3 etapas × 2 rodadas curtas de 9 s (cerca de 1 minuto no total). A tela do teste fica aberta entre as
+ * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
+ * O DPI nunca muda: só a sensibilidade varia.
+ */
 async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   let estado = iniciarRefino(sensInicial);
   let tudoRaw = true;
   const c = jogo.sensi.casas;
 
-  const etapa = (): void => {
-    if (refinoConcluido(estado)) return concluir();
+  while (!refinoConcluido(estado)) {
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
     const ordem = estado.etapa % 2 === 0 ? [baixa, alta] : [alta, baixa];
     const seed = seedBase++;
-    const pontos = new Map<number, number>();
-
-    const jogar = (idx: 0 | 1): void => {
-      const sens = ordem[idx]!;
-      telaEntreRodadas(estado, jogo, sens, (idx + 1) as 1 | 2, () => {
-        void (async () => {
-          const reg = await executarRodada(
-            jogo,
-            sens,
-            seed,
-            `Refino ${estado.etapa + 1}/${estado.maxEtapas}, sensi ${num(sens, c)}`,
-          );
-          if (!reg) return telaCancelada(() => jogar(idx));
-          tudoRaw &&= reg.rawInput;
-          const { alvos, trk } = analisar(reg);
-          pontos.set(idx, pontuacaoRodada(alvos, trk));
-          if (idx === 0) return jogar(1);
-          const pBaixa = ordem[0] === baixa ? pontos.get(0)! : pontos.get(1)!;
-          const pAlta = ordem[0] === baixa ? pontos.get(1)! : pontos.get(0)!;
-          estado = registrarEtapa(estado, c, pBaixa, pAlta);
-          etapa();
-        })();
+    const pontos: number[] = [];
+    for (let i = 0; i < 2; i++) {
+      const sens = ordem[i]!;
+      const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
+      const reg = await executarRodada(jogo, sens, seed, {
+        rotulo: `Etapa ${estado.etapa + 1}/${estado.maxEtapas} · rodada ${i + 1}/2`,
+        titulo: `Refino: etapa ${estado.etapa + 1} de ${estado.maxEtapas}, rodada ${i + 1} de 2`,
+        curta: true,
+        fecharAoFim: ultima,
       });
-    };
-    jogar(0);
-  };
+      if (!reg) return telaCancelada(() => void refinar(jogo, sensInicial));
+      tudoRaw &&= reg.rawInput;
+      const { alvos, trk } = analisar(reg);
+      pontos.push(pontuacaoRodada(alvos, trk));
+    }
+    const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
+    const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
+    estado = registrarEtapa(estado, c, pBaixa, pAlta);
+  }
 
-  const concluir = (): void => {
-    const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
-    const cm1 = calcCm360(estado.centro, cfg.dpi, jogo.yaw);
-    const d = estado.delta * 2;
-    adicionarHistorico({
-      tipo: 'refino',
-      jogoId: jogo.id,
-      dpi: cfg.dpi,
-      sensAtual: sensInicial,
-      sensRecomendada: estado.centro,
-      faixa: [estado.centro * (1 - d), estado.centro * (1 + d)],
-      cm360Atual: cm0,
-      cm360Recomendado: cm1,
-      direcao: estado.centro < sensInicial ? 'reduzir' : estado.centro > sensInicial ? 'aumentar' : 'manter',
-      confianca: tudoRaw ? 'alta' : 'baixa',
-      rawInput: tudoRaw,
-    });
-    casca((el) =>
-      telaResultadoRefino(
-        el,
-        jogo,
-        estado,
-        sensInicial,
-        cfg.dpi,
-        tudoRaw,
-        lerHistorico(),
-        acoesPadrao(jogo, estado.centro, sensInicial),
-      ),
-    );
-  };
-
-  etapa();
+  const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
+  const cm1 = calcCm360(estado.centro, cfg.dpi, jogo.yaw);
+  const d = estado.delta * 2;
+  adicionarHistorico({
+    tipo: 'refino',
+    jogoId: jogo.id,
+    dpi: cfg.dpi,
+    sensAtual: sensInicial,
+    sensRecomendada: estado.centro,
+    faixa: [estado.centro * (1 - d), estado.centro * (1 + d)],
+    cm360Atual: cm0,
+    cm360Recomendado: cm1,
+    direcao: estado.centro < sensInicial ? 'reduzir' : estado.centro > sensInicial ? 'aumentar' : 'manter',
+    confianca: tudoRaw ? 'alta' : 'baixa',
+    rawInput: tudoRaw,
+  });
+  casca((el) =>
+    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesPadrao(jogo, estado.centro, sensInicial)),
+  );
 }
 
 if (import.meta.env.DEV && location.hash.startsWith('#cena')) {

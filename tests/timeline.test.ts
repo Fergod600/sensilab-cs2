@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, blocoNoTempo, criarRng } from '../src/aim/timeline';
+import { BLOCOS, DURACAO_TOTAL_MS, Roteiro, TEMPOS_CURTO, blocoNoTempo, criarRng } from '../src/aim/timeline';
 import { anguloEntre } from '../src/core/fov';
 
 describe('roteiro do teste', () => {
@@ -61,5 +61,15 @@ describe('roteiro do teste', () => {
     if (t.viradas[0]! > 200) expect(Math.abs(b.yaw - a.yaw)).toBeCloseTo(3, 6); // 30°/s × 0,1 s
     const depois = t.em(t.viradas[0]! + 10);
     expect(Math.sign(depois.velYaw)).toBe(-t.dir0);
+  });
+
+  it('rodada curta do refino: 9 s com os três blocos', () => {
+    expect(TEMPOS_CURTO.total).toBe(9_000);
+    expect(blocoNoTempo(0, TEMPOS_CURTO)).toBe('flick');
+    expect(blocoNoTempo(4_500, TEMPOS_CURTO)).toBe('micro');
+    expect(blocoNoTempo(6_500, TEMPOS_CURTO)).toBe('tracking');
+    expect(blocoNoTempo(9_000, TEMPOS_CURTO)).toBe('fim');
+    const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, TEMPOS_CURTO.total - TEMPOS_CURTO.microFim);
+    expect(t.viradas.length).toBe(1);
   });
 });

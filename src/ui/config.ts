@@ -5,6 +5,7 @@ import type { GameProfile, ModoTela } from '../core/games/types';
 import { JOGOS } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
+import { INSTRUCOES_ALVOS } from '../aim/instrucoes';
 import { esc, lerNumero, num, qs } from './fmt';
 import { reguaLegenda, reguaSvg } from './regua';
 
@@ -49,6 +50,9 @@ export function proporcaoMonitor(): number {
   return w / h;
 }
 
+/** Valores de DPI mais usados, mostrados como botões. */
+export const DPI_COMUNS: readonly number[] = [400, 800, 1200, 1600];
+
 export interface CallbacksConfig {
   iniciar: (c: ConfigUsuario, jogo: GameProfile) => void;
   refinar: (c: ConfigUsuario, jogo: GameProfile) => void;
@@ -76,13 +80,17 @@ export function telaConfig(
         <div class="campos">
           <div class="campo">
             <label for="f-sens">Sensibilidade no jogo</label>
-            <input id="f-sens" inputmode="decimal" autocomplete="off" value="${num(cfg.sens, jogo.sensi.casas)}" />
+            <input id="f-sens" inputmode="decimal" autocomplete="off" value="${cfg.sens.toFixed(jogo.sensi.casas)}" />
             <span class="dica">O valor de “sensitivity” no ${esc(jogo.nome)}</span>
           </div>
-          <div class="campo">
-            <label for="f-dpi">DPI do mouse</label>
-            <input id="f-dpi" inputmode="numeric" autocomplete="off" value="${cfg.dpi}" />
-            <span class="dica">Também chamado de CPI</span>
+          <div class="campo largo">
+            <label id="l-dpi" for="f-dpi">DPI do mouse</label>
+            <div class="dpi-opcoes" role="group" aria-labelledby="l-dpi">
+              ${DPI_COMUNS.map((d) => `<button type="button" data-dpi="${d}" aria-pressed="${d === cfg.dpi}">${d}</button>`).join('')}
+              <button type="button" data-dpi="outro" aria-pressed="${!DPI_COMUNS.includes(cfg.dpi)}">Outro</button>
+            </div>
+            <input id="f-dpi" inputmode="numeric" autocomplete="off" value="${cfg.dpi}" aria-label="Outro valor de DPI" ${DPI_COMUNS.includes(cfg.dpi) ? 'hidden' : ''} />
+            <span class="dica">Use o DPI que está no seu mouse. Ele fica fixo em todos os testes: a app só ajusta a sensibilidade do jogo.</span>
           </div>
           <div class="campo">
             <label for="f-prop">Proporção</label>
@@ -138,7 +146,8 @@ export function telaConfig(
           <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Refinar com comparações</button>
         </div>
         <p class="nota">O teste abre em tela cheia e captura o mouse. Pressione Esc a qualquer momento para sair.
-        O refino compara duas sensis por etapa (4 etapas, cerca de 2 minutos).</p>
+        O refino compara duas sensis por etapa (3 etapas de 2 rodadas de 9 s, cerca de 1 minuto).</p>
+        <div class="legenda-alvos">${INSTRUCOES_ALVOS}</div>
       </div>
     </div>`;
 
@@ -231,6 +240,30 @@ export function telaConfig(
     atualizar();
   });
   for (const el of [fSens, fDpi, fW, fH, fZoom]) el.addEventListener('input', atualizar);
+
+  const botoesDpi = Array.from(raiz.querySelectorAll<HTMLButtonElement>('.dpi-opcoes button'));
+  const marcarDpi = (): void => {
+    const v = lerNumero(fDpi.value);
+    const outro = fDpi.hidden ? false : true;
+    for (const b of botoesDpi) {
+      const d = b.dataset.dpi;
+      b.setAttribute('aria-pressed', String(d === 'outro' ? outro : !outro && Number(d) === v));
+    }
+  };
+  for (const b of botoesDpi) {
+    b.addEventListener('click', () => {
+      if (b.dataset.dpi === 'outro') {
+        fDpi.hidden = false;
+        fDpi.focus();
+        fDpi.select();
+      } else {
+        fDpi.hidden = true;
+        fDpi.value = b.dataset.dpi!;
+        atualizar();
+      }
+      marcarDpi();
+    });
+  }
   raiz.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
   bIniciar.addEventListener('click', () => {

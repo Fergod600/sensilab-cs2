@@ -29,13 +29,19 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 ## Como usar
 
-1. **Configuração**: informe a sensi do CS2, o DPI, a proporção (16:9, 4:3 esticado, 4:3 com bordas...) e a resolução.
+1. **Configuração**: informe a sensi do CS2, o DPI (400, 800, 1200, 1600 ou outro), a proporção (16:9, 4:3 esticado, 4:3 com bordas...) e a resolução.
    A app mostra eDPI, cm/360 e o campo de visão, além de uma régua com a faixa usada pelos profissionais.
 2. **Teste (15 s)**: clique na tela para capturar o mouse; depois de uma contagem de 3 s, aparecem flicks (0–7 s), micro-ajustes (7–11 s) e um alvo em
    movimento para tracking (11–15 s). Clique nos alvos o mais rápido e preciso que puder. Esc cancela.
 3. **Resultado**: sensi recomendada, faixa, cm/360, explicação em texto e gráfico por alvo. O histórico fica no
    `localStorage` do navegador.
-4. **Refinar (opcional)**: 4 etapas comparando uma sensi menor e outra maior (±15%, depois ±7,5%...), no estilo PSA.
+4. **Refinar (opcional, ~1 min)**: 3 etapas de 2 rodadas curtas (9 s), comparando uma sensi menor e outra maior
+   (±15%, depois ±7,5% e ±3,75%), no estilo PSA. O DPI fica fixo; só a sensibilidade muda.
+
+No teste, a **bola vermelha** é para mirar e clicar. A **bola amarela** aparece no fim: não clique, só mantenha a mira
+em cima dela enquanto ela anda (tracking).
+
+O resultado mostra o número para colocar no jogo e o comando `sensitivity X` pronto para copiar.
 
 ### Aba Tempo de reação
 

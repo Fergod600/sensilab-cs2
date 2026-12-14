@@ -17,10 +17,23 @@ const PITCH_ABS_MAX = 20;
 
 export type Bloco = 'flick' | 'micro' | 'tracking' | 'fim';
 
-export function blocoNoTempo(t: number): Bloco {
-  if (t < BLOCOS.flick.fim) return 'flick';
-  if (t < BLOCOS.micro.fim) return 'micro';
-  if (t < BLOCOS.tracking.fim) return 'tracking';
+/** Fim de cada bloco (ms desde o início da rodada). Os alvos são os mesmos; só muda o tempo de cada bloco. */
+export interface Tempos {
+  flickFim: number;
+  microFim: number;
+  total: number;
+}
+
+/** Teste normal: 15 s. */
+export const TEMPOS_COMPLETO: Tempos = { flickFim: BLOCOS.flick.fim, microFim: BLOCOS.micro.fim, total: DURACAO_TOTAL_MS };
+
+/** Rodada curta do refino: 9 s (flicks 4,5 s, micro-ajuste 2 s, tracking 2,5 s). */
+export const TEMPOS_CURTO: Tempos = { flickFim: 4_500, microFim: 6_500, total: 9_000 };
+
+export function blocoNoTempo(t: number, tempos: Tempos = TEMPOS_COMPLETO): Bloco {
+  if (t < tempos.flickFim) return 'flick';
+  if (t < tempos.microFim) return 'micro';
+  if (t < tempos.total) return 'tracking';
   return 'fim';
 }
 
@@ -85,10 +98,14 @@ export class Roteiro {
     };
   }
 
-  /** Cria a trajetória do alvo de tracking (strafe horizontal com 2–3 viradas). */
-  trajetoriaTracking(yaw0: number, pitch0: number): TrajetoriaTracking {
-    const dur = BLOCOS.tracking.fim - BLOCOS.tracking.inicio;
-    const nViradas = this.rng() < 0.5 ? 2 : 3;
+  /** Cria a trajetória do alvo de tracking (strafe horizontal; 2–3 viradas em 4 s, 1 virada em blocos curtos). */
+  trajetoriaTracking(
+    yaw0: number,
+    pitch0: number,
+    dur: number = BLOCOS.tracking.fim - BLOCOS.tracking.inicio,
+  ): TrajetoriaTracking {
+    const sorteio = this.rng();
+    const nViradas = dur < 3_500 ? 1 : sorteio < 0.5 ? 2 : 3;
     const viradas: number[] = [];
     const fatia = dur / (nViradas + 1);
     for (let i = 1; i <= nViradas; i++) {
