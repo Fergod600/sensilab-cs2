@@ -114,3 +114,6 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     aparecer até a mira começar a ir para ele) e o resultado mostra a sensi sugerida e o tempo de reação (mediana),
     comparado com a média de 273 ms. No teste preciso, a reação junta os flicks de todas as rodadas. O histórico
     guarda a reação de cada teste. A aba Reação continua disponível como teste separado.
+45. **Prévias animadas no pop-up de instruções**: cada bola tem um mini quadro com a imagem de fundo, animado só com
+    CSS (sem GIF/vídeo): na vermelha, a mira vai até a bola, clica e ela some; na amarela, a bola vai de um lado para
+    o outro e a mira a acompanha com um pequeno atraso. Ficam paradas com "reduzir movimento" do sistema.

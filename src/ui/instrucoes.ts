@@ -1,7 +1,24 @@
-/** Pop-up com as instruções das bolas, mostrado quando o jogador escolhe um teste. */
-import { INSTRUCOES_ALVOS } from '../aim/instrucoes';
+/**
+ * Pop-up com as instruções das bolas, mostrado quando o jogador escolhe um teste.
+ * As prévias são mini quadros animados só com CSS (sem GIF/vídeo): leves e nítidos em qualquer tela.
+ */
+import fundoUrl from '../assets/fundo-quadro.jpg';
 
-/** Resolve true em "Entendi" e false em "Voltar" (ou Esc). */
+const PREVIA_VERMELHA = `
+  <div class="previa" style="background-image:url('${fundoUrl}')" aria-hidden="true">
+    <span class="pv-bola pv-verm"></span>
+    <span class="pv-clique"></span>
+    <span class="pv-mira pv-mira-verm"></span>
+  </div>`;
+
+const PREVIA_AMARELA = `
+  <div class="previa" style="background-image:url('${fundoUrl}')" aria-hidden="true">
+    <span class="pv-bola pv-amar"></span>
+    <span class="pv-mira pv-mira-amar"></span>
+    <span class="pv-seta pv-seta-esq">‹</span><span class="pv-seta pv-seta-dir">›</span>
+  </div>`;
+
+/** Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora). */
 export function confirmarInstrucoes(titulo: string, duracao: string): Promise<boolean> {
   const dlg = document.createElement('dialog');
   dlg.className = 'popup';
@@ -9,7 +26,16 @@ export function confirmarInstrucoes(titulo: string, duracao: string): Promise<bo
   dlg.innerHTML = `
     <h2 id="popup-titulo">${titulo}</h2>
     <p class="popup-dur">${duracao}</p>
-    <div class="legenda-alvos">${INSTRUCOES_ALVOS}</div>
+    <div class="previas">
+      <figure>
+        ${PREVIA_VERMELHA}
+        <figcaption><strong>Bola vermelha</strong>Leve a mira até ela e clique. Ela some e outra aparece.</figcaption>
+      </figure>
+      <figure>
+        ${PREVIA_AMARELA}
+        <figcaption><strong>Bola amarela (no fim)</strong>Não clique. Só mantenha a mira em cima dela enquanto ela anda de um lado para o outro.</figcaption>
+      </figure>
+    </div>
     <p class="popup-nota">Esc sai do teste a qualquer momento.</p>
     <div class="popup-acoes">
       <button type="button" class="btn b-voltar">Voltar</button>

@@ -385,24 +385,6 @@ details.calib ol {
   font-weight: 600;
   color: var(--accent);
 }
-.leg-alvo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.bola {
-  flex: none;
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
-.bola.verm {
-  background: #ff5a4e;
-}
-.bola.amar {
-  background: #ffd23f;
-}
 .mira-convite small {
   font-family: var(--font-body);
   font-size: 1rem;
@@ -436,14 +418,6 @@ details.calib ol {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-}
-.legenda-alvos {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 14px;
-  color: var(--text-2);
-  font-size: 0.95rem;
 }
 
 details.detalhes {
@@ -874,7 +848,7 @@ th.num {
 
 /* pop-up de instruções */
 .popup {
-  width: min(460px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line-strong);
@@ -887,12 +861,6 @@ th.num {
 .popup-dur {
   color: var(--muted);
   margin-top: 4px;
-}
-.popup .legenda-alvos {
-  margin-top: 18px;
-  gap: 12px;
-  color: var(--text);
-  font-size: 1rem;
 }
 .popup-nota {
   margin-top: 16px;
@@ -1018,4 +986,183 @@ kbd {
   min-width: 5ch;
   text-align: right;
   color: var(--text-2);
+}
+
+/* prévias animadas no pop-up */
+.previas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 18px;
+}
+.previas figure {
+  margin: 0;
+}
+.previas figcaption {
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.previas figcaption strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 2px;
+}
+@media (max-width: 560px) {
+  .previas {
+    grid-template-columns: 1fr;
+  }
+}
+.previa {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+.previa::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.3);
+}
+.pv-bola,
+.pv-mira,
+.pv-clique,
+.pv-seta {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.pv-bola {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.pv-verm {
+  left: 70%;
+  top: 40%;
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+  animation: pv-verm 2.6s infinite;
+}
+.pv-amar {
+  left: 30%;
+  top: 48%;
+  background: #ffd23f;
+  box-shadow: 0 0 0 2px rgb(20 20 20 / 0.85);
+  animation: pv-vai-volta 2.4s ease-in-out infinite alternate;
+}
+.pv-mira {
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) center top / 2px 5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) center bottom / 2px 5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left center / 5px 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right center / 5px 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000);
+}
+.pv-mira-verm {
+  left: 25%;
+  top: 65%;
+  animation: pv-mira-verm 2.6s infinite;
+}
+.pv-mira-amar {
+  left: 30%;
+  top: 48%;
+  /* a mesma ida e volta da bola, um pouco atrasada: é o "seguir" */
+  animation: pv-vai-volta 2.4s ease-in-out infinite alternate;
+  animation-delay: 0.12s;
+}
+.pv-clique {
+  left: 70%;
+  top: 40%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  opacity: 0;
+  animation: pv-clique 2.6s infinite;
+}
+.pv-seta {
+  top: 48%;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+.pv-seta-esq {
+  left: 18%;
+}
+.pv-seta-dir {
+  left: 82%;
+}
+/* bola vermelha: mira vai até a bola (0–40%), clique (45%), bola some (50–80%), volta (80–100%) */
+@keyframes pv-mira-verm {
+  0%,
+  8% {
+    left: 25%;
+    top: 65%;
+  }
+  40%,
+  80% {
+    left: 70%;
+    top: 40%;
+  }
+  100% {
+    left: 25%;
+    top: 65%;
+  }
+}
+@keyframes pv-clique {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  46% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+@keyframes pv-verm {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  48%,
+  88% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes pv-vai-volta {
+  from {
+    left: 30%;
+  }
+  to {
+    left: 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-verm,
+  .pv-amar,
+  .pv-mira,
+  .pv-clique {
+    animation: none !important;
+  }
+  .pv-mira-verm {
+    left: 70%;
+    top: 40%;
+  }
 }
