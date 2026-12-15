@@ -94,9 +94,11 @@ export function telaConfig(
         <p>Faça um teste de mira rápido e descubra qual sensibilidade colocar no ${esc(jogo.nome)}.</p>
       </section>
       <form class="painel" novalidate>
+        ${bloqueio ? `<p class="aviso ruim aviso-topo">${esc(bloqueio)}</p>` : ''}
         <div class="campo">
           <label for="f-sens">Sua sensi atual</label>
-          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${cfg.sens.toFixed(jogo.sensi.casas)}" />
+          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${cfg.sens.toFixed(jogo.sensi.casas)}"${jogo.id === 'cs2' ? ' aria-describedby="d-sens"' : ''} />
+          ${jogo.id === 'cs2' ? '<span class="dica" id="d-sens">No CS2: Configurações → Teclado/mouse → Sensibilidade, ou digite <code>sensitivity</code> no console.</span>' : ''}
         </div>
         <div class="campo">
           <label id="l-dpi" for="f-dpi">DPI do mouse</label>
@@ -117,10 +119,10 @@ export function telaConfig(
           </div>
         </div>
         <p class="erro" role="alert"></p>
-        ${bloqueio ? `<p class="aviso ruim">${esc(bloqueio)}</p>` : ''}
         <div class="acoes acoes-col">
-          <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>20 alvos</span></button>
-          <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span>1,5 min</span></button>
+          <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>~30 s</span></button>
+          <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span>~1,5 min</span></button>
+          <p class="dica escolha-teste"><strong>Rápido:</strong> 20 alvos e uma estimativa da sensi. <strong>Preciso:</strong> compara sensis vizinhas, rodada a rodada, e crava a sua.</p>
         </div>
       </form>
       <details class="calib">
