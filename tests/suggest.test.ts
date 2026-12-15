@@ -6,6 +6,9 @@ import {
   FAIXA_OTIMA_CM,
   fatorDoVies,
   limitarFaixaOtima,
+  pontosPorAlvo,
+  semAquecimento,
+  testeT,
   iniciarRefino,
   pontuacaoRodada,
   refinoConcluido,
@@ -146,6 +149,76 @@ describe('embasamento da pesquisa', () => {
 
   it('dentro da faixa não limita', () => {
     expect(limitarFaixaOtima(2, 0.9, 800, CS2.yaw)).toEqual({ sens: 1.8, limitou: false });
+  });
+});
+
+describe('estudo da NVIDIA aplicado', () => {
+  it('mais correções puxam para reduzir, não para aumentar (correções crescem com a sensi)', () => {
+    const umaCorrecao: Fase[] = [
+      { ate: 0.7, dur: 220, pausa: 90 },
+      { ate: 1, dur: 150, pausa: 40 },
+    ];
+    const tresCorrecoes: Fase[] = [
+      { ate: 0.7, dur: 220, pausa: 90 },
+      { ate: 0.82, dur: 110, pausa: 90 },
+      { ate: 0.92, dur: 100, pausa: 90 },
+      { ate: 1, dur: 100, pausa: 40 },
+    ];
+    const a = sugerir({ ...base, alvos: lote(umaCorrecao), tracking: null });
+    const b = sugerir({ ...base, alvos: lote(tresCorrecoes), tracking: null });
+    expect(a.componentes.correcoes).toBe(0);
+    expect(b.componentes.correcoes).toBeGreaterThan(0.5);
+    expect(b.vies).toBeGreaterThan(a.vies);
+  });
+
+  it('mão perto da velocidade máxima do braço → aumentar (sensi muito baixa)', () => {
+    const sensLenta = sensFromCm360(150, 800, CS2.yaw);
+    const rapido: Fase[] = [{ ate: 1, dur: 150, pausa: 60 }];
+    const s = sugerir({ ...base, sens: sensLenta, alvos: lote(rapido), tracking: null });
+    expect(s.componentes.velocidadeMao).toBeGreaterThan(0.5);
+    expect(s.direcao).toBe('aumentar');
+  });
+
+  it('a mesma mão, com sensi normal, não dispara o sinal de velocidade', () => {
+    const s = sugerir({ ...base, alvos: lote([{ ate: 1, dur: 150, pausa: 60 }]), tracking: null });
+    expect(s.componentes.velocidadeMao).toBe(0);
+  });
+
+  it('aquecimento: tira os 2 primeiros alvos só quando sobram pelo menos 6', () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i }));
+    expect(semAquecimento(ids(10)).map((a) => a.id)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(semAquecimento(ids(7))).toHaveLength(7);
+  });
+
+  it('pontuação desconta o tempo de reação', () => {
+    const comEspera: Fase[] = [
+      { ate: 0, dur: 0, pausa: 220 },
+      { ate: 1, dur: 250, pausa: 60 },
+    ];
+    const alvos = Array.from({ length: 8 }, (_, i) => metricasAlvo(alvoSintetico(30, 1.5, comEspera, { id: i }))!);
+    const m = alvos[0]!;
+    expect(m.reacaoMs).not.toBeNull();
+    const p = pontosPorAlvo(alvos, null);
+    // sem bola amarela o bônus de tracking é 0,7
+    const semDesconto = (m.dificuldade / (m.tempoMs / 1000)) * 0.7;
+    expect(p[0]!).toBeGreaterThan(semDesconto * 1.6);
+  });
+
+  it('teste t: sinal e tamanho', () => {
+    expect(testeT([1, 1.1, 0.9, 1], [2, 2.1, 1.9, 2])).toBeGreaterThan(5);
+    expect(testeT([2, 2.1, 1.9], [1, 1.1, 0.9])).toBeLessThan(-5);
+    expect(testeT([1], [2])).toBe(0);
+  });
+
+  it('refino: diferença dentro do ruído mantém o centro', () => {
+    const e = registrarEtapa(iniciarRefino(2), 2, [5, 7, 4, 8, 6, 5, 7, 6], [6, 5, 8, 4, 7, 7, 5, 6.5]);
+    expect(e.centro).toBe(2);
+    expect(Math.abs(e.historico[0]!.t!)).toBeLessThan(1);
+  });
+
+  it('refino: diferença clara escolhe o lado vencedor', () => {
+    const e = registrarEtapa(iniciarRefino(2), 2, [5, 5.2, 4.9, 5.1, 5, 4.8], [6, 6.2, 5.9, 6.1, 6, 5.8]);
+    expect(e.centro).toBe(2.3);
   });
 });
 

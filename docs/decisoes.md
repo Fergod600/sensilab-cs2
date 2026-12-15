@@ -150,3 +150,21 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     `pontuacaoRodada`; no preciso entra a média das 6 rodadas. Ela passou a ser gravada no histórico (`pontuacao`),
     e testes antigos, sem ela, entram com 0,5. A média é feita em cm/360, para testes com DPI diferente não distorcerem,
     e volta para a sensi no DPI do teste mais recente. O quadrado e os pesos são heurísticos.
+52. **Correções são sinal de sensi alta** (substitui a "oscilação" das decisões 9 e 15): no estudo da NVIDIA o número
+    de submovimentos cresce sempre com a sensi, inclusive nas mais baixas. Antes, "parou antes + várias correções"
+    empurrava para aumentar. Agora o componente `correcoes` = clamp((correções por alvo − 1) / 2, 0, 1) só soma para
+    o lado de reduzir. A referência de 1 correção por alvo e a saturação em 3 são heurísticas.
+53. **Sinal de sensi baixa = mão no limite**: velocidade de pico do movimento principal convertida em velocidade da
+    mão (`°/s ÷ 360 × cm/360`). Acima de 100 cm/s começa a contar, e satura em 150 cm/s (velocidade máxima do braço
+    medida por Casiez et al. 2008). Subtrai até 0,5 do viés. Na prática só aparece com sensi bem baixa (≈ 120+ cm/360)
+    ou flicks muito longos, que é onde o estudo da NVIDIA viu o giro limitado pela mão.
+54. **Cada alvo pesa pela dificuldade de Fitts** (bits) nas médias do viés: a sensi errada custa mais em alvos
+    difíceis, e no CS2 a cabeça é um alvo pequeno.
+55. **Aquecimento**: os 2 primeiros alvos de cada rodada ficam fora do viés, da confiança e da pontuação, quando
+    sobram pelo menos 6 (o estudo descartou metade das tentativas de cada sensi por adaptação). A confiança alta
+    passou a pedir ≥ 9 alvos analisados. O resumo mostrado ao jogador continua com todos os alvos.
+56. **Teste preciso com tempo de movimento e teste t**: a pontuação por alvo é bits ÷ (tempo − reação), como no
+    estudo (a reação não depende da sensi e só traz ruído; sem reação medida, usa a mediana da rodada; mínimo de
+    80 ms). Cada etapa compara as pontuações por alvo das duas sensis com o teste t de Welch e só escolhe um lado se
+    |t| ≥ 1; senão mantém o centro. Dentro da faixa ótima o desempenho é quase plano, então com ~8 alvos por sensi
+    muitas etapas vão empatar, e isso é o resultado honesto. A escala de `pontuacaoRodada` mudou (fica maior).

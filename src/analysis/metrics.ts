@@ -4,6 +4,7 @@
  */
 import { anguloEntre, wrap180 } from '../core/fov';
 import type { AlvoRegistro, Amostra, FrameTracking } from '../aim/types';
+import { CONFIG_REACAO, detectarReacao } from '../reaction/reacao';
 
 const RAD = Math.PI / 180;
 
@@ -32,6 +33,17 @@ export interface MetricasAlvo {
   /** Inversões de direção por segundo perto do alvo. */
   inversoesPorSeg: number;
   cliquesErrados: number;
+  /** Do alvo aparecer até a mira começar a ir para ele (ms); null se não deu para medir. */
+  reacaoMs: number | null;
+  /** Velocidade de pico do movimento principal (°/s). */
+  picoVel: number;
+  /** Índice de dificuldade de Fitts (Shannon): log2(D / largura + 1), em bits. */
+  dificuldade: number;
+}
+
+/** Índice de dificuldade de Fitts (formulação de Shannon, MacKenzie 1992), em bits. */
+export function indiceDificuldade(distancia: number, raio: number): number {
+  return Math.log2(distancia / (2 * raio) + 1);
 }
 
 interface Ponto {
@@ -173,6 +185,16 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
   const inversoesPorSeg = tPerto > 0 ? inversoes / (tPerto / 1000) : 0;
 
   const ultimo = alvo.amostras[alvo.amostras.length - 1]!;
+  const reacao =
+    alvo.tAcerto === undefined
+      ? null
+      : detectarReacao(
+          alvo.amostras.map((m) => ({ t: m.t, x: m.yaw, y: m.pitch })),
+          alvo.tInicio,
+          { x: alvo.yaw, y: alvo.pitch },
+          alvo.tAcerto,
+          CONFIG_REACAO.velMinGraus,
+        ).reacaoMs;
   return {
     id: alvo.id,
     tipo: alvo.tipo,
@@ -188,6 +210,9 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
     eficiencia,
     inversoesPorSeg,
     cliquesErrados: alvo.cliquesErrados,
+    reacaoMs: reacao,
+    picoVel: pico,
+    dificuldade: indiceDificuldade(D, r),
   };
 }
 

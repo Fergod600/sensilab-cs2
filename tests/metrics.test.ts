@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contarArranques, metricasAlvo, metricasTracking, reamostrar } from '../src/analysis/metrics';
+import { contarArranques, indiceDificuldade, metricasAlvo, metricasTracking, reamostrar } from '../src/analysis/metrics';
 import { alvoSintetico, trackingSintetico } from './helpers';
 
 describe('reamostrar', () => {
@@ -105,5 +105,25 @@ describe('metricasTracking', () => {
   it('ignora o início do bloco', () => {
     const frames = trackingSintetico(0, 400);
     expect(metricasTracking(frames, 1.2, 0)).toBeNull();
+  });
+});
+
+describe('métricas do estudo da NVIDIA', () => {
+  it('índice de dificuldade de Fitts (Shannon)', () => {
+    expect(indiceDificuldade(30, 1.5)).toBeCloseTo(Math.log2(11), 10);
+  });
+
+  it('reação e pico de velocidade do movimento principal', () => {
+    const a = alvoSintetico(30, 1.5, [
+      { ate: 0, dur: 0, pausa: 200 },
+      { ate: 1, dur: 250, pausa: 60 },
+    ]);
+    const m = metricasAlvo(a)!;
+    expect(m.reacaoMs).not.toBeNull();
+    expect(m.reacaoMs!).toBeGreaterThan(170);
+    expect(m.reacaoMs!).toBeLessThan(260);
+    // perfil mínimo-jerk: pico = 1,875 × D / T = 225 °/s (a média móvel achata um pouco)
+    expect(m.picoVel).toBeGreaterThan(200);
+    expect(m.picoVel).toBeLessThan(235);
   });
 });

@@ -84,8 +84,10 @@ para os lados, então o movimento horizontal parece mais rápido.
 
 Para cada alvo, a trajetória da mira é projetada no eixo que vai da posição inicial até o alvo:
 
-- **Overshoot** (passou da borda do alvo) e **tremor perto do alvo** indicam sensi **alta**.
-- **Undershoot** (o movimento principal parou antes do alvo) seguido de **várias correções** indica sensi **baixa**.
+- **Overshoot** (passou da borda do alvo), **correções demais** e **tremor perto do alvo** indicam sensi **alta**.
+- **Undershoot** (o movimento principal parou antes do alvo) e **mão perto da velocidade máxima do braço** indicam
+  sensi **baixa**.
+- Alvos mais difíceis (pequenos ou longe) pesam mais, e os 2 primeiros alvos ficam de fora (adaptação à sensi).
 - No tracking, ficar **adiantado** em relação ao alvo indica sensi alta, e **atrasado** indica sensi baixa.
 
 Esses sinais viram um viés entre −1 e +1. O ajuste é de no máximo **±15% por rodada**, e o resultado vem como faixa mais
@@ -97,7 +99,10 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
   barata; passar do alvo exige inverter o movimento (Elliott et al. 2004; Casiez et al. 2008 mostra que sensi alta
   aumenta o overshoot).
 - **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
-  para fora dela.
+  para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
+  limitado pela velocidade da mão.
+- **Teste preciso**: a pontuação usa só o tempo de movimento (sem a reação), e cada etapa só troca de sensi se a
+  diferença passar num teste t; senão mantém a atual.
 - Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
   comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 

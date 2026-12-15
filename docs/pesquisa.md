@@ -105,6 +105,26 @@ DOI 10.1109/TG.2023.3293692.
 - Trocar de sensi durante o estudo não piorou o desempenho na média (alguns dos mais habilidosos pioraram um pouco).
 - **Uso na app**: a sugestão não leva a sensi para fora de 20–80 cm/360 (`limitarFaixaOtima` em `suggest.ts`).
 
+Detalhes do método e da análise (versão do periódico, [PDF dos autores](https://d1qx31qr3h6wln.cloudfront.net/publications/IEEE_T_Games__Mouse_Sensitivity.pdf?VersionId=dgFWwRKSaHqyCoJyPI1pI5aRzqkm9LmS)):
+- **Escolha das sensis**: 6 níveis espaçados exponencialmente (dobrando) sobre a faixa das sensis de pros do
+  prosettings.com (set/2020; CS:GO n = 397), escolhidos por serem números redondos em cm/360. A sensi preferida veio
+  de uma tarefa anterior em que o jogador a ajustava livremente; ele não sabia que seria testada. Preferida na 1ª e
+  na 8ª sessão, as 6 fixas no meio (32× de variação).
+- **Tarefa**: alvo de referência para centralizar, Shift ativa o alvo (já visível) e o tempo conta só o movimento
+  (sem reação nem busca visual); um clique por tentativa. Alvos de 0,57° a 9,15°, a 7–25°, dificuldade 0,83–5,5 bits.
+  Pontuação: erro = 1,5 s (acerto típico 0,4–0,8 s), o que manteve o acerto acima de 85%.
+- **Análise**: 1ª metade de cada sessão descartada (adaptação forte dentro da sessão); throughput = bits ÷ tempo;
+  submovimentos segmentados com filtro passa-baixa de 7 Hz, início acima de 8°/s, fim abaixo de 4°/s, duração mínima
+  de 80 ms.
+- **Mecanismo**: com sensi baixa, o primeiro movimento fica mais lento (a mão não acompanha) e o tempo cresce de forma
+  ~linear. Com sensi alta, a velocidade do primeiro movimento quase não muda, mas o **número de submovimentos cresce
+  sempre com a sensi**, junto com pausas e verificação, e o tempo cresce de forma super-linear.
+- **Dificuldade**: alvos difíceis (pequenos/longe) têm ótimo em sensi menor e punem mais a sensi errada; alvos fáceis
+  favorecem sensi maior.
+- **Uso na app** (decisões 52–56): correções viraram sinal de sensi alta; velocidade da mão no limite virou o sinal
+  de sensi baixa; alvos pesam pela dificuldade; os 2 primeiros alvos ficam de fora; a pontuação do teste preciso
+  desconta o tempo de reação e só escolhe um lado com diferença estatística (teste t).
+
 ### Casiez, Vogel, Balakrishnan, Cockburn (2008) — *The Impact of Control-Display Gain on User Performance in Pointing Tasks*
 *Human–Computer Interaction* 23(3):215–250 ([PDF](https://www.gwern.net/doc/design/2008-casiez.pdf)).
 - Ganho baixo piorou bastante o desempenho, por **velocidade máxima do braço (~1,5 m/s)** e **reposicionar o mouse**

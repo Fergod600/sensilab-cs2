@@ -3,6 +3,7 @@ import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
 import {
   iniciarRefino,
+  pontosPorAlvo,
   pontuacaoRodada,
   refinoConcluido,
   registrarEtapa,
@@ -278,7 +279,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     const ordem = estado.etapa % 2 === 0 ? [baixa, alta] : [alta, baixa];
     // um preset por etapa: as duas sensis da etapa jogam exatamente o mesmo roteiro
     const preset = proximoPreset();
-    const pontos: number[] = [];
+    const pontos: number[][] = [];
     for (let i = 0; i < 2; i++) {
       const sens = ordem[i]!;
       const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
@@ -292,8 +293,8 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       tudoRaw &&= reg.rawInput;
       reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);
-      pontos.push(pontuacaoRodada(alvos, trk));
-      todosPontos.push(pontos[pontos.length - 1]!);
+      pontos.push(pontosPorAlvo(alvos, trk));
+      todosPontos.push(pontuacaoRodada(alvos, trk));
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
     const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
