@@ -69,9 +69,10 @@ describe('roteiro do teste', () => {
     expect(Math.sign(depois.velYaw)).toBe(-t.dir0);
   });
 
-  it('rodada do teste preciso: 10 alvos, sem bola amarela', () => {
+  it('rodada do teste preciso: 10 alvos e bola amarela curta', () => {
     expect(SEQ_CURTA.flicks + SEQ_CURTA.micros).toBe(10);
-    expect(SEQ_CURTA.trackingMs).toBe(0);
+    expect(SEQ_CURTA.trackingMs).toBe(2_500);
+    expect(SEQ_CURTA.preparoMs).toBe(1_500);
     expect(proximoTipo(9, SEQ_CURTA)).toBe('micro');
     expect(proximoTipo(10, SEQ_CURTA)).toBeNull();
     const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, 2_500);

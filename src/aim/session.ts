@@ -283,7 +283,11 @@ export class RodadaMira {
         if (falta > 0) {
           texto(this.hudBloco, 'Bola amarela');
           texto(this.hudTempo, '');
-          const n = String(Math.ceil(falta / 1000));
+          // aviso com fração (1,5 s no teste preciso) mostra décimos, para bater com o que o pop-up promete
+          const n =
+            this.seq.preparoMs % 1000 === 0
+              ? String(Math.ceil(falta / 1000))
+              : (Math.ceil(falta / 100) / 10).toFixed(1).replace('.', ',');
           if (this.hudCentro.dataset.n !== n) {
             this.hudCentro.dataset.n = n;
             this.hudCentro.innerHTML = `<span class="mira-aviso"><strong>Agora siga a bola amarela</strong>

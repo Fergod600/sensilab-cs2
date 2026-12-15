@@ -10,7 +10,7 @@ import {
   sugerir,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
-import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
+import { SEQ_COMPLETA, SEQ_CURTA, quandoAmarela, sortearPreset, type PresetTreino } from './aim/timeline';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
@@ -260,7 +260,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 /* ---------- modo refinar (estilo PSA) ---------- */
 
 /**
- * Refino: 3 etapas × 2 rodadas curtas de 10 alvos, sem bola amarela (cerca de 1 minuto no total). A tela do teste fica aberta entre as
+ * Refino: 3 etapas × 2 rodadas curtas de 10 alvos + bola amarela de 2,5 s (cerca de 1 minuto e meio no total). A tela do teste fica aberta entre as
  * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
  * O DPI nunca muda: só a sensibilidade varia.
  */
@@ -334,7 +334,11 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
 } else if (import.meta.env.DEV && location.hash === '#popup') {
   mostrarConfig();
-  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '20 bolas vermelhas e a bola amarela, cerca de 30 segundos'));
+  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes(
+      'Teste rápido',
+      '20 bolas vermelhas e a bola amarela, cerca de 30 segundos',
+      quandoAmarela(SEQ_COMPLETA, false),
+    ));
 } else if (location.hash === '#reacao') {
   mostrarReacao();
 } else {

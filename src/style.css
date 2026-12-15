@@ -1011,6 +1011,15 @@ kbd {
   font-size: 1rem;
   margin-bottom: 2px;
 }
+/* quando exatamente a bola amarela aparece */
+.previas .popup-quando {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-left: 3px solid #ffd23f;
+  background: rgba(255, 210, 63, 0.08);
+  color: var(--text);
+}
 @media (max-width: 560px) {
   .previas {
     grid-template-columns: 1fr;

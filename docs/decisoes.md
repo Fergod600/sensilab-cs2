@@ -139,3 +139,8 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     faixa; se a sensi atual já está fora, ela só pode andar em direção à faixa. Quando o limite age, a app avisa.
 49. **Referência dos pros atualizada para a CSDB** (maior amostra: 818 pros ativos, dez/2026): P25–P75 de eDPI
     708–960 = 43,3–58,7 cm/360, mediana 52 cm. Continua só informativa: o teste do jogador manda.
+50. **Bola amarela de volta ao teste preciso**: sem ela, o refino escolhia a sensi só pelas bolas vermelhas e não
+    media o seguir alvo. Cada rodada curta agora termina com a bola amarela: aviso de 1,5 s (bola parada onde vai
+    começar) e 2,5 s andando, com 1 virada. Isso soma ~24 s às 6 rodadas, e o teste passa a durar ~1,5 min. O pop-up de
+    instruções dos dois testes diz exatamente quando ela aparece. A frase sai dos números da sequência
+    (`quandoAmarela` em `timeline.ts`), para nunca ficar diferente do que o teste faz.

@@ -54,7 +54,7 @@ export function telaResultado(
       ${dicas.map((d) => `<p class="aviso">${esc(d)}</p>`).join('')}
       <div class="acoes acoes-col">
         ${mudou ? `<button type="button" class="btn btn-prim a-sug">Testar ${sensJogo(s.sensRecomendada, c)}</button>` : ''}
-        <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Teste preciso <span>1 min</span></button>
+        <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Teste preciso <span>1,5 min</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> ${mudou ? `testar ${sensJogo(s.sensRecomendada, c)}` : 'teste preciso'}

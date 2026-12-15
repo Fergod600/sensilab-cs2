@@ -18,8 +18,12 @@ const PREVIA_AMARELA = `
     <span class="pv-mira pv-mira-amar"></span>
   </div>`;
 
-/** Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora). */
-export function confirmarInstrucoes(titulo: string, duracao: string, comAmarela = true): Promise<boolean> {
+/**
+ * Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora).
+ * @param quandoAmarela frase com o momento exato da bola amarela (`quandoAmarela` em timeline.ts); null = sem bola amarela
+ */
+export function confirmarInstrucoes(titulo: string, duracao: string, quandoAmarela: string | null): Promise<boolean> {
+  const comAmarela = quandoAmarela !== null;
   const dlg = document.createElement('dialog');
   dlg.className = 'popup';
   dlg.setAttribute('aria-labelledby', 'popup-titulo');
@@ -34,8 +38,8 @@ export function confirmarInstrucoes(titulo: string, duracao: string, comAmarela 
       </figure>
       ${comAmarela ? `<figure>
         ${PREVIA_AMARELA}
-        <figcaption><strong>Bola amarela (no fim)</strong>Antes dela aparece um aviso com 5 s para você se preparar. Não
-        clique: só mantenha a mira em cima dela enquanto ela anda de um lado para o outro.</figcaption>
+        <figcaption><strong>Bola amarela</strong>Não clique: só mantenha a mira em cima dela enquanto ela anda de um
+        lado para o outro.<span class="popup-quando">${quandoAmarela}</span></figcaption>
       </figure>` : ''}
     </div>
     <p class="popup-nota">Esc sai do teste a qualquer momento.</p>

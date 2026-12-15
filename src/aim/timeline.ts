@@ -26,8 +26,19 @@ export interface Sequencia {
 /** Teste rápido: 20 alvos (13 grandes + 7 pequenos), 5 s de aviso e 4 s de bola amarela. */
 export const SEQ_COMPLETA: Sequencia = { flicks: 13, micros: 7, trackingMs: 4_000, preparoMs: 5_000 };
 
-/** Rodada do teste preciso: 10 alvos (7 + 3), sem bola amarela, para o teste todo durar ~1 minuto. */
-export const SEQ_CURTA: Sequencia = { flicks: 7, micros: 3, trackingMs: 0, preparoMs: 0 };
+/**
+ * Rodada do teste preciso: 10 alvos (7 + 3), 1,5 s de aviso e 2,5 s de bola amarela (1 virada).
+ * O aviso é curto para as 6 rodadas somarem só ~24 s de bola amarela; a bola já aparece parada onde vai começar.
+ */
+export const SEQ_CURTA: Sequencia = { flicks: 7, micros: 3, trackingMs: 2_500, preparoMs: 1_500 };
+
+/** Frase exata de quando a bola amarela aparece, para o pop-up de instruções (sai dos números da sequência). */
+export function quandoAmarela(seq: Sequencia, porRodada: boolean): string {
+  const s = (ms: number) => (ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const n = seq.flicks + seq.micros;
+  const onde = porRodada ? `Em toda rodada, logo depois da ${n}ª bola vermelha` : `Logo depois da ${n}ª bola vermelha`;
+  return `${onde}, ela aparece parada e uma contagem de ${s(seq.preparoMs)} s mostra quando vai começar a andar. Ela anda por ${s(seq.trackingMs)} s.`;
+}
 
 /** Alvo não acertado em 4 s é pulado (conta como não acertado), para o teste nunca travar. */
 export const TIMEOUT_ALVO_MS = 4_000;
