@@ -276,9 +276,8 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
-  // Espaço = botão principal da tela; R = repetir com a mesma sensi
-  const mudou = s.sensRecomendada.toFixed(jogo.sensi.casas) !== sens.toFixed(jogo.sensi.casas);
-  ligarAtalhos(ctrlTela.signal, { espaco: mudou ? acoes.testarSugerida : acoes.refinar, r: acoes.repetir });
+  // Espaço = botão principal da tela (o teste preciso, que confirma a estimativa); R = repetir com a mesma sensi
+  ligarAtalhos(ctrlTela.signal, { espaco: acoes.refinar, r: acoes.repetir });
 }
 
 /* ---------- modo refinar (estilo PSA) ---------- */

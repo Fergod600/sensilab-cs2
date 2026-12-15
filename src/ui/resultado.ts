@@ -50,22 +50,22 @@ export function telaResultado(
   const r = s.resumo;
   const mudou = sensJogo(s.sensRecomendada, c) !== sensJogo(s.sensAtual, c);
   const dicas: string[] = [];
-  if (r.acertos > 0 && r.acertos < 6) dicas.push('Poucos acertos nesta rodada. Faça mais um teste antes de mudar no jogo.');
-  else if (s.confianca !== 'alta') dicas.push('Para ter certeza, faça mais um teste ou use o teste preciso.');
+  if (r.acertos > 0 && r.acertos < 6) dicas.push('Poucos acertos nesta rodada. Confirme no teste preciso antes de mudar no jogo.');
   if (s.avisos.some((a) => a.includes('raw input'))) dicas.push('Neste navegador o teste fica menos preciso. Use Chrome ou Edge.');
 
   raiz.innerHTML = `
     <div class="coluna">
-      ${blocoNoJogo(jogo, s.sensRecomendada, s.sensAtual, s.dpi)}
+      ${blocoNoJogo(jogo, s.sensRecomendada, s.sensAtual, s.dpi, true)}
       <p class="motivo">${esc(motivo(s))}</p>
       ${blocoReacao(reacao)}
       ${dicas.map((d) => `<p class="aviso">${esc(d)}</p>`).join('')}
+      ${blocoConfirmar(sensJogo(s.sensRecomendada, c))}
       <div class="acoes acoes-col">
-        ${mudou ? `<button type="button" class="btn btn-prim a-sug">Testar ${sensJogo(s.sensRecomendada, c)}</button>` : ''}
-        <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Teste preciso <span>1,5 min</span></button>
+        <button type="button" class="btn btn-prim a-ref">Confirmar no teste preciso <span>~1,5 min</span></button>
+        ${mudou ? `<button type="button" class="btn a-sug">Só um teste rápido com ${sensJogo(s.sensRecomendada, c)} <span>~30 s</span></button>` : ''}
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
-      <p class="atalhos-dica"><kbd>Espaço</kbd> ${mudou ? `testar ${sensJogo(s.sensRecomendada, c)}` : 'teste preciso'}
+      <p class="atalhos-dica"><kbd>Espaço</kbd> teste preciso
         <kbd>R</kbd> repetir com ${sensJogo(s.sensAtual, c)}</p>
       ${blocoCurva(jogo, s.curva, s.dpi, s.sensAtual)}
       <dl class="stats">
@@ -203,13 +203,30 @@ function blocoReacao(reacao: Estatisticas | null): string {
   </div>`;
 }
 
+/**
+ * Depois do teste rápido: mostra que ele é o passo 1 de 2 e por que o preciso vale mais.
+ * Uma rodada só é ruidosa (o overshoot por rodada varia muito); o preciso compara sensis vizinhas nos mesmos alvos
+ * (t pareado, decisão 65) e alimenta a curva pessoal (decisão 66).
+ */
+function blocoConfirmar(sens: string): string {
+  return `<section class="confirmar" aria-label="Próximo passo">
+    <ol class="etapas">
+      <li class="feito"><span aria-hidden="true">✓</span> Teste rápido</li>
+      <li class="agora"><span aria-hidden="true">2</span> Teste preciso</li>
+    </ol>
+    <p>Uma rodada só varia bastante: dois testes rápidos na mesma sensi podem dar números diferentes.
+    O teste preciso começa em <strong>${sens}</strong> e compara com as sensis vizinhas nos <strong>mesmos alvos</strong>,
+    em 6 rodadas, até achar a sua. Ele também monta a sua curva pessoal.</p>
+  </section>`;
+}
+
 /** O número para colocar no jogo, com o comando pronto para copiar. O DPI nunca muda. */
-function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: number): string {
+function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: number, estimativa = false): string {
   const c = jogo.sensi.casas;
   const v = sensJogo(sens, c);
   const igual = sensJogo(sensAntes, c) === v;
   return `<section class="no-jogo" aria-live="polite">
-    <p class="rotulo">Sua sensi no ${esc(jogo.nome)}</p>
+    <p class="rotulo">${estimativa ? 'Primeira estimativa' : 'Sua sensi'} no ${esc(jogo.nome)}</p>
     <p class="valor">${v}</p>
     <p class="sub">${igual ? 'Mesma sensi que você já usa' : `Antes: ${sensJogo(sensAntes, c)}`} · ${dpi} DPI</p>
     <button type="button" class="comando a-copiar" data-cmd="sensitivity ${v}" title="Copiar para colar no console do jogo">
