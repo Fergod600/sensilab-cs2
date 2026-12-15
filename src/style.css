@@ -29,12 +29,12 @@
   --blue-text: oklch(0.8 0.09 250);
 
   /* painel do formulário: mais claro que o fundo para se destacar da foto */
-  --panel: oklch(0.28 0.024 258 / 0.84);
+  --panel: oklch(0.28 0.024 258 / 0.72);
   --panel-solid: oklch(0.26 0.024 258);
 
   /* campos de entrada: preenchidos um tom acima do painel, borda bem visível */
-  --field: oklch(0.36 0.024 258);
-  --field-hover: oklch(0.4 0.026 258);
+  --field: oklch(0.38 0.024 258 / 0.62);
+  --field-hover: oklch(0.42 0.026 258 / 0.72);
   --field-line: color-mix(in oklch, var(--white) 36%, transparent);
 
   /* mira do teste: ciano claro, distinto das bolas vermelha e amarela */
@@ -1484,10 +1484,7 @@ kbd {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .painel {
-    background-color: var(--panel-solid);
-    backdrop-filter: none;
-  }
+  /* o painel do formulário continua levemente transparente de propósito, para combinar com a foto */
   .popup,
   .arena,
   .sensi-media {
