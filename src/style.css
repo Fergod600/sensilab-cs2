@@ -94,7 +94,7 @@ body::before {
 }
 body::after {
   /* recorte no canto inferior esquerdo: o escurecimento não cobre a marca da HLTV */
-  --credito: radial-gradient(var(--credito-area), transparent 60%, #000 100%);
+  --credito: radial-gradient(var(--credito-area), transparent 85%, #000 100%);
   -webkit-mask-image: var(--credito);
   mask-image: var(--credito);
   background:
@@ -119,10 +119,10 @@ html::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  backdrop-filter: saturate(0.55) brightness(1.05) contrast(2.3);
-  -webkit-backdrop-filter: saturate(0.55) brightness(1.05) contrast(2.3);
-  -webkit-mask-image: radial-gradient(var(--credito-area), #000 60%, transparent 100%);
-  mask-image: radial-gradient(var(--credito-area), #000 60%, transparent 100%);
+  backdrop-filter: saturate(0.3) brightness(0.95) contrast(3.6);
+  -webkit-backdrop-filter: saturate(0.3) brightness(0.95) contrast(3.6);
+  -webkit-mask-image: radial-gradient(var(--credito-area), #000 85%, transparent 100%);
+  mask-image: radial-gradient(var(--credito-area), #000 85%, transparent 100%);
 }
 
 ::selection {
