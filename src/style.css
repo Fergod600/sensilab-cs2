@@ -84,10 +84,19 @@ body::after {
   pointer-events: none;
 }
 body::before {
-  background: url('./assets/fundo-app.webp') center 28% / cover no-repeat;
+  /* ancorada no canto inferior esquerdo: a marca da HLTV (crédito da foto) nunca é cortada */
+  background: url('./assets/fundo-app.webp') left bottom / cover no-repeat;
   filter: saturate(0.85) brightness(0.62) contrast(1.05);
 }
 body::after {
+  /* recorte no canto inferior esquerdo: o escurecimento não cobre a marca da HLTV */
+  --credito: radial-gradient(
+    ellipse max(24vw, 36vh) max(17vh, 11vw) at 0 100%,
+    transparent 60%,
+    #000 100%
+  );
+  -webkit-mask-image: var(--credito);
+  mask-image: var(--credito);
   background:
     /* luz azul da arena vinda do alto */
     radial-gradient(120% 70% at 85% -10%, color-mix(in oklch, var(--blue) 28%, transparent), transparent 60%),
