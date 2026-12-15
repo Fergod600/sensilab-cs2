@@ -58,7 +58,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
     <div class="wrap">
       <header class="topo">
         <div class="marca">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="var(--accent)" stroke-width="3"/><circle cx="16" cy="16" r="3" fill="var(--accent)"/></svg>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v9M16 20v9M3 16h9M20 16h9" stroke="var(--yellow)" stroke-width="3.2"/><rect x="14.5" y="14.5" width="3" height="3" fill="var(--white)"/></svg>
           SensiLab
         </div>
         <nav class="abas" aria-label="Testes">
