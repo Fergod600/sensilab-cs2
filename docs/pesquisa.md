@@ -181,6 +181,72 @@ Com a regra anterior, o mesmo jogador em 1,46 recebeu "manter" num teste e "redu
 dos cliques fora. Com a regra corrigida, os dois testes em 1,46 dão "manter", o teste em 0,97 sugere 1,27 e o teste
 preciso fica em 1,3. É uma pessoa só: mais gravações devem confirmar.
 
+## 10. Pontos em comum entre os estudos (base da regra atual)
+
+Revisão de dez/2026. Fontes lidas por inteiro: Boudaoud et al. (NVIDIA, versão de periódico e de conferência),
+Casiez et al. 2008, Roberts/Elliott (minimização × submovimentos otimizados) e a dissertação de Boyacioglu (METU
+2024). Lidas no corpo do artigo (sem PDF): Warburton et al. 2023. Só o resumo (o texto completo não estava acessível):
+Pang, Goonetilleke & Hoffmann 2019; Bohan et al. 2003; Jellinek & Card 1990.
+
+### Novas fontes
+- **Boyacioglu (2024), dissertação de mestrado, METU** — *Understanding precision: an analysis of mouse sensitivity,
+  DPI, and role preferences through Fitts's law in Overwatch 2*
+  ([PDF](https://open.metu.edu.tr/bitstream/handle/11511/110039/Fehmi%20Boyacioglu%20Thesis%2020240624.pdf)).
+  545 pros de Overwatch 2 (dados do ProSettings/Liquipedia). DPI e sensi do jogo têm correlação negativa
+  (r = −0,31; −0,41 em DPS, −0,42 em suporte): quem sobe o DPI baixa a sensi, ou seja, os pros mantêm o giro
+  (eDPI) numa faixa. A função no time e o tipo de arma quase não mudam a sensi (η² ≤ 0,015; só tank × suporte
+  diferiu no post hoc). **Não mede desempenho**: só configura preferências.
+- **Warburton et al. (2023), *PNAS Nexus*** — *Kinematic markers of skill in first-person shooter video games*
+  ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC10411933/)). 50 + 86 pessoas num jogo de mira no navegador.
+  Mirar com a câmera (como no FPS) segue os mesmos princípios do ponteiro: trajetos retos, velocidade de pico
+  crescendo com a distância, Fitts válido. O tempo caiu 317 ms em 20 rodadas, a maior parte nas 5 primeiras. Tempo
+  de correção e de "clique parado no alvo" (dwell) explicam boa parte da diferença de habilidade e melhoram com
+  treino. A sensi não foi variada.
+- **Pang, Goonetilleke & Hoffmann (2019), *IEEE THMS*** ([IEEE](https://ieeexplore.ieee.org/document/8827288),
+  resumo): o ganho ótimo depende da distância (2,4 para 100 mm; 14,5 para 200 e 400 mm): movimentos maiores pedem
+  ganho maior.
+- **Bohan et al. (2003), *HFES*** (resumo): com o alvo menor (1,5 mm) o tempo **sobe** com o ganho; com o maior
+  (12 mm) **desce**. Alvo pequeno pede ganho menor.
+- **Jellinek & Card (1990), *CHI*** (resumo, via Casiez 2008): nenhum ganho bateu o mouse padrão; dentro da faixa
+  normal o ganho quase não importa.
+- Fora: Aiming.pro diz que "milhões de sessões" apontam 28–43 cm/360, mas sem método publicado (só citado como
+  alegação). Estudos de pulso × braço (CHI 2024) e o modelo de mira de Yoon et al. (IJHCS 2025) não puderam ser
+  lidos (acesso bloqueado / arquivo grande demais).
+
+### O que as fontes têm em comum
+
+| # | Ponto em comum | Fontes que concordam | Como entra na regra |
+|---|---|---|---|
+| 1 | Existe uma **faixa larga e quase plana** de sensi boa; dentro dela o ganho quase não muda o desempenho | NVIDIA (20–80 cm, janela de 4×), Casiez (curva em "L": pouco efeito até chegar nos limites humanos), Jellinek & Card, Lin et al. 1992 (curva em U) | Estimativa centrada em 40 cm/360 (centro geométrico de 20–80) e zona de "manter" de ±15%; trava em 20–80 |
+| 2 | **Sensi alta demais = mais overshoot e mais correções**, pior em alvos pequenos/difíceis | Casiez (overshoot cresce com o ganho e com a dificuldade), NVIDIA (correções crescem sempre com a sensi; alvo difícil pede sensi menor), Bohan (alvo pequeno: tempo sobe com o ganho), Pang | Overshoot ponderado pela dificuldade de Fitts de cada alvo é o sinal de sensi alta. Correções não acrescentaram nada no simulador e oscilaram nas gravações |
+| 3 | **Sensi baixa demais = limite da mão** (velocidade ~1,5 m/s) e de espaço no mousepad | Casiez (velocidade máxima e reposicionar o mouse), NVIDIA (1º movimento mais lento, tempo cresce de forma linear), Pang (distâncias grandes pedem ganho maior) | Trava de 80 cm/360 (um giro de 180° a 80 cm já pede 40 cm de mão) e regra fixa: com a mão a mais de 100 cm/s nos flicks, a sugestão nunca é reduzir. Como termo da estimativa ela ganhou peso com o sinal trocado no simulador (mão rápida = braço rápido, não braço no limite) e ficou de fora |
+| 4 | **Adaptação rápida** dentro da sessão; trocar de sensi não deixa sequela | NVIDIA (descartou metade das tentativas; sem "memória muscular" de longo prazo), Warburton (maior parte da melhora nas 5 primeiras rodadas), Casiez (aprendizado nos 2 primeiros blocos) | Aquecimento descartado; recomendação de 2 testes; passo grande permitido |
+| 5 | **Parar antes do alvo é estratégia**, não sinal de sensi | Elliott 2004 (minimização), Roberts (pontos finais no centro, velocidade ajustada ao próprio ruído) | Undershoot fora da regra |
+| 6 | Pros convergem para uma **faixa de giro**, ajustando DPI e sensi juntos, e a função muda pouco | CSDB (818 pros: 43–59 cm), Boyacioglu (545 pros de OW2), NVIDIA (preferências ~30 cm, quase todas dentro de 20–80) | Faixa dos pros mostrada como referência, não como alvo |
+| 7 | Correções e clique antes da hora são **habilidade/treino** e variam por pessoa | Warburton (correção e dwell melhoram com treino), gravações reais deste projeto | Cliques fora, correções e tracking ficam no resumo, fora da estimativa |
+
+Onde as fontes **não** concordam (e por isso não viram regra): o valor exato do centro (NVIDIA ~30–40, pros ~52,
+Aiming.pro 28–43) e o papel do undershoot (minimização × submovimentos otimizados).
+
+### Teste das hipóteses no simulador (`sim/consenso.sim.ts`)
+Ajuste na população larga (seed 42), validação em três outras (larga, estreita e com ótimo lento), 2 testes rápidos:
+
+| Conjunto | Perda média (larga / estreita / lenta) | No platô |
+|---|---|---|
+| centro + overshoot (regra anterior) | 1,9% / 2,1% / 5,3% | 75% / 70% / 55% |
+| centro + overshoot ponderado (**regra atual**) | 2,0% / 2,1% / 5,3% | 75% / 70% / 55% |
+| centro + overshoot ponderado + correções | 2,0% / 2,3% / 5,2% | 75% / 65% / 58% |
+| só fora de 20–80 + overshoot ponderado + mão | 3,5% / 3,1% / 6,5% | 53% / 55% / 55% |
+
+- Os sinais extras do consenso (ponderar pela dificuldade, correções, mão) empatam com a regra anterior: ficaram
+  pelo embasamento (ponderação) ou como trava (mão), não por ganho medido.
+- **Tirar a referência do centro piora** em todas as populações, inclusive na de ótimo lento: dentro do platô os
+  sinais de uma rodada sozinhos não acham o ótimo de cada pessoa.
+- **Juntar dois testes na mesma sensi** quase não reduz o erro (0,613 → 0,608 log2): o erro vem da diferença entre
+  pessoas, não do ruído da rodada. Por isso o app não combina testes repetidos.
+- O centro em 40 cm (e não 52, mediana dos pros) é porque 40 vem de desempenho medido (NVIDIA) e 52 de preferência; o
+  próprio estudo da NVIDIA mostrou que a preferência não acerta melhor que a faixa geral.
+
 ## Tempo de reação (aba "Tempo de reação")
 
 | Valor | Uso na app | Fonte |

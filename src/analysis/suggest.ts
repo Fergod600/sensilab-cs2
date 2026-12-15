@@ -1,21 +1,27 @@
 /**
  * Algoritmo de sugestão de sensibilidade — funções puras.
  *
- * A sugestão estima quanto o cm/360 atual está acima ou abaixo do ótimo do jogador (em log2) e anda nessa direção:
+ * A sugestão estima quanto o cm/360 atual está acima ou abaixo do ótimo do jogador (em log2) e anda nessa direção.
+ * Cada termo vem de um ponto em que os estudos concordam (docs/pesquisa.md, seção 10):
  *
- *   estimativa = B0 + B_CENTRO·log2(cm/360 ÷ 40) + B_OVERSHOOT·overshoot
+ *   estimativa = B0 + B_CENTRO·log2(cm/360 ÷ 40)      faixa larga e plana de 20–80 cm (NVIDIA, Casiez, Lin, Jellinek & Card)
+ *              + B_OVERSHOOT·overshoot ponderado     sensi alta → mais overshoot, pior nos alvos difíceis
+ *                                                    (Casiez, NVIDIA, Bohan, Pang)
+ *
+ * Regra fixa (sem peso ajustado): com a mão perto da velocidade máxima do braço (Casiez: ~1,5 m/s), a sugestão nunca
+ * é reduzir a sensi, porque isso pediria uma mão ainda mais rápida (NVIDIA: sensi baixa = giro limitado pela mão).
  *
  * > 0 = cm/360 alto demais (sensi baixa) → aumentar a sensi; < 0 = reduzir. Passo = GANHO × estimativa, limitado a
  * ±1 em log2 (no máximo dobrar ou cortar pela metade) e com zona de "manter" de ±0,2 (≈ ±15%).
  *
- * Embasamento (docs/pesquisa.md, seções 8 e 9):
+ * Embasamento (docs/pesquisa.md, seções 8 a 10):
  * - Boudaoud et al. (NVIDIA, IEEE ToG 2023): desempenho ótimo e quase plano entre 20 e 80 cm/360 para todos os
  *   participantes (centro geométrico = 40 cm). Por isso a distância até 40 cm entra na estimativa e a sugestão
  *   nunca sai de 20–80 cm/360. Sensi alta → mais correções e menos acerto; sensi baixa → giro limitado pela mão.
  * - Casiez et al. 2008: ganho alto aumenta o overshoot; ganho baixo esbarra na velocidade máxima do braço.
  * - Elliott et al. 2004: parar antes do alvo é estratégia, não sinal de sensi; o undershoot ficou de fora.
- * - Coeficientes ajustados com jogadores simulados (src/sim/, sim/) numa população e validados em outras
- *   (docs/decisoes.md, itens 58–63).
+ * - Coeficientes ajustados com jogadores simulados (src/sim/, sim/consenso.sim.ts) numa população e validados em
+ *   outras (docs/decisoes.md, itens 58–64).
  * - Gravações reais (decisão 63): cliques fora, inclinação pico × distância e atraso no tracking se mostraram
  *   hábitos do jogador, iguais em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
  */
@@ -34,14 +40,22 @@ export const FAIXA_OTIMA_CM: readonly [number, number] = [20, 80];
 export const CENTRO_CM = 40;
 
 /**
- * Coeficientes da estimativa (ajuste em sim/politicas.sim.ts, população larga seed 42, jogadores com pressa no
- * clique). Somar cliques fora, inclinação ou correções não melhorou a validação.
+ * Coeficientes da estimativa (ajuste em sim/consenso.sim.ts, população larga seed 42, jogadores com pressa no
+ * clique). Somar cliques fora, inclinação ou correções não melhorou a validação. Tirar o termo do centro (puxar só
+ * quem está fora de 20–80) piorou a perda média de ~2% para ~3,3% depois de 2 testes. A velocidade da mão como
+ * termo ganhou peso com o sinal trocado (no simulador, mão rápida = braço rápido, não braço no limite), então ela
+ * virou só a trava abaixo.
  */
 export const COEF = {
-  base: 0.368,
-  centro: 0.907,
-  overshoot: -1.205,
+  base: 0.37,
+  centro: 0.908,
+  overshoot: -1.195,
 } as const;
+/**
+ * Velocidade de pico da mão (cm/s, percentil 90 dos flicks) em que o giro passa a ser limitado pelo braço.
+ * Casiez et al. 2008 mediram ~150 cm/s como máximo (percentil 97); o sinal começa em 100 e satura em 150.
+ */
+export const MAO_CM_S: readonly [number, number] = [100, 150];
 /** Quanto do erro estimado é corrigido por rodada. */
 export const GANHO = 0.8;
 /** Maior passo por rodada, em log2 (1 = dobrar ou cortar pela metade). */
@@ -58,6 +72,10 @@ export type Confianca = 'baixa' | 'media' | 'alta';
  * Sinais de uma rodada que acompanham a distância até a sensi ótima (escolhidos com o simulador, ver sim/sinais.sim.ts):
  * - correcoesLog: log2(correções por alvo + 0,25); sobe com sensi alta (informativo, fora da estimativa).
  * - overshoot: fração dos alvos em que a mira passou da borda; sobe com sensi alta (Casiez et al. 2008).
+ * - overshootPond: o mesmo, com cada alvo pesando pela dificuldade de Fitts (bits). Os estudos concordam que a sensi
+ *   alta custa mais nos alvos difíceis (Casiez: interação ganho × dificuldade; NVIDIA; Bohan et al. 2003).
+ * - maoLimite: 0–1, quanto o percentil 90 da velocidade de pico da mão nos flicks passou de 100 cm/s (satura em 150).
+ *   Precisa do cm/360; sem ele fica 0.
  * - erroClique: cliques fora ÷ (acertos + cliques fora). Nas gravações reais fica em 20–35% em qualquer sensi
  *   (pressa no clique), então é informativo, fora da estimativa.
  * - inclinacaoPico: inclinação de log(pico de velocidade) × log(distância) nos flicks. Sem limite de velocidade, flicks
@@ -68,6 +86,8 @@ export type Confianca = 'baixa' | 'media' | 'alta';
 export interface SinaisRodada {
   correcoesLog: number;
   overshoot: number;
+  overshootPond: number;
+  maoLimite: number;
   erroClique: number;
   inclinacaoPico: number;
 }
@@ -133,7 +153,7 @@ export function semAquecimento<T extends { id: number }>(alvos: readonly T[]): T
   return ord.length - AQUECIMENTO >= 6 ? ord.slice(AQUECIMENTO) : ord;
 }
 
-export function sinaisRodada(alvos: readonly MetricasAlvo[]): SinaisRodada | null {
+export function sinaisRodada(alvos: readonly MetricasAlvo[], cm360?: number): SinaisRodada | null {
   const usados = semAquecimento(alvos);
   const v = usados.filter((a) => a.acertou);
   if (v.length < 6) return null;
@@ -149,17 +169,37 @@ export function sinaisRodada(alvos: readonly MetricasAlvo[]): SinaisRodada | nul
     // precisa de variação de distância para a inclinação significar algo
     if (vx / fl.length > 0.02) inclinacao = lx.reduce((s, x, i) => s + (x - mx) * (ly[i]! - my), 0) / vx;
   }
+  const ov: number[] = v.map((a) => (a.overshoot > 0 ? 1 : 0));
+  const pesos = v.map((a) => Math.max(a.dificuldade, 0.5));
+  const somaPesos = pesos.reduce((x, y) => x + y, 0);
+  let maoLimite = 0;
+  if (cm360 && fl.length) {
+    const mao = fl.map((a) => velocidadeMaoCmS(a.picoVel, cm360)).sort((x, y) => x - y);
+    const p90 = mao[Math.floor(0.9 * (mao.length - 1))]!;
+    maoLimite = clamp((p90 - MAO_CM_S[0]) / (MAO_CM_S[1] - MAO_CM_S[0]), 0, 1);
+  }
   return {
     correcoesLog: Math.log2(media(v.map((a) => a.correcoes)) + 0.25),
-    overshoot: media(v.map((a) => (a.overshoot > 0 ? 1 : 0))),
+    overshoot: media(ov),
+    overshootPond: ov.reduce((x, o, i) => x + o * pesos[i]!, 0) / somaPesos,
+    maoLimite,
     erroClique: erros / (erros + v.length),
     inclinacaoPico: inclinacao,
   };
 }
 
+/** Velocidade da mão (cm/s) correspondente a uma velocidade de giro (°/s) com um dado cm/360. */
+export function velocidadeMaoCmS(grausPorSeg: number, cm360: number): number {
+  return (grausPorSeg / 360) * cm360;
+}
+
 /** Estimativa de log2(cm/360 atual ÷ cm/360 ótimo). > 0 = cm/360 alto demais (sensi baixa demais). */
 export function estimarLog2(s: SinaisRodada, cm360: number): number {
-  return COEF.base + COEF.centro * Math.log2(cm360 / CENTRO_CM) + COEF.overshoot * s.overshoot;
+  return (
+    COEF.base +
+    COEF.centro * Math.log2(cm360 / CENTRO_CM) +
+    COEF.overshoot * s.overshootPond
+  );
 }
 
 /** Fator da sensi para uma estimativa: 2^(ganho·estimativa), limitado a ±PASSO_MAX e com zona de manter. */
@@ -209,9 +249,11 @@ export interface EntradaSugestao {
 export function sugerir(e: EntradaSugestao): Sugestao {
   const { jogo, sens, dpi } = e;
   const cm360Atual = calcCm360(sens, dpi, jogo.yaw);
-  const sinais = sinaisRodada(e.alvos);
+  const sinais = sinaisRodada(e.alvos, cm360Atual);
   const estimativa = sinais ? estimarLog2(sinais, cm360Atual) : 0;
-  const fatorBruto = sinais ? fatorDaEstimativa(estimativa) : 1;
+  let fatorBruto = sinais ? fatorDaEstimativa(estimativa) : 1;
+  // mão no limite do braço: reduzir a sensi pediria uma mão ainda mais rápida
+  if (sinais && sinais.maoLimite > 0 && fatorBruto < 1) fatorBruto = 1;
   const confianca = calcConfianca(e.alvos, e.rawInput);
   const casas = jogo.sensi.casas;
   const limitado = limitarFaixaOtima(sens, fatorBruto, dpi, jogo.yaw);
@@ -292,6 +334,11 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
     linhas.push(
       `Fez em média ${fmt(r.correcoesMedias, 1)} correções por alvo e ${r.cliquesErrados} cliques fora.`,
     );
+    if (s.sinais && s.sinais.maoLimite > 0) {
+      linhas.push(
+        'Nos flicks sua mão chegou perto da velocidade máxima do braço (mais de 1 m/s): a sensi baixa está limitando o giro.',
+      );
+    }
     if (s.sinais && s.sinais.erroClique > ERRO_CLIQUE_ALTO) {
       linhas.push(
         `${pct(s.sinais.erroClique)} dos seus cliques foram fora do alvo. Isso costuma ser pressa (clicar antes de a mira ` +

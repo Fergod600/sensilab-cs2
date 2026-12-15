@@ -230,3 +230,19 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       confirmação. Nas gravações: os dois testes em 1,46 dão "manter", o teste em 0,97 sugere 1,27, e o preciso
       fica em 1,3 (nenhuma etapa com |t| ≥ 1,5).
     - Uma pessoa só: os números do simulador comparam regras; mais gravações devem confirmar.
+64. **Regra baseada nos pontos em comum entre os estudos** (docs/pesquisa.md, seção 10). Novas fontes: dissertação
+    de Boyacioglu (METU 2024, 545 pros de Overwatch 2), Warburton et al. 2023 (PNAS Nexus) e os resumos de Pang et
+    al. 2019, Bohan et al. 2003 e Jellinek & Card 1990, cruzadas com NVIDIA, Casiez e Roberts/Elliott.
+    - Estimativa = 0,37 + 0,908·log2(cm/360 ÷ 40) − 1,195·overshoot ponderado pela dificuldade de Fitts. A
+      ponderação vem do consenso "sensi alta custa mais nos alvos difíceis"; no simulador ela empata com a fração
+      simples.
+    - Mão a mais de 100 cm/s (p90 dos flicks) → nunca reduzir. Como termo ajustado, a velocidade da mão ganhou peso
+      com o sinal trocado (mede braço rápido, não braço no limite), então virou só trava.
+    - Testados e descartados no simulador: só puxar quem está fora de 20–80 (perda 2,0% → 3,1–3,5%), correções
+      (empate) e juntar dois testes na mesma sensi (erro 0,613 → 0,608 log2).
+    - O centro continua 40 cm (desempenho medido pela NVIDIA), e não 52 (preferência dos pros).
+    - Validação do app inteiro (sim/validacao.sim.ts, 2 testes rápidos): perda 1,6% / 2,1% / 5,4% e platô 87% / 74% /
+      55% (estreita / larga / ótimo lento), praticamente igual à regra da decisão 63. A troca não melhora o número;
+      ela deixa a regra apoiada só no que os estudos concordam e protege o caso de sensi baixa com a mão no limite.
+    - Nas gravações: de qualquer sensi testada (26,6 a 59,7 cm), a sugestão vai para 34–45 cm; os dois testes em
+      1,46 dão "manter".

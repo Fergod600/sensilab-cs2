@@ -82,15 +82,17 @@ para os lados, então o movimento horizontal parece mais rápido.
 
 ## Como a sugestão é calculada
 
-Para cada alvo, a trajetória da mira é projetada no eixo que vai da posição inicial até o alvo:
+A lógica usa só o que os estudos têm em comum (tabela completa em [`docs/pesquisa.md`](docs/pesquisa.md), seção 10):
 
-- **Distância até 40 cm/360**, o centro da faixa ótima do estudo da NVIDIA: quanto mais longe, mais a sugestão puxa
-  para lá. É o que mais pesa.
-- **Overshoot** (passar da borda do alvo) com frequência indica sensi **alta**; quase nunca passar indica que dá para
-  subir.
-- **Cliques fora**, **atraso no tracking** e a velocidade dos flicks aparecem no resultado, mas não mudam a sugestão:
-  nas gravações de teste eles foram iguais em qualquer sensi (são hábitos do jogador).
-- Os 2 primeiros alvos ficam de fora (adaptação à sensi).
+- **Faixa larga e plana**: entre 20 e 80 cm/360 o desempenho quase não muda (NVIDIA, Casiez, Lin, Jellinek & Card).
+  A distância até 40 cm/360, o centro dessa faixa, é o que mais pesa, e a sugestão nunca sai dela.
+- **Sensi alta = overshoot** (passar da borda do alvo), pior nos alvos difíceis (Casiez, NVIDIA, Bohan, Pang): cada
+  alvo pesa pela sua dificuldade de Fitts. Quase nunca passar indica que dá para subir.
+- **Sensi baixa = mão no limite** (~1,5 m/s, Casiez; NVIDIA): se a mão passa de 1 m/s nos flicks, a sugestão nunca é
+  reduzir.
+- **Adaptação rápida** (NVIDIA, Warburton et al. 2023): os 2 primeiros alvos ficam de fora.
+- **Cliques fora**, **correções** e **atraso no tracking** aparecem no resultado, mas não mudam a sugestão: nas
+  gravações de teste eles foram iguais em qualquer sensi e melhoram com treino (são hábitos do jogador).
 
 Isso vira uma estimativa de quanto o cm/360 está longe do seu ótimo. O ajuste por rodada vai até **dobrar ou cortar
 pela metade** a sensi, e abaixo de ~15% a sugestão é manter. Os pesos foram ajustados e validados com jogadores

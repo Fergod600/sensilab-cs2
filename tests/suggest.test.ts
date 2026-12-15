@@ -161,7 +161,33 @@ describe('embasamento da pesquisa', () => {
 describe('estudo da NVIDIA aplicado', () => {
   it('mais overshoot puxa para reduzir (sensi alta; Casiez et al. 2008)', () => {
     const limpo = sinaisRodada(lote(PERFEITO))!;
-    expect(estimarLog2({ ...limpo, overshoot: 0.8 }, 40)).toBeLessThan(estimarLog2(limpo, 40));
+    expect(estimarLog2({ ...limpo, overshootPond: 0.8 }, 40)).toBeLessThan(estimarLog2(limpo, 40));
+  });
+
+  it('overshoot nos alvos difíceis pesa mais que nos fáceis (Casiez, NVIDIA, Bohan)', () => {
+    // 8 alvos analisados; um overshoot no alvo mais difícil (mais longe) contra um no mais fácil
+    const alvos = lote(PERFEITO);
+    const over = metricasAlvo(alvoSintetico(20 + 9 * 3, 1.5, OVERSHOOT, { id: 9 }))!;
+    const overFacil = metricasAlvo(alvoSintetico(20 + 2 * 3, 1.5, OVERSHOOT, { id: 2 }))!;
+    const dificil = sinaisRodada(alvos.map((a) => (a.id === 9 ? over : a)))!;
+    const facil = sinaisRodada(alvos.map((a) => (a.id === 2 ? overFacil : a)))!;
+    expect(dificil.overshoot).toBe(facil.overshoot);
+    expect(dificil.overshootPond).toBeGreaterThan(facil.overshootPond);
+  });
+
+  it('mão perto da velocidade máxima do braço: nunca sugere reduzir (Casiez et al. 2008)', () => {
+    const rapido: Fase[] = [{ ate: 1, dur: 150, pausa: 60 }];
+    const lenta = sinaisRodada(lote(rapido), 150)!;
+    expect(lenta.maoLimite).toBeGreaterThan(0.5);
+    expect(sinaisRodada(lote(rapido), 40)!.maoLimite).toBe(0);
+    const s = sugerir({ ...base, sens: sensFromCm360(150, 800, CS2.yaw), alvos: lote(rapido), tracking: null });
+    expect(s.direcao).toBe('aumentar');
+    expect(s.explicacao.join(' ')).toMatch(/velocidade máxima/);
+    // muito overshoot pediria reduzir, mas com a mão no limite a sugestão fica em manter
+    const comOver = lote(rapido).map((a) => ({ ...a, overshoot: 1, overshootPct: 0.2 }));
+    const r = sugerir({ ...base, sens: sensFromCm360(70, 800, CS2.yaw), alvos: comOver, tracking: null });
+    expect(r.sinais!.maoLimite).toBeGreaterThan(0);
+    expect(r.direcao).not.toBe('reduzir');
   });
 
   it('quanto mais longe de 40 cm/360, mais a estimativa puxa para o centro da faixa ótima', () => {
