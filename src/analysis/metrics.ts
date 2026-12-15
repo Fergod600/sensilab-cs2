@@ -39,6 +39,8 @@ export interface MetricasAlvo {
   picoVel: number;
   /** Índice de dificuldade de Fitts (Shannon): log2(D / largura + 1), em bits. */
   dificuldade: number;
+  /** Do alvo aparecer até o fim do movimento principal (ms). */
+  fimPrincipalMs: number;
 }
 
 /** Índice de dificuldade de Fitts (formulação de Shannon, MacKenzie 1992), em bits. */
@@ -213,6 +215,7 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
     reacaoMs: reacao,
     picoVel: pico,
     dificuldade: indiceDificuldade(D, r),
+    fimPrincipalMs: (pts[iFim]?.t ?? ultimo.t) - alvo.tInicio,
   };
 }
 

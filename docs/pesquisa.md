@@ -139,13 +139,33 @@ Detalhes do método e da análise (versão do periódico, [PDF dos autores](http
   energia do que passar e ter de **inverter** o movimento; por isso muita gente tende a parar antes do alvo.
 - O próprio estudo de Roberts et al. encontrou pontos finais perto do centro (modelo otimizado de Meyer et al. 1988):
   a evidência é mista, então o efeito é tratado de forma moderada.
-- **Uso na app**: undershoot vale **60%** de um overshoot do mesmo tamanho (`PESO_UNDERSHOOT`). O número 0,6 é
-  heurístico; a direção da assimetria é o que vem da literatura.
+- **Uso na app**: o undershoot saiu da sugestão (decisão 60). No simulador, a fração de alvos com undershoot não tem
+  relação com a distância até a sensi ótima: parar antes é estratégia, não sinal de sensi.
 
 ### O que não encontrei
 - Estudos de 2024–2026 com sensis variadas em FPS que meçam overshoot por sensi. O estudo da NVIDIA continua sendo a
   principal fonte experimental.
 - Entrevistas de pros de CS2 explicando o método de escolha da sensi.
+
+## 9. Simulador de jogadores (validação da lógica)
+
+Não há como medir o "ótimo verdadeiro" de um jogador real dentro do app, então a lógica foi testada com jogadores
+simulados (`src/sim/`), com modelos clássicos de controle motor:
+- **Ruído dependente do sinal** (Harris & Wolpert 1998; Meyer et al. 1988): o erro do movimento cresce com a
+  velocidade; mais um piso de precisão, tremor de ~10 Hz e quantização em counts do mouse.
+- **Submovimentos com perfil mínimo-jerk** (Flash & Hogan 1985), duração escolhida de forma ótima para o tamanho do
+  alvo, e **velocidade máxima da mão** (Casiez et al. 2008).
+- Calibração: a curva de desempenho × cm/360 reproduz o estudo da NVIDIA (platô ~20–80 cm, acerto caindo a 5 cm,
+  correções crescendo com a sensi, giro limitado pela mão a 160 cm).
+
+O que os experimentos (`sim/*.sim.ts`) mostraram:
+- Sinais que acompanham a distância até o ótimo: inclinação pico × distância (correlação −0,72), fração com
+  overshoot (−0,61), correções (−0,57), cliques fora (−0,42). Undershoot: ~0. Tremor/inversões: correlação alta, mas
+  causada pelo tremor e saturada em qualquer sensi.
+- A regra antiga deixava ~50% dos casos fora do platô mesmo depois de várias rodadas; a nova chega a 92–99% em 2
+  rodadas (decisões 59–62).
+- Limites: o simulador não tem tracking, fadiga, aprendizado ao longo de dias nem a diferença entre o teste e o jogo.
+  Os números comparam regras; a validação final tem de vir de jogadores reais.
 
 ## Tempo de reação (aba "Tempo de reação")
 

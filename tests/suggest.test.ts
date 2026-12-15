@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../src/analysis/metrics';
 import {
-  AJUSTE_MAX,
-  calcComponentes,
+  CENTRO_CM,
+  estimarLog2,
   FAIXA_OTIMA_CM,
-  fatorDoVies,
+  fatorDaEstimativa,
+  INCLINACAO_NEUTRA,
+  PASSO_MAX,
+  sinaisRodada,
   limitarFaixaOtima,
   pontosPorAlvo,
   semAquecimento,
@@ -26,6 +29,14 @@ function lote(fases: Fase[], n = 10, ruido = 0): MetricasAlvo[] {
   );
 }
 
+/** Flicks em que a mão está no limite: o tempo cresce com a distância, o pico de velocidade não. */
+function loteMaoNoLimite(n = 10): MetricasAlvo[] {
+  return Array.from({ length: n }, (_, i) => {
+    const D = 15 + i * 5;
+    return metricasAlvo(alvoSintetico(D, 1.5, [{ ate: 1, dur: D * 12, pausa: 60 }], { id: i }))!;
+  });
+}
+
 const OVERSHOOT: Fase[] = [
   { ate: 1.25, dur: 250, pausa: 80 },
   { ate: 0.97, dur: 150, pausa: 60 },
@@ -39,6 +50,8 @@ const UNDERSHOOT: Fase[] = [
 const PERFEITO: Fase[] = [{ ate: 1, dur: 250, pausa: 60 }];
 
 const base = { jogo: CS2, sens: 2, dpi: 800, rawInput: true };
+/** Sensi em que o giro fica em CENTRO_CM (40 cm/360) com 800 DPI. */
+const SENS_CENTRO = sensFromCm360(CENTRO_CM, 800, CS2.yaw);
 
 describe('sugerir', () => {
   it('muito overshoot → reduzir', () => {
@@ -48,35 +61,30 @@ describe('sugerir', () => {
     expect(s.cm360Recomendado).toBeGreaterThan(s.cm360Atual);
   });
 
-  it('muito undershoot + correções → aumentar', () => {
-    const s = sugerir({ ...base, alvos: lote(UNDERSHOOT), tracking: null });
+  it('mão no limite de velocidade (flick longo não é mais rápido que o curto) → aumentar', () => {
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos: loteMaoNoLimite(), tracking: null });
+    expect(s.sinais!.inclinacaoPico).toBeLessThan(0.3);
     expect(s.direcao).toBe('aumentar');
-    expect(s.sensRecomendada).toBeGreaterThan(2);
+    expect(s.explicacao.join(' ')).toMatch(/limite/);
   });
 
-  it('equilibrado → manter', () => {
-    const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: null });
+  it('undershoot sozinho não muda a sensi (Elliott et al. 2004)', () => {
+    const a = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(UNDERSHOOT), tracking: null });
+    const b = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(PERFEITO), tracking: null });
+    expect(a.estimativa).toBeCloseTo(b.estimativa, 6);
+  });
+
+  it('jogada limpa perto de 40 cm/360 → manter', () => {
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(PERFEITO), tracking: null });
     expect(s.direcao).toBe('manter');
-    expect(s.sensRecomendada).toBe(2);
-    expect(s.faixa[0]).toBeLessThan(2);
-    expect(s.faixa[1]).toBeGreaterThan(2);
+    expect(s.faixa[0]).toBeLessThan(s.sensRecomendada);
+    expect(s.faixa[1]).toBeGreaterThan(s.sensRecomendada);
   });
 
-  it('ajuste nunca passa de ±15% por rodada', () => {
-    const extremo: Fase[] = [
-      { ate: 2.5, dur: 250, pausa: 80 },
-      { ate: 1, dur: 200, pausa: 40 },
-    ];
-    const s = sugerir({ ...base, alvos: lote(extremo, 10, 0.5), tracking: null });
-    expect(s.sensRecomendada).toBeGreaterThanOrEqual(2 * (1 - AJUSTE_MAX) - 0.005);
-    const u: Fase[] = [
-      { ate: 0.3, dur: 250, pausa: 80 },
-      { ate: 0.6, dur: 200, pausa: 80 },
-      { ate: 0.85, dur: 200, pausa: 80 },
-      { ate: 1, dur: 200, pausa: 40 },
-    ];
-    const s2 = sugerir({ ...base, alvos: lote(u), tracking: null });
-    expect(s2.sensRecomendada).toBeLessThanOrEqual(2 * (1 + AJUSTE_MAX) + 0.005);
+  it('passo por rodada limitado a dobrar ou cortar pela metade', () => {
+    expect(fatorDaEstimativa(10)).toBeCloseTo(2 ** PASSO_MAX, 10);
+    expect(fatorDaEstimativa(-10)).toBeCloseTo(2 ** -PASSO_MAX, 10);
+    expect(fatorDaEstimativa(0.1)).toBe(1);
   });
 
   it('cm/360 da sugestão é consistente com a sensi recomendada', () => {
@@ -88,7 +96,8 @@ describe('sugerir', () => {
   it('tracking adiantado empurra para reduzir quando o resto está neutro', () => {
     const trk = metricasTracking(trackingSintetico(3), 1.2, 0);
     const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: trk });
-    expect(s.vies).toBeGreaterThan(0);
+    const s0 = sugerir({ ...base, alvos: lote(PERFEITO), tracking: null });
+    expect(s.estimativa).toBeLessThan(s0.estimativa);
   });
 
   it('sem raw input → confiança baixa e aviso', () => {
@@ -115,22 +124,10 @@ describe('sugerir', () => {
 });
 
 describe('embasamento da pesquisa', () => {
-  it('undershoot pesa menos que overshoot do mesmo tamanho (Elliott et al. 2004)', () => {
-    const m = lote(PERFEITO)[0]!;
-    const over = { ...m, overshoot: 2, overshootPct: 0.1, undershoot: 0, undershootPct: 0 };
-    const under = { ...m, overshoot: 0, overshootPct: 0, undershoot: 2, undershootPct: 0.1 };
-    const cOver = calcComponentes([over], null).overUnder;
-    const cUnder = calcComponentes([under], null).overUnder;
-    expect(cOver).toBeGreaterThan(0);
-    expect(cUnder).toBeLessThan(0);
-    expect(Math.abs(cUnder)).toBeLessThan(Math.abs(cOver));
-  });
-
   it('não aumenta a sensi para menos de 20 cm/360 (Boudaoud et al.)', () => {
     const sensRapida = sensFromCm360(21, 800, CS2.yaw);
-    const s = sugerir({ ...base, sens: sensRapida, alvos: lote(UNDERSHOOT), tracking: null });
+    const s = sugerir({ ...base, sens: sensRapida, alvos: loteMaoNoLimite(), tracking: null });
     expect(s.cm360Recomendado).toBeGreaterThanOrEqual(FAIXA_OTIMA_CM[0] - 0.1);
-    expect(s.avisos.join(' ')).toMatch(/NVIDIA/);
   });
 
   it('não reduz a sensi para mais de 80 cm/360', () => {
@@ -153,35 +150,23 @@ describe('embasamento da pesquisa', () => {
 });
 
 describe('estudo da NVIDIA aplicado', () => {
-  it('mais correções puxam para reduzir, não para aumentar (correções crescem com a sensi)', () => {
-    const umaCorrecao: Fase[] = [
-      { ate: 0.7, dur: 220, pausa: 90 },
-      { ate: 1, dur: 150, pausa: 40 },
-    ];
-    const tresCorrecoes: Fase[] = [
-      { ate: 0.7, dur: 220, pausa: 90 },
-      { ate: 0.82, dur: 110, pausa: 90 },
-      { ate: 0.92, dur: 100, pausa: 90 },
-      { ate: 1, dur: 100, pausa: 40 },
-    ];
-    const a = sugerir({ ...base, alvos: lote(umaCorrecao), tracking: null });
-    const b = sugerir({ ...base, alvos: lote(tresCorrecoes), tracking: null });
-    expect(a.componentes.correcoes).toBe(0);
-    expect(b.componentes.correcoes).toBeGreaterThan(0.5);
-    expect(b.vies).toBeGreaterThan(a.vies);
+  it('mais overshoot e mais cliques fora puxam para reduzir (sensi alta)', () => {
+    const limpo = sinaisRodada(lote(PERFEITO))!;
+    const cm = 40;
+    expect(estimarLog2({ ...limpo, overshoot: 0.8 }, cm)).toBeLessThan(estimarLog2(limpo, cm));
+    expect(estimarLog2({ ...limpo, erroClique: 0.3 }, cm)).toBeLessThan(estimarLog2(limpo, cm));
   });
 
-  it('mão perto da velocidade máxima do braço → aumentar (sensi muito baixa)', () => {
-    const sensLenta = sensFromCm360(150, 800, CS2.yaw);
-    const rapido: Fase[] = [{ ate: 1, dur: 150, pausa: 60 }];
-    const s = sugerir({ ...base, sens: sensLenta, alvos: lote(rapido), tracking: null });
-    expect(s.componentes.velocidadeMao).toBeGreaterThan(0.5);
-    expect(s.direcao).toBe('aumentar');
+  it('quanto mais longe de 40 cm/360, mais a estimativa puxa para o centro da faixa ótima', () => {
+    const s = sinaisRodada(lote(PERFEITO))!;
+    expect(estimarLog2(s, 80)).toBeGreaterThan(estimarLog2(s, 40));
+    expect(estimarLog2(s, 20)).toBeLessThan(estimarLog2(s, 40));
   });
 
-  it('a mesma mão, com sensi normal, não dispara o sinal de velocidade', () => {
-    const s = sugerir({ ...base, alvos: lote([{ ate: 1, dur: 150, pausa: 60 }]), tracking: null });
-    expect(s.componentes.velocidadeMao).toBe(0);
+  it('sinais: inclinação neutra sem variação de distância; null com poucos acertos', () => {
+    const iguais = Array.from({ length: 10 }, (_, i) => metricasAlvo(alvoSintetico(30, 1.5, PERFEITO, { id: i }))!);
+    expect(sinaisRodada(iguais)!.inclinacaoPico).toBe(INCLINACAO_NEUTRA);
+    expect(sinaisRodada(lote(PERFEITO, 5))).toBeNull();
   });
 
   it('aquecimento: tira os 2 primeiros alvos só quando sobram pelo menos 6', () => {
@@ -218,29 +203,22 @@ describe('estudo da NVIDIA aplicado', () => {
 
   it('refino: diferença clara escolhe o lado vencedor', () => {
     const e = registrarEtapa(iniciarRefino(2), 2, [5, 5.2, 4.9, 5.1, 5, 4.8], [6, 6.2, 5.9, 6.1, 6, 5.8]);
-    expect(e.centro).toBe(2.3);
-  });
-});
-
-describe('fatorDoVies', () => {
-  it('zona morta', () => expect(fatorDoVies(0.05)).toBe(1));
-  it('limites', () => {
-    expect(fatorDoVies(1)).toBeCloseTo(0.85, 10);
-    expect(fatorDoVies(-1)).toBeCloseTo(1.15, 10);
+    expect(e.centro).toBe(3);
   });
 });
 
 describe('refino (PSA)', () => {
-  it('converge para o lado vencedor e reduz o delta pela metade', () => {
+  it('converge para o lado vencedor e reduz o delta pela metade (passos simétricos em escala log)', () => {
     let e = iniciarRefino(2);
-    expect(sensDaEtapa(e, 2)).toEqual({ baixa: 1.7, alta: 2.3 });
+    expect(sensDaEtapa(e, 2)).toEqual({ baixa: 1.33, alta: 3 });
     e = registrarEtapa(e, 2, 10, 8); // baixa venceu
-    expect(e.centro).toBe(1.7);
-    expect(e.delta).toBeCloseTo(0.075, 10);
+    expect(e.centro).toBe(1.33);
+    expect(e.delta).toBeCloseTo(0.25, 10);
+    expect(sensDaEtapa(e, 2)).toEqual({ baixa: 1.06, alta: 1.66 });
     e = registrarEtapa(e, 2, 5, 9); // alta venceu
-    expect(e.centro).toBeCloseTo(1.83, 2);
+    expect(e.centro).toBeCloseTo(1.66, 2);
     e = registrarEtapa(e, 2, 10, 10.1); // empate → centro mantém
-    expect(e.centro).toBeCloseTo(1.83, 2);
+    expect(e.centro).toBeCloseTo(1.66, 2);
     e = registrarEtapa(e, 2, 1, 1);
     expect(refinoConcluido(e)).toBe(true);
     expect(e.historico).toHaveLength(4);

@@ -84,25 +84,28 @@ para os lados, então o movimento horizontal parece mais rápido.
 
 Para cada alvo, a trajetória da mira é projetada no eixo que vai da posição inicial até o alvo:
 
-- **Overshoot** (passou da borda do alvo), **correções demais** e **tremor perto do alvo** indicam sensi **alta**.
-- **Undershoot** (o movimento principal parou antes do alvo) e **mão perto da velocidade máxima do braço** indicam
-  sensi **baixa**.
-- Alvos mais difíceis (pequenos ou longe) pesam mais, e os 2 primeiros alvos ficam de fora (adaptação à sensi).
+- **Overshoot** (passou da borda do alvo) e **cliques fora** indicam sensi **alta**.
+- **Mão no limite** (flicks longos não saem mais rápidos que os curtos) indica sensi **baixa**.
+- **Distância até 40 cm/360**, o centro da faixa ótima do estudo da NVIDIA: quanto mais longe, mais a sugestão puxa
+  para lá.
 - No tracking, ficar **adiantado** em relação ao alvo indica sensi alta, e **atrasado** indica sensi baixa.
+- Os 2 primeiros alvos ficam de fora (adaptação à sensi).
 
-Esses sinais viram um viés entre −1 e +1. O ajuste é de no máximo **±15% por rodada**, e o resultado vem como faixa mais
-valor recomendado.
+Isso vira uma estimativa de quanto o cm/360 está longe do seu ótimo. O ajuste por rodada vai até **dobrar ou cortar
+pela metade** a sensi, e abaixo de ~15% a sugestão é manter. Os pesos foram ajustados e validados com jogadores
+simulados (`src/sim/`, `sim/`): partindo de 8 a 150 cm/360, 2 testes rápidos levam 92–99% dos casos para o platô de
+desempenho do próprio jogador (a regra antiga ficava em ~50%).
 
 Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), seção 8):
 
-- **Undershoot pesa menos que overshoot** (60%): parar antes e corrigir no mesmo sentido é uma estratégia normal e
-  barata; passar do alvo exige inverter o movimento (Elliott et al. 2004; Casiez et al. 2008 mostra que sensi alta
-  aumenta o overshoot).
+- **Undershoot não conta**: parar antes e corrigir no mesmo sentido é estratégia, não sinal de sensi (Elliott et al.
+  2004; no simulador ele não tem relação com a sensi ótima). Casiez et al. 2008 mostra que sensi alta aumenta o
+  overshoot.
 - **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
   para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
   limitado pela velocidade da mão.
-- **Teste preciso**: a pontuação usa só o tempo de movimento (sem a reação), e cada etapa só troca de sensi se a
-  diferença passar num teste t; senão mantém a atual.
+- **Teste preciso**: compara sensi ÷ 1,5 e × 1,5, depois passos menores; a pontuação usa só o tempo de movimento
+  (sem a reação), e cada etapa só troca de sensi se a diferença passar num teste t; senão mantém a atual.
 - Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
   comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 

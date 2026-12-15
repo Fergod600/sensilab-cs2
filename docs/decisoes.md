@@ -174,3 +174,40 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     parecerem sempre melhores. Agora cada teste grava a versão do cálculo, e a média só compara pontuações da versão
     atual. As outras, incluindo as sem versão (= 1), entram com desempenho 0,5, igual a teste sem pontuação.
     Quando a escala mudar de novo, é só subir `PONTUACAO_VERSAO`.
+58. **Simulador de jogadores** (`src/sim/`, experimentos em `sim/`, rodam com
+    `npx vitest run -c vitest.sim.config.ts sim/<arquivo>.sim.ts`): cada jogador tem ruído motor proporcional à
+    velocidade, piso de precisão, velocidade máxima da mão, viés do movimento principal, tremor de ~10 Hz e tempo de
+    reação, e escolhe a duração de cada submovimento de forma ótima (Meyer et al. 1988). Ele joga o roteiro real do
+    teste e passa pelas mesmas métricas e pela mesma sugestão do app. A curva de desempenho × cm/360 reproduz o estudo
+    da NVIDIA (platô ~20–80 cm, acerto cai a 5 cm, giro limitado pela mão a 160 cm). Serve para medir se a sugestão
+    leva o jogador para o seu próprio ótimo, coisa que não dá para medir só com testes unitários.
+59. **Diagnóstico da regra antiga** (decisões 52–56): no simulador ela quase não saía do lugar (48% → 57% dos casos
+    no platô depois de 6 rodadas). Motivos: o tremor gera inversões em qualquer sensi, então o componente `jitter`
+    ficava saturado e sempre empurrava para reduzir; overshoot − undershoot ficava perto de 0 em qualquer sensi; o
+    limiar de 100–150 cm/s da mão quase nunca disparava; e ±15% por rodada é pouco para quem está longe do ótimo.
+60. **Regra nova do teste rápido**: estimativa de log2(cm/360 atual ÷ ótimo) =
+    0,633 + 0,818·log2(cm/360 ÷ 40) − 0,668·overshoot − 1,952·erroClique − 0,427·inclinação − 0,3·tracking.
+    - `overshoot` = fração dos alvos em que passou da borda; `erroClique` = cliques fora ÷ (acertos + cliques fora);
+      `inclinação` = inclinação de log(pico de velocidade) × log(distância) nos flicks (≈ 1,3 normal, perto de 0
+      com a mão no limite; não depende da velocidade máxima de cada pessoa).
+    - O termo log2(cm/360 ÷ 40) é o centro geométrico da faixa ótima da NVIDIA (20–80): o estudo achou esse platô
+      para todos os participantes, então estar longe de 40 já é informação. Ele sozinho explica a maior parte;
+      os sinais refinam (erro médio 0,44 → 0,42 log2 no ajuste, e principalmente evitam tirar alguém do platô).
+    - Saíram: jitter (dominado pelo tremor), undershoot (correlação ~0 com a distância ao ótimo; Elliott et al.
+      2004), correções (não acrescentou nada além dos outros sinais; continua no resumo) e o limiar de cm/s da mão
+      (trocado pela inclinação).
+    - Coeficientes ajustados por mínimos quadrados numa população simulada (larga, seed 42) e validados em outras.
+      O peso do tracking é heurístico (o simulador não tem tracking).
+    - Passo = 0,8 × estimativa, limitado a ±1 em log2 (no máximo dobrar ou cortar pela metade), e "manter" abaixo de
+      ±0,2 (≈ ±15%). Continua sem sair de 20–80 cm/360.
+    - Confiança: baixa sem raw input ou com < 6 acertos analisados; alta com ≥ 12; senão média. A faixa mostrada
+      ficou ±5/8/12% (antes ±3/5/8%), mais honesta com o platô.
+61. **Teste preciso com passo maior e simétrico**: 1ª etapa em sensi ÷ 1,5 e × 1,5 (antes ±15%), depois ±25% e
+    ±12,5%. Com ±15% as duas sensis caíam no mesmo platô e o teste quase não mudava nada. No simulador, depois de
+    um teste rápido, a perda média caiu de 2,1% para 1,6% (população larga) e de 5,5% para 4,1% (ótimos lentos).
+    A faixa do resultado vira ±12,5%. A pontuação não mudou, então `PONTUACAO_VERSAO` continua 2.
+62. **Resultado no simulador** (`sim/validacao.sim.ts`, populações não usadas no ajuste, começando de 8 a 150
+    cm/360): sem mudar, 6–7% de perda média e ~45% no platô; 1 teste rápido, 1,6–2,2% e ~78%; 2 testes rápidos,
+    0,8–1,0% e 92–99%. Na regra antiga, 3 testes davam 4,8–6,3% e ~45–49%. Limite conhecido: se o ótimo real de
+    alguém for bem acima de 80 cm (população "deslocada" do simulador), a trava de 20–80 impede chegar lá. O simulador
+    é um modelo calibrado pelo estudo, não dado real: os números servem para comparar regras, não como promessa.
