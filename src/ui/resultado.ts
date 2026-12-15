@@ -59,6 +59,7 @@ export function telaResultado(
       <p class="motivo">${esc(motivo(s))}</p>
       ${blocoReacao(reacao, historico)}
       ${dicas.map((d) => `<p class="aviso">${esc(d)}</p>`).join('')}
+      ${blocoCurva(jogo, s.curva, s.dpi, s.sensAtual)}
       ${blocoConfirmar(sensJogo(s.sensRecomendada, c))}
       <div class="acoes acoes-col">
         <button type="button" class="btn btn-prim a-ref">Confirmar no teste preciso <span>~1,5 min</span></button>
@@ -67,7 +68,6 @@ export function telaResultado(
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> teste preciso
         <kbd>R</kbd> repetir com ${sensJogo(s.sensAtual, c)}</p>
-      ${blocoCurva(jogo, s.curva, s.dpi, s.sensAtual)}
       <dl class="stats">
         <div><dt>Acertos</dt><dd>${r.acertos} de ${r.alvos}</dd></div>
         <div><dt>Precisão</dt><dd>${Math.round(r.precisao * 100)}%</dd></div>
@@ -96,9 +96,9 @@ export function telaResultadoRefino(
   const v = sensJogo(fim.sens, c);
   const firme = curva?.confianca === 'alta';
   const proximo = firme
-    ? `Sua curva pessoal já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
+    ? `Sua faixa de sensi já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
        para acompanhar.`
-    : `Cada teste preciso entra na sua curva pessoal. Mais um, começando em <strong>${v}</strong>, deixa a curva mais
+    : `Cada teste preciso entra na sua faixa de sensi. Mais um, começando em <strong>${v}</strong>, deixa a faixa mais
        firme e a sugestão mais segura.`;
   raiz.innerHTML = `
     <div class="coluna">
@@ -107,13 +107,13 @@ export function telaResultadoRefino(
       ${blocoReacao(reacao, historico)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
       ${blocoComparacoes(e.historico, c)}
+      ${blocoCurva(jogo, curva, dpi, fim.sens)}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
         <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>~1,5 min</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
-      ${blocoCurva(jogo, curva, dpi, fim.sens)}
       ${blocoHistorico(jogo, historico)}
     </div>`;
   ligarAcoes(raiz, acoes);
@@ -126,7 +126,7 @@ export function telaResultadoRefino(
 export function motivoRefino(fim: FimRefino, comparacoes: number, v: string): string {
   if (fim.desfecho === 'curva')
     return `Cada comparação sozinha não bastou para decidir. Juntando as ${comparacoes * 2} rodadas com os seus testes
-      anteriores, a sua curva pessoal mostra que você rende melhor perto de <strong>${v}</strong>.`;
+      anteriores, a sua faixa de sensi mostra que você rende melhor perto de <strong>${v}</strong>.`;
   if (fim.desfecho === 'empate') {
     const lado = fim.tendencia === 'baixa' ? 'mais baixa' : fim.tendencia === 'alta' ? 'mais alta' : null;
     const nuance = lado
@@ -137,26 +137,35 @@ export function motivoRefino(fim: FimRefino, comparacoes: number, v: string): st
   return 'Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.';
 }
 
+/** Rótulo da firmeza da curva, na língua do jogador. */
+export const FIRMEZA = { baixa: 'Em formação', media: 'Quase firme', alta: 'Firme' } as const;
+
 /**
- * Curva pessoal: desempenho em cada sensi testada (pontos), a curva ajustada, o platô (≥ 97% do melhor) e a sensi
- * de melhor desempenho. Com confiança baixa, mostra só a faixa provável e convida ao teste preciso.
+ * Faixa de sensi (curva pessoal): a faixa em que a pessoa rende a ≥ 97% do melhor é a protagonista, não o pico.
+ * O pico só aparece como número quando a curva está firme e a sensi atual ficou fora da faixa; dentro dela, a
+ * diferença entre o pico e a sensi atual é menor que a incerteza da própria curva (seria precisão falsa).
  */
-function blocoCurva(jogo: GameProfile, c: CurvaPessoal | null, dpi: number, sensAgora: number): string {
+export function blocoCurva(jogo: GameProfile, c: CurvaPessoal | null, dpi: number, sensAgora: number): string {
   if (!c) return '';
   const casas = jogo.sensi.casas;
   const sensDe = (cm: number): string => sensJogo(sensFromCm360(cm, dpi, jogo.yaw), casas);
-  const pico = sensDe(c.picoCm);
+  const agora = sensJogo(sensAgora, casas);
   const incerta = c.confianca === 'baixa';
-  const texto = incerta
-    ? `Ainda incerta: o melhor pode estar entre a sensi ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}. ` +
-      'O teste preciso mede várias sensis de uma vez e deixa a curva mais firme.'
-    : `Você rende melhor perto da sensi <strong>${pico}</strong> (${Math.round(c.picoCm)} cm/360). Entre ` +
-      `${sensDe(c.plato[1])} e ${sensDe(c.plato[0])} fica a menos de 3% do melhor.`;
+  const firme = c.confianca === 'alta';
   const cmAgora = calcCm360(sensAgora, dpi, jogo.yaw);
-  const dentro = !incerta && cmAgora >= c.plato[0] && cmAgora <= c.plato[1];
-  const naFaixa = dentro && sensDe(c.picoCm) !== sensJogo(sensAgora, casas)
-    ? `<p class="sub">A sensi ${sensJogo(sensAgora, casas)} lá em cima está dentro dessa faixa: qualquer uma das duas serve.</p>`
-    : '';
+  const dentro = cmAgora >= c.plato[0] && cmAgora <= c.plato[1];
+  // cm/360 maior = sensi menor: a ponta baixa da faixa vem do maior cm/360
+  const faixa = `${sensDe(c.plato[1])} – ${sensDe(c.plato[0])}`;
+  let texto: string;
+  if (incerta) {
+    texto = `Por enquanto, o seu melhor pode estar entre a sensi ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}.
+      O teste preciso joga várias sensis de uma vez e deixa a faixa firme.`;
+  } else {
+    texto = 'Em qualquer sensi dessa faixa você rende a menos de 3% do seu melhor.';
+    if (!firme) texto += ' Ela ainda pode se mover um pouco: cada teste preciso a deixa mais firme.';
+    else if (dentro) texto += ` A sua ${agora} está dentro dela.`;
+    else texto += ` A sua ${agora} ficou fora: você rende melhor perto de <strong>${sensDe(c.picoCm)}</strong>.`;
+  }
   const limite =
     c.noLimite && !incerta
       ? `<p class="sub">O melhor ficou na ponta do que você testou: vale um teste preciso com sensi ${
@@ -166,49 +175,86 @@ function blocoCurva(jogo: GameProfile, c: CurvaPessoal | null, dpi: number, sens
   return `<section class="curva-pessoal">
     <div class="cp-topo">
       <div>
-        <p class="rotulo">Sua curva pessoal</p>
-        <p class="sub">${texto} Feita com ${c.alvos} alvos de ${c.testes} ${c.testes === 1 ? 'teste' : 'testes'}.</p>
-        ${naFaixa}${limite}
+        <p class="rotulo">Sua faixa de sensi</p>
+        <p class="cp-faixa">${incerta ? 'Em formação' : faixa}</p>
       </div>
+      <span class="cp-firmeza cp-f-${c.confianca}">${FIRMEZA[c.confianca]}</span>
     </div>
-    ${graficoCurva(c, cmAgora, sensDe)}
+    <p class="sub">${texto}</p>
+    ${limite}
+    ${graficoCurva(c, cmAgora, agora, sensDe, !incerta)}
+    <p class="cp-rodape"><span class="cp-ponto" aria-hidden="true"></span> cada sensi que você jogou ·
+      ${c.alvos} alvos em ${c.testes} ${c.testes === 1 ? 'teste' : 'testes'}</p>
   </section>`;
 }
 
-/** Gráfico SVG: eixo x em cm/360 (log; à esquerda a sensi mais alta), eixo y = desempenho relativo ao melhor. */
-function graficoCurva(c: CurvaPessoal, cmAgora: number, sensDe: (cm: number) => string): string {
+/**
+ * Gráfico SVG: eixo x = sensi crescendo para a direita (cm/360 em log, invertido), eixo y = desempenho relativo ao
+ * melhor, com linhas de 100% e 90% para não exagerar as quedas. A faixa boa e a sensi atual ("você") têm rótulo.
+ */
+function graficoCurva(
+  c: CurvaPessoal,
+  cmAgora: number,
+  agora: string,
+  sensDe: (cm: number) => string,
+  mostrarFaixa: boolean,
+): string {
   const L = 340;
-  const A = 130;
-  const m = { e: 8, d: 8, t: 10, b: 30 };
+  const A = 150;
+  const m = { e: 38, d: 10, t: 20, b: 22 };
   const x0 = Math.log2(c.testado[0]) - 0.12;
   const x1 = Math.log2(c.testado[1]) + 0.12;
-  const yMin = Math.min(0.8, ...c.niveis.map((n) => n.rel - 0.02));
+  const yMin = Math.min(0.86, ...c.niveis.map((n) => n.rel - 0.02));
   const yMax = Math.max(1.04, ...c.niveis.map((n) => n.rel + 0.02));
-  const X = (cm: number): number => m.e + ((Math.log2(cm) - x0) / (x1 - x0)) * (L - m.e - m.d);
+  // sensi maior = cm/360 menor: o cm/360 cresce para a ESQUERDA
+  const X = (cm: number): number => m.e + ((x1 - Math.log2(cm)) / (x1 - x0)) * (L - m.e - m.d);
   const Y = (r: number): number => m.t + ((yMax - r) / (yMax - yMin)) * (A - m.t - m.b);
   const f = (v: number): string => v.toFixed(1);
+  const base = A - m.b;
   const linha = Array.from({ length: 41 }, (_, i) => {
     const cm = c.testado[0] * (c.testado[1] / c.testado[0]) ** (i / 40);
     return `${i ? 'L' : 'M'}${f(X(cm))},${f(Y(relativoCurva(c, cm)))}`;
   }).join('');
+  const grade = [1, 0.9]
+    .map(
+      (r) => `<line class="cp-grade" x1="${m.e}" x2="${L - m.d}" y1="${f(Y(r))}" y2="${f(Y(r))}" />
+      <text class="cp-eixo" x="${m.e - 4}" y="${f(Y(r) + 3.5)}" text-anchor="end">${Math.round(r * 100)}%</text>`,
+    )
+    .join('');
   const pontos = c.niveis
-    .map((n) => `<circle class="cp-nivel" cx="${f(X(n.cm))}" cy="${f(Y(n.rel))}" r="${f(2.5 + Math.sqrt(n.alvos) / 2)}"><title>Sensi ${sensDe(n.cm)}: ${Math.round(n.rel * 100)}% do melhor (${n.alvos} alvos)</title></circle>`)
+    .map((n) => `<circle class="cp-nivel" cx="${f(X(n.cm))}" cy="${f(Y(n.rel))}" r="${f(2.5 + Math.sqrt(n.alvos) / 2)}"><title>Sensi ${sensDe(n.cm)}: ${Math.round(n.rel * 100)}% do seu melhor (${n.alvos} alvos, ${Math.round(n.cm)} cm/360)</title></circle>`)
     .join('');
-  const agoraDentro = cmAgora >= c.testado[0] * 0.9 && cmAgora <= c.testado[1] * 1.1;
-  const rotulos = [c.testado[0], c.picoCm, c.testado[1]]
-    .filter((cm, i, v) => i === 1 || Math.abs(Math.log2(cm / v[1]!)) > 0.25)
-    .map((cm) => `<text class="cp-eixo" x="${f(X(cm))}" y="${A - 10}" text-anchor="middle">${sensDe(cm)}</text>`)
+  // rótulos do eixo x: as pontas da faixa boa primeiro, depois as pontas do que foi testado, sem encavalar
+  const candidatos = [...(mostrarFaixa ? [c.plato[1], c.plato[0]] : []), c.testado[1], c.testado[0]];
+  const usados: number[] = [];
+  const rotulos = candidatos
+    .filter((cm) => {
+      const x = X(cm);
+      if (usados.some((u) => Math.abs(u - x) < 34)) return false;
+      usados.push(x);
+      return true;
+    })
+    .map((cm) => `<text class="cp-eixo" x="${f(X(cm))}" y="${A - 6}" text-anchor="middle">${sensDe(cm)}</text>`)
     .join('');
-  return `<svg class="cp-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Desempenho em cada sensi testada">
-    <rect class="cp-plato" x="${f(X(c.plato[0]))}" y="${m.t}" width="${f(X(c.plato[1]) - X(c.plato[0]))}" height="${A - m.t - m.b}" />
-    <line class="cp-base" x1="${m.e}" x2="${L - m.d}" y1="${f(Y(1))}" y2="${f(Y(1))}" />
-    ${agoraDentro ? `<line class="cp-agora" x1="${f(X(cmAgora))}" x2="${f(X(cmAgora))}" y1="${m.t}" y2="${A - m.b}" />` : ''}
-    <path class="cp-linha" d="${linha}" />
-    <line class="cp-pico" x1="${f(X(c.picoCm))}" x2="${f(X(c.picoCm))}" y1="${m.t}" y2="${A - m.b}" />
+  const xa = X(Math.min(Math.max(cmAgora, c.testado[0]), c.testado[1]));
+  const agoraNoTrecho = cmAgora >= c.testado[0] * 0.9 && cmAgora <= c.testado[1] * 1.1;
+  const voce = agoraNoTrecho
+    ? `<line class="cp-agora" x1="${f(xa)}" x2="${f(xa)}" y1="${m.t}" y2="${base}" />
+       <text class="cp-voce" x="${f(Math.min(Math.max(xa, m.e + 28), L - m.d - 28))}" y="${m.t - 7}" text-anchor="middle">você · ${agora}</text>`
+    : '';
+  const xp0 = X(c.plato[1]);
+  const xp1 = X(c.plato[0]);
+  const faixa = mostrarFaixa
+    ? `<rect class="cp-plato" x="${f(xp0)}" y="${m.t}" width="${f(xp1 - xp0)}" height="${base - m.t}" />
+       ${xp1 - xp0 > 90 ? `<text class="cp-plato-txt" x="${f((xp0 + xp1) / 2)}" y="${A - 6}" text-anchor="middle">faixa boa</text>` : ''}`
+    : '';
+  return `<svg class="cp-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Seu desempenho em cada sensi testada">
+    ${faixa}
+    ${grade}
+    <path class="cp-linha${mostrarFaixa ? '' : ' cp-linha-incerta'}" d="${linha}" />
+    ${voce}
     ${pontos}
     ${rotulos}
-    <text class="cp-eixo cp-legenda" x="${m.e}" y="${A - 1}">sensi mais alta</text>
-    <text class="cp-eixo cp-legenda" x="${L - m.d}" y="${A - 1}" text-anchor="end">sensi mais baixa</text>
   </svg>`;
 }
 
@@ -279,7 +325,7 @@ function blocoConfirmar(sens: string): string {
     </ol>
     <p>Uma rodada só varia bastante: dois testes rápidos na mesma sensi podem dar números diferentes.
     O teste preciso começa em <strong>${sens}</strong> e compara com as sensis vizinhas nos <strong>mesmos alvos</strong>,
-    em 6 rodadas, até achar a sua. Ele também monta a sua curva pessoal.</p>
+    em 6 rodadas, até achar a sua. Ele também monta a sua faixa de sensi.</p>
   </section>`;
 }
 

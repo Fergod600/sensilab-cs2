@@ -1874,3 +1874,111 @@ kbd {
   top: calc(130px + 6.5vh);
   transform: translate(-50%, 0);
 }
+
+/* ===== Faixa de sensi (curva pessoal) =====
+   A faixa boa é a protagonista; a firmeza aparece num selo; o gráfico tem sensi crescendo para a direita,
+   linhas de 100%/90%, rótulos "faixa boa" e "você", e textos legíveis também no celular. */
+.curva-pessoal {
+  margin-top: 20px;
+}
+.curva-pessoal .cp-topo {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+.cp-faixa {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1.9rem;
+  font-weight: 850;
+  font-stretch: 125%;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.cp-firmeza {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cp-firmeza::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: 1px;
+}
+.cp-f-media::before {
+  background: var(--warn);
+}
+.cp-f-alta {
+  color: var(--text);
+  border-color: color-mix(in oklch, var(--mira) 60%, transparent);
+}
+.cp-f-alta::before {
+  background: var(--mira);
+}
+.cp-grafico {
+  margin-top: 6px;
+}
+.cp-grade {
+  stroke: var(--line);
+  stroke-dasharray: 2 3;
+}
+.cp-agora {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+  opacity: 0.9;
+}
+.cp-voce {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.cp-plato-txt {
+  fill: var(--accent);
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+/* em formação: a curva ainda é um palpite */
+.cp-linha-incerta {
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+.cp-rodape {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.cp-ponto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--mira);
+  vertical-align: 0;
+}
+@media (max-width: 640px) {
+  .cp-faixa {
+    font-size: 1.6rem;
+  }
+  /* o SVG encolhe no celular: textos maiores em unidades do gráfico para ficarem com ~11 px na tela */
+  .cp-eixo,
+  .cp-plato-txt {
+    font-size: 12.5px;
+  }
+  .cp-voce {
+    font-size: 13px;
+  }
+}
