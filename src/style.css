@@ -1710,7 +1710,15 @@ kbd {
   padding: 2px 7px;
   margin-right: 6px;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--accent-ink) 14%, transparent);
+  /* sólido: translúcido sobre o amarelo (e com a opacidade do texto ao lado) ele virava um retângulo amarelo
+     "sujo", que no hover parecia uma mancha */
+  background: var(--accent-ink);
+  color: var(--yellow);
+}
+/* a opacidade fica só no "~1,5 min"; o selo não herda e não mistura com o fundo */
+.acoes-col .btn span:has(> .selo) {
+  opacity: 1;
+  color: color-mix(in oklch, var(--accent-ink) 72%, transparent);
 }
 
 /* aba Reação: arena lisa durante o teste, progresso, retorno no clique fora e nota do resultado */
