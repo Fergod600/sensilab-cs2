@@ -88,13 +88,13 @@ body::before {
   background: url('./assets/fundo-app.webp') left bottom / cover no-repeat;
   filter: saturate(0.85) brightness(0.62) contrast(1.05);
 }
+:root {
+  /* canto da marca da HLTV (crédito da foto) */
+  --credito-area: ellipse max(24vw, 36vh) max(17vh, 11vw) at 0 100%;
+}
 body::after {
   /* recorte no canto inferior esquerdo: o escurecimento não cobre a marca da HLTV */
-  --credito: radial-gradient(
-    ellipse max(24vw, 36vh) max(17vh, 11vw) at 0 100%,
-    transparent 60%,
-    #000 100%
-  );
+  --credito: radial-gradient(var(--credito-area), transparent 60%, #000 100%);
   -webkit-mask-image: var(--credito);
   mask-image: var(--credito);
   background:
@@ -110,6 +110,19 @@ body::after {
       color-mix(in oklch, var(--black) 92%, transparent) 78%,
       var(--black) 100%
     );
+}
+/* no canto da marca: tira a cor e sobe o contraste. O que é claro (logo e letras) clareia,
+   o que é escuro (o fundo da foto) escurece. Fica acima da foto e abaixo do conteúdo. */
+html::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: saturate(0.55) brightness(1.05) contrast(2.3);
+  -webkit-backdrop-filter: saturate(0.55) brightness(1.05) contrast(2.3);
+  -webkit-mask-image: radial-gradient(var(--credito-area), #000 60%, transparent 100%);
+  mask-image: radial-gradient(var(--credito-area), #000 60%, transparent 100%);
 }
 
 ::selection {
