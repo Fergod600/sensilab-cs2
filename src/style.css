@@ -113,16 +113,17 @@ body::after {
     );
 }
 /* crédito da foto: o logo da HLTV (hltv-credito.png, 189×59, fundo removido) por cima do
-   escurecimento, no canto onde a marca fica na foto. Mostrado no tamanho original do arquivo:
-   ampliar só deixaria o logo borrado. --px é a escala do "cover" da foto. */
+   escurecimento, exatamente sobre a marca que já existe na foto. --px é a escala do "cover" da foto. */
 html::after {
   --px: max(100vw / 1440, 100vh / 961);
   content: '';
   position: fixed;
-  left: calc(38 * var(--px));
-  bottom: calc(39 * var(--px));
-  width: 189px;
-  height: 59px;
+  /* ampliado 1,07× e alinhado pelas letras: assim o quadrado e a sigla ficam do mesmo tamanho e
+     no mesmo lugar da marca da foto (letras 107×32 e quadrado 64×64 no original de 1440×961) */
+  left: calc(27.3 * var(--px));
+  bottom: calc(40 * var(--px));
+  width: calc(202.2 * var(--px));
+  height: calc(63.1 * var(--px));
   z-index: -1;
   pointer-events: none;
   background: url('./assets/hltv-credito.png') 0 0 / 100% 100% no-repeat;
