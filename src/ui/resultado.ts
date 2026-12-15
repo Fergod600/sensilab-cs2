@@ -2,6 +2,7 @@
 import type { EstadoRefino, Sugestao } from '../analysis/suggest';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
+import { sensiMedia } from '../analysis/media';
 import { REFERENCIAS, type Estatisticas } from '../reaction/reacao';
 import { esc } from './fmt';
 
@@ -135,10 +136,13 @@ function blocoHistorico(jogo: GameProfile, h: readonly ItemHistorico[]): string 
   const c = jogo.sensi.casas;
   const itens = h.filter((i) => i.jogoId === jogo.id).slice(0, 8);
   if (!itens.length) return '';
+  const media = sensiMedia(h, jogo.id, jogo.yaw);
   const linhas = itens
     .map((i) => {
       const d = new Date(i.data);
-      return `<li>
+      const peso = media?.pesos.get(i.id);
+      const dica = peso === undefined ? 'Fora da sensi média' : `Peso na sensi média: ${peso.toFixed(2).replace('.', ',')}`;
+      return `<li title="${dica}">
         <span>${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
         <span>${i.tipo === 'refino' ? 'Preciso' : 'Rápido'}</span>
         <span class="num">${sensJogo(i.sensAtual, c)} → <strong>${sensJogo(i.sensRecomendada, c)}</strong></span>
@@ -148,9 +152,24 @@ function blocoHistorico(jogo: GameProfile, h: readonly ItemHistorico[]): string 
     .join('');
   return `<section class="historico">
     <h2>Seus testes</h2>
+    ${media ? blocoMedia(jogo, media.sens, media.n, media.dpi) : ''}
     <ul class="lista-hist">${linhas}</ul>
     <button type="button" class="btn-link a-limpar">Apagar</button>
   </section>`;
+}
+
+function blocoMedia(jogo: GameProfile, sens: number, n: number, dpi: number): string {
+  const v = sensJogo(sens, jogo.sensi.casas);
+  return `<div class="sensi-media">
+    <div>
+      <p class="rotulo">Sua sensi média</p>
+      <p class="sub">Média dos seus últimos ${n} testes (${dpi} DPI). Os testes precisos e os que você foi melhor pesam
+      mais. Passe o mouse em um teste para ver o peso dele.</p>
+    </div>
+    <button type="button" class="comando a-copiar" data-cmd="sensitivity ${v}" title="Copiar para colar no console do jogo">
+      <code>${v}</code><span>Copiar</span>
+    </button>
+  </div>`;
 }
 
 function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
@@ -162,12 +181,14 @@ function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
     a.limparHistorico();
     raiz.querySelector('.historico')?.remove();
   });
-  const copiar = raiz.querySelector<HTMLButtonElement>('.a-copiar');
-  copiar?.addEventListener('click', () => {
-    const rotulo = copiar.querySelector('span')!;
-    navigator.clipboard?.writeText(copiar.dataset.cmd ?? '').then(
-      () => (rotulo.textContent = 'Copiado'),
-      () => (rotulo.textContent = 'Não deu para copiar'),
-    );
-  });
+  // dois botões de copiar: a sensi sugerida e a sensi média
+  raiz.querySelectorAll<HTMLButtonElement>('.a-copiar').forEach((copiar) =>
+    copiar.addEventListener('click', () => {
+      const rotulo = copiar.querySelector('span')!;
+      navigator.clipboard?.writeText(copiar.dataset.cmd ?? '').then(
+        () => (rotulo.textContent = 'Copiado'),
+        () => (rotulo.textContent = 'Não deu para copiar'),
+      );
+    }),
+  );
 }

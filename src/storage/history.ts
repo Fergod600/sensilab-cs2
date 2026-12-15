@@ -37,6 +37,8 @@ export interface ItemHistorico {
   reacaoMs?: number | null;
   /** acertos / (acertos + cliques errados), 0–1 */
   precisao?: number;
+  /** desempenho do teste (`pontuacaoRodada`; no preciso, média das rodadas). Usado para pesar a sensi média. */
+  pontuacao?: number;
 }
 
 function ler<T>(chave: string): T | null {

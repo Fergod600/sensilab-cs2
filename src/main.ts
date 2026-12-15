@@ -249,6 +249,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     rawInput: reg.rawInput,
     reacaoMs: reacao?.mediana ?? null,
     precisao: s.resumo.precisao,
+    pontuacao: pontuacaoRodada(alvos, trk),
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
@@ -268,6 +269,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   let estado = iniciarRefino(sensInicial);
   let tudoRaw = true;
   const reacoes: number[] = [];
+  const todosPontos: number[] = [];
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
@@ -291,6 +293,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);
       pontos.push(pontuacaoRodada(alvos, trk));
+      todosPontos.push(pontos[pontos.length - 1]!);
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
     const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
@@ -313,6 +316,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     confianca: tudoRaw ? 'alta' : 'baixa',
     rawInput: tudoRaw,
     reacaoMs: estatisticas(reacoes)?.mediana ?? null,
+    pontuacao: todosPontos.reduce((a, b) => a + b, 0) / todosPontos.length,
   });
   const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
   casca((el) =>

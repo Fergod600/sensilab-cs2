@@ -144,3 +144,9 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     começar) e 2,5 s andando, com 1 virada. Isso soma ~24 s às 6 rodadas, e o teste passa a durar ~1,5 min. O pop-up de
     instruções dos dois testes diz exatamente quando ela aparece. A frase sai dos números da sequência
     (`quandoAmarela` em `timeline.ts`), para nunca ficar diferente do que o teste faz.
+51. **Sensi média do histórico** (`src/analysis/media.ts`): média ponderada das sensis recomendadas nos últimos 10
+    testes do jogo, mostrada em "Seus testes" a partir de 2 testes. Peso = tipo (preciso 2, rápido 1) × confiança
+    (alta 1, média 0,7, baixa 0,4) × desempenho. O desempenho é (pontuação ÷ melhor pontuação)², com a pontuação de
+    `pontuacaoRodada`; no preciso entra a média das 6 rodadas. Ela passou a ser gravada no histórico (`pontuacao`),
+    e testes antigos, sem ela, entram com 0,5. A média é feita em cm/360, para testes com DPI diferente não distorcerem,
+    e volta para a sensi no DPI do teste mais recente. O quadrado e os pesos são heurísticos.

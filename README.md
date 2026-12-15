@@ -39,6 +39,8 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
 4. **Teste preciso (1,5 min)**: 6 rodadas comparando uma sensi menor e outra maior, no estilo PSA. Cada rodada tem
    10 bolas vermelhas e, logo depois da 10ª, a bola amarela: parada por 1,5 s (contagem) e andando por 2,5 s.
+5. **Sensi média**: com 2 ou mais testes, "Seus testes" mostra uma média ponderada das sensis recomendadas nos últimos
+   10 testes. Os testes precisos e os de melhor desempenho pesam mais (passe o mouse num teste para ver o peso dele).
 
 O DPI nunca muda nos testes: só a sensibilidade é ajustada.
 
