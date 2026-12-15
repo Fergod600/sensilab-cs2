@@ -10,7 +10,7 @@ import type { GameProfile } from '../core/games/types';
 import { countsParaGraus } from '../core/sensitivity';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
 import { QuadroMira } from './quadro';
-import { tocarAcerto } from './som';
+import { tocarAcerto, tocarErro } from './som';
 import {
   BLOCOS,
   PRESETS,
@@ -25,6 +25,8 @@ import {
 import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
 
 export const CONTAGEM_MS = 3000;
+/** Quanto o "Pronto!" fica na tela no fim da rodada, antes do resultado (ou da próxima rodada). */
+export const PRONTO_MS = 600;
 
 export interface OpcoesRodada {
   jogo: GameProfile;
@@ -183,6 +185,21 @@ export class RodadaMira {
 
   private onResize = (): void => this.cena.ajustarTamanho();
 
+  private flashTimer = 0;
+  /** Retorno rápido: borda vermelha (erro) e/ou uma palavra curta no centro. */
+  private flash(txt: string | null, erro: boolean): void {
+    if (erro) {
+      this.raiz.classList.add('errou');
+      window.setTimeout(() => this.raiz.classList.remove('errou'), 160);
+    }
+    if (!txt) return;
+    this.hudCentro.innerHTML = `<span class="mira-flash">${txt}</span>`;
+    clearTimeout(this.flashTimer);
+    this.flashTimer = window.setTimeout(() => {
+      if (this.hudCentro.querySelector('.mira-flash')) this.hudCentro.textContent = '';
+    }, 700);
+  }
+
   private onLockChange = (): void => {
     if (!document.pointerLockElement) this.encerrar(new RodadaCancelada());
   };
@@ -200,6 +217,8 @@ export class RodadaMira {
     } else {
       a.cliquesErrados++;
       this.erros++;
+      tocarErro();
+      this.flash(null, true);
     }
   };
 
@@ -272,7 +291,10 @@ export class RodadaMira {
 
       case 'alvos': {
         // alvo esquecido: pula depois de 4 s (conta como não acertado)
-        if (this.alvoAtual && t - this.alvoAtual.tInicio > TIMEOUT_ALVO_MS) this.proximoAlvo(t);
+        if (this.alvoAtual && t - this.alvoAtual.tInicio > TIMEOUT_ALVO_MS) {
+          this.flash('Pulada: muito tempo', false);
+          this.proximoAlvo(t);
+        }
         if (this.fase !== 'alvos') break;
         const n = Math.min(this.alvos.length, this.total);
         texto(this.hudBloco, 'Bolas vermelhas');
@@ -341,13 +363,14 @@ export class RodadaMira {
     document.removeEventListener('pointerlockchange', this.onLockChange);
     document.removeEventListener('mousedown', this.onClique);
     window.removeEventListener('resize', this.onResize);
-    soltarPonteiro();
-    this.cena.destruir();
+    clearTimeout(this.flashTimer);
     if (erro) {
+      soltarPonteiro();
+      this.cena.destruir();
       this.rejeitar(erro);
       return;
     }
-    this.resolver({
+    const registro: RegistroRodada = {
       sens: this.o.sens,
       rawInput: this.raw,
       duracaoMs: performance.now() - this.t0,
@@ -355,6 +378,14 @@ export class RodadaMira {
       tracking: this.tracking,
       raioTracking: BLOCOS.tracking.raio,
       inicioTracking: this.tTracking,
-    });
+    };
+    this.cena.esconderAlvo();
+    this.hudCentro.innerHTML = '<span class="mira-pronto">Pronto!</span>';
+    window.setTimeout(() => {
+      soltarPonteiro();
+      this.cena.destruir();
+      this.hudCentro.textContent = '';
+      this.resolver(registro);
+    }, PRONTO_MS);
   }
 }

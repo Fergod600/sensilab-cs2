@@ -37,7 +37,7 @@ import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
 import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
 import { telaReacao } from './ui/reacao';
-import { confirmarPreciso, rodapeRodada } from './ui/preciso';
+import { RODAPE_RAPIDO, confirmarPreciso, rodapeRodada } from './ui/preciso';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
 const app = document.getElementById('app')!;
@@ -270,7 +270,12 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 }
 
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
-  const reg = await executarRodada(jogo, sens, proximoPreset(), { rotulo: `Sensi ${sens.toFixed(jogo.sensi.casas)}` });
+  const v = sens.toFixed(jogo.sensi.casas);
+  const reg = await executarRodada(jogo, sens, proximoPreset(), {
+    rotulo: `Sensi ${v}`,
+    titulo: `Teste rápido · sensi ${v}`,
+    rodape: RODAPE_RAPIDO,
+  });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
   // curva pessoal com este teste e os anteriores (só rodadas com raw input entram)

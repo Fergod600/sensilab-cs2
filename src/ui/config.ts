@@ -4,9 +4,7 @@ import type { GameProfile, ModoTela } from '../core/games/types';
 import { JOGOS } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
-import { SEQ_COMPLETA, quandoAmarela } from '../aim/timeline';
-import { confirmarInstrucoes } from './instrucoes';
-import { confirmarPreciso } from './preciso';
+import { confirmarPreciso, confirmarRapido } from './preciso';
 import { esc, lerNumero, qs } from './fmt';
 
 interface OpcaoProporcao {
@@ -219,11 +217,7 @@ export function telaConfig(
 
   bIniciar.addEventListener('click', () => {
     if (!ler().ok) return;
-    void confirmarInstrucoes(
-      'Teste rápido',
-      '20 bolas vermelhas e a bola amarela, cerca de 30 segundos',
-      quandoAmarela(SEQ_COMPLETA, false),
-    ).then((ok) => {
+    void confirmarRapido().then((ok) => {
       if (ok) cb.iniciar(cfg, jogo);
     });
   });

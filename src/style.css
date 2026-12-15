@@ -1819,3 +1819,37 @@ kbd {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* teste de mira: retorno no erro, bola pulada, "Pronto!" no fim e pop-up recolhido para quem já viu */
+.mira.errou::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 4px var(--bad);
+  pointer-events: none;
+  z-index: 5;
+}
+.mira-flash {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  background: color-mix(in oklch, var(--black) 60%, transparent);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 650;
+  font-stretch: 100%;
+}
+.mira-pronto {
+  color: var(--accent);
+}
+.popup-rever {
+  margin-top: 16px;
+}
+.popup-rever > summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-weight: 650;
+}
+.popup-rever[open] > summary {
+  color: var(--text);
+}

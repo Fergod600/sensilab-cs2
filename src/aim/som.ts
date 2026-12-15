@@ -49,3 +49,26 @@ export function tocarAcerto(): void {
     /* sem áudio disponível: o teste continua sem som */
   }
 }
+
+/** Som curto e grave de clique fora da bola: avisa na hora, sem assustar. */
+export function tocarErro(): void {
+  if (!ligado) return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const ganho = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(150, t + 0.06);
+    ganho.gain.setValueAtTime(0.0001, t);
+    ganho.gain.exponentialRampToValueAtTime(0.06, t + 0.005);
+    ganho.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    osc.connect(ganho).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.09);
+  } catch {
+    /* sem áudio disponível: o teste continua sem som */
+  }
+}

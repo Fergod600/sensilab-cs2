@@ -4,7 +4,7 @@ import { blocoComparacoes } from '../src/ui/resultado';
 import { iniciarRefino, registrarEtapa } from '../src/analysis/suggest';
 
 describe('teste preciso: progresso entre rodadas', () => {
-  it('1ª rodada avisa que a sensi muda', () => expect(rodapeRodada(0, 6)).toBe('A sensi muda a cada rodada · Esc pausa'));
+  it('1ª rodada avisa que a sensi muda', () => expect(rodapeRodada(0, 6)).toBe('A sensi muda a cada rodada · jogue como numa partida · Esc pausa'));
   it('mostra feitas, metade e quanto falta', () => {
     expect(rodapeRodada(1, 6)).toBe('✓ 1 de 6 feitas · faltam ≈ 1min15 · Esc pausa');
     expect(rodapeRodada(3, 6)).toBe('✓ 3 de 6 feitas (metade!) · faltam ≈ 45 s · Esc pausa');
