@@ -88,15 +88,7 @@ body::before {
   background: url('./assets/fundo-app.webp') left bottom / cover no-repeat;
   filter: saturate(0.85) brightness(0.62) contrast(1.05);
 }
-:root {
-  /* canto da marca da HLTV (crédito da foto) */
-  --credito-area: ellipse max(24vw, 36vh) max(17vh, 11vw) at 0 100%;
-}
 body::after {
-  /* recorte no canto inferior esquerdo: o escurecimento não cobre a marca da HLTV */
-  --credito: radial-gradient(var(--credito-area), transparent 85%, #000 100%);
-  -webkit-mask-image: var(--credito);
-  mask-image: var(--credito);
   background:
     /* luz azul da arena vinda do alto */
     radial-gradient(120% 70% at 85% -10%, color-mix(in oklch, var(--blue) 28%, transparent), transparent 60%),
@@ -111,18 +103,20 @@ body::after {
       var(--black) 100%
     );
 }
-/* no canto da marca: tira a cor e sobe o contraste. O que é claro (logo e letras) clareia,
-   o que é escuro (o fundo da foto) escurece. Fica acima da foto e abaixo do conteúdo. */
+/* crédito da foto: a marca da HLTV recortada da própria foto (hltv-credito.png, recorte de
+   186×66 a partir de x 38, y 856 no original de 1440×961), com a cor original, colada por cima
+   do escurecimento exatamente onde ela está na foto. --px é a escala do "cover" da foto. */
 html::after {
+  --px: max(100vw / 1440, 100vh / 961);
   content: '';
   position: fixed;
-  inset: 0;
+  left: calc(38 * var(--px));
+  bottom: calc(39 * var(--px));
+  width: calc(186 * var(--px));
+  height: calc(66 * var(--px));
   z-index: -1;
   pointer-events: none;
-  backdrop-filter: saturate(0.3) brightness(0.95) contrast(3.6);
-  -webkit-backdrop-filter: saturate(0.3) brightness(0.95) contrast(3.6);
-  -webkit-mask-image: radial-gradient(var(--credito-area), #000 85%, transparent 100%);
-  mask-image: radial-gradient(var(--credito-area), #000 85%, transparent 100%);
+  background: url('./assets/hltv-credito.png') 0 0 / 100% 100% no-repeat;
 }
 
 ::selection {
