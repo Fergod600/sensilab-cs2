@@ -1982,3 +1982,138 @@ kbd {
     font-size: 13px;
   }
 }
+
+/* ===== Histórico ("Seus testes") =====
+   Resumo no lugar da sensi média, linhas em grade com cabeçalho, agrupadas por dia, marcador de faixa (✓ / fora),
+   preciso em destaque, teste pouco confiável apagado e "Apagar histórico" com confirmação. */
+.hist-resumo {
+  margin: -4px 0 10px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+.hist-resumo strong {
+  color: var(--mira);
+}
+.lista-hist li.hist-item,
+.lista-hist li.hist-cab {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto 2.6rem 4.4rem;
+  align-items: center;
+  gap: 10px;
+}
+.lista-hist li .num,
+.lista-hist li .rl-hist {
+  margin-left: 0;
+  text-align: right;
+}
+.lista-hist li.hist-cab {
+  padding: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lista-hist li.hist-cab .num {
+  color: var(--muted);
+}
+.lista-hist li.hist-dia {
+  display: block;
+  padding: 14px 0 4px;
+  border-bottom: none;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.hist-hora {
+  color: var(--muted);
+}
+.hist-tipo small {
+  display: block;
+  color: var(--warn);
+  font-size: 0.72rem;
+}
+.hist-preciso {
+  color: var(--accent);
+  font-weight: 700;
+}
+.hist-col-marca {
+  text-align: center;
+}
+.hist-marca {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.hist-dentro {
+  color: var(--mira);
+  font-size: 1rem;
+}
+.hist-fora {
+  color: var(--warn);
+}
+.lista-hist li.hist-fraco .num,
+.lista-hist li.hist-fraco .hist-col-marca {
+  opacity: 0.5;
+}
+.hist-rodape {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.btn-perigo {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in oklch, var(--bad) 45%, transparent);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--bad);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-perigo:hover,
+.btn-perigo:focus-visible {
+  background: color-mix(in oklch, var(--bad) 14%, transparent);
+}
+.btn-perigo.forte {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--white);
+}
+.hist-aviso {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: right;
+}
+.hist-aviso-acoes {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.hist-resumo .nowrap {
+  white-space: nowrap;
+}
+.lista-hist .cab-curto {
+  display: none;
+}
+@media (max-width: 640px) {
+  .lista-hist .cab-curto {
+    display: inline;
+  }
+  .lista-hist li.hist-cab .cab-longo {
+    display: none;
+  }
+  .lista-hist li.hist-item,
+  .lista-hist li.hist-cab {
+    grid-template-columns: 2.9rem 1fr auto 2.2rem 3.8rem;
+    gap: 6px;
+    font-size: 0.88rem;
+  }
+  /* o logo da HLTV fica fixo no canto de baixo à esquerda: o rodapé do histórico ganha folga embaixo */
+  .hist-rodape {
+    margin-bottom: 72px;
+  }
+}

@@ -2,7 +2,6 @@
 import type { EstadoRefino, EtapaRefino, FimRefino, Sugestao } from '../analysis/suggest';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
-import { sensiMedia } from '../analysis/media';
 import { relativoCurva, type CurvaPessoal } from '../analysis/curva';
 import { calcCm360, sensFromCm360 } from '../core/sensitivity';
 import type { Estatisticas } from '../reaction/reacao';
@@ -74,7 +73,7 @@ export function telaResultado(
         <div><dt>Cliques errados</dt><dd>${r.cliquesErrados}</dd></div>
         <div><dt>Tempo por alvo</dt><dd>${(r.tempoMedioMs / 1000).toFixed(2).replace('.', ',')} s</dd></div>
       </dl>
-      ${blocoHistorico(jogo, historico)}
+      ${blocoHistorico(jogo, historico, s.curva)}
     </div>`;
   ligarAcoes(raiz, acoes);
 }
@@ -114,7 +113,7 @@ export function telaResultadoRefino(
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
-      ${blocoHistorico(jogo, historico)}
+      ${blocoHistorico(jogo, historico, curva)}
     </div>`;
   ligarAcoes(raiz, acoes);
 }
@@ -344,43 +343,95 @@ function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: nu
   </section>`;
 }
 
-function blocoHistorico(jogo: GameProfile, h: readonly ItemHistorico[]): string {
+/** "Hoje", "Ontem" ou dd/mm, para agrupar os testes por dia. */
+export function rotuloDia(d: Date, agora: Date = new Date()): string {
+  const dia = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(agora) - dia(d)) / 86_400_000);
+  if (dif === 0) return 'Hoje';
+  if (dif === 1) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+/**
+ * "Seus testes": os últimos 8, agrupados por dia. Cada linha diz se a sugestão caiu dentro da faixa de sensi atual
+ * (é o que mostra se a sensi está se firmando); o preciso tem destaque e o teste pouco confiável fica apagado.
+ * Sem "sensi média": a faixa já responde onde a pessoa rende bem, e um terceiro número só competia com o do topo.
+ */
+export function blocoHistorico(
+  jogo: GameProfile,
+  h: readonly ItemHistorico[],
+  curva: CurvaPessoal | null = null,
+  agora: Date = new Date(),
+): string {
   const c = jogo.sensi.casas;
-  const itens = h.filter((i) => i.jogoId === jogo.id).slice(0, 8);
+  const doJogo = h.filter((i) => i.jogoId === jogo.id);
+  const itens = doJogo.slice(0, 8);
   if (!itens.length) return '';
-  const media = sensiMedia(h, jogo.id, jogo.yaw);
+  const faixa = curva && curva.confianca !== 'baixa' ? curva.plato : null;
+  const naFaixa = (i: ItemHistorico): boolean | null =>
+    faixa ? i.cm360Recomendado >= faixa[0] && i.cm360Recomendado <= faixa[1] : null;
+  const dentro = itens.filter((i) => naFaixa(i)).length;
+  let diaAnterior = '';
   const linhas = itens
     .map((i) => {
       const d = new Date(i.data);
-      const peso = media?.pesos.get(i.id);
-      const dica = peso === undefined ? 'Fora da sensi média' : `Peso na sensi média: ${peso.toFixed(2).replace('.', ',')}`;
-      return `<li title="${dica}">
-        <span>${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-        <span>${i.tipo === 'refino' ? 'Preciso' : 'Rápido'}</span>
+      const dia = rotuloDia(d, agora);
+      const cabeca = dia !== diaAnterior ? `<li class="hist-dia">${dia}</li>` : '';
+      diaAnterior = dia;
+      const fraco = !i.rawInput || i.confianca === 'baixa';
+      const preciso = i.tipo === 'refino';
+      const nf = naFaixa(i);
+      const marca =
+        nf === null
+          ? ''
+          : nf
+            ? '<span class="hist-marca hist-dentro" title="A sugestão caiu dentro da sua faixa de sensi">✓</span>'
+            : '<span class="hist-marca hist-fora" title="A sugestão ficou fora da sua faixa de sensi">fora</span>';
+      return `${cabeca}<li class="hist-item${fraco ? ' hist-fraco' : ''}">
+        <span class="hist-hora">${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="hist-tipo${preciso ? ' hist-preciso' : ''}">${preciso ? 'Preciso' : 'Rápido'}${
+          fraco ? '<small>pouco confiável</small>' : ''
+        }</span>
         <span class="num">${sensJogo(i.sensAtual, c)} → <strong>${sensJogo(i.sensRecomendada, c)}</strong></span>
+        <span class="hist-col-marca">${marca}</span>
         <span class="num rl-hist">${typeof i.reacaoMs === 'number' ? `${Math.round(i.reacaoMs)} ms` : '—'}</span>
       </li>`;
     })
     .join('');
-  return `<section class="historico">
+  const resumo = faixa
+    ? `${itens.length === 1 ? 'Último teste' : `Últimos ${itens.length} testes`} · <strong>${dentro}</strong> dentro da sua
+       faixa de sensi <span class="nowrap">(${sensJogo(sensFromCm360(faixa[1], itens[0]!.dpi, jogo.yaw), c)} – ${sensJogo(sensFromCm360(faixa[0], itens[0]!.dpi, jogo.yaw), c)})</span>`
+    : `${itens.length === 1 ? 'Último teste' : `Últimos ${itens.length} testes`}`;
+  return `<section class="historico" data-total="${h.length}">
     <h2>Seus testes</h2>
-    ${media ? blocoMedia(jogo, media.sens, media.n, media.dpi) : ''}
-    <ul class="lista-hist">${linhas}</ul>
-    <button type="button" class="btn-link a-limpar">Apagar</button>
+    <p class="hist-resumo">${resumo}</p>
+    <ul class="lista-hist${faixa ? ' com-faixa' : ''}">
+      <li class="hist-cab" aria-hidden="true">
+        <span></span><span>Teste</span><span class="num"><span class="cab-longo">Antes → sugerida</span><span class="cab-curto">Sensi</span></span><span class="cab-longo">${faixa ? 'Faixa' : ''}</span><span class="num">Reação</span>
+      </li>
+      ${linhas}
+    </ul>
+    <div class="hist-rodape">
+      <button type="button" class="btn-perigo a-limpar">Apagar histórico</button>
+    </div>
   </section>`;
 }
 
-/** Sensi média do histórico: só referência (sem copiar), para não competir com o número do topo. */
-function blocoMedia(jogo: GameProfile, sens: number, n: number, dpi: number): string {
-  const v = sensJogo(sens, jogo.sensi.casas);
-  return `<div class="sensi-media sm-ref">
-    <div>
-      <p class="rotulo">Sua sensi média</p>
-      <p class="sub">Média dos seus últimos ${n} testes (${dpi} DPI); os precisos e os que você foi melhor pesam mais.
-      É só uma referência do histórico: a sensi para colocar no jogo é a do topo.</p>
-    </div>
-    <p class="sm-valor">${v}</p>
-  </div>`;
+/** Confirmação antes de apagar: o histórico é também o que monta a faixa de sensi. */
+function confirmarApagar(rodape: HTMLElement, total: number, apagar: () => void): void {
+  const antes = rodape.innerHTML;
+  rodape.innerHTML = `<p class="hist-aviso" role="alert">Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} e a sua
+      faixa de sensi? Não dá para desfazer.</p>
+    <div class="hist-aviso-acoes">
+      <button type="button" class="btn-link a-limpar-nao">Cancelar</button>
+      <button type="button" class="btn-perigo forte a-limpar-sim">Apagar tudo</button>
+    </div>`;
+  rodape.querySelector<HTMLButtonElement>('.a-limpar-nao')!.focus();
+  rodape.querySelector('.a-limpar-nao')!.addEventListener('click', () => {
+    rodape.innerHTML = antes;
+    rodape.querySelector('.a-limpar')?.addEventListener('click', () => confirmarApagar(rodape, total, apagar));
+  });
+  rodape.querySelector('.a-limpar-sim')!.addEventListener('click', apagar);
 }
 
 function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
@@ -388,11 +439,15 @@ function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
   raiz.querySelector('.a-rep')?.addEventListener('click', a.repetir);
   raiz.querySelector('.a-ref')?.addEventListener('click', a.refinar);
   raiz.querySelector('.a-cfg')?.addEventListener('click', a.configurar);
-  raiz.querySelector('.a-limpar')?.addEventListener('click', () => {
-    a.limparHistorico();
-    raiz.querySelector('.historico')?.remove();
-  });
-  // dois botões de copiar: a sensi sugerida e a sensi média
+  const rodape = raiz.querySelector<HTMLElement>('.hist-rodape');
+  raiz.querySelector('.a-limpar')?.addEventListener('click', () =>
+    confirmarApagar(rodape!, Number(raiz.querySelector<HTMLElement>('.historico')?.dataset.total ?? 0), () => {
+      a.limparHistorico();
+      raiz.querySelector('.historico')?.remove();
+      raiz.querySelector('.curva-pessoal')?.remove();
+    }),
+  );
+  // botão de copiar a sensi do topo
   raiz.querySelectorAll<HTMLButtonElement>('.a-copiar').forEach((copiar) =>
     copiar.addEventListener('click', () => {
       const rotulo = copiar.querySelector('span')!;
