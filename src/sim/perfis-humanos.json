@@ -1,0 +1,41 @@
+[
+  {
+    "id": "autor",
+    "ajustadoEm": "2026-12-15",
+    "rodadas": 15,
+    "sensis": [
+      0.87,
+      0.97,
+      1.04,
+      1.16,
+      1.46,
+      1.63,
+      1.95
+    ],
+    "perfil": {
+      "nome": "autor",
+      "k": 0.01942,
+      "sigma0Cm": 0.04936,
+      "vMaxCmS": 41,
+      "vies": 0.9549,
+      "tremorCm": 0.004,
+      "reacaoMs": 226.6,
+      "reacaoDp": 35.83,
+      "pressa": 0.5694
+    },
+    "residuos": {
+      "reacao": 1.4,
+      "tempoLonge": 0.05,
+      "tempoPerto": -1.33,
+      "fitts": 0.46,
+      "picoMao": 1.12,
+      "durPrincipal": -2.08,
+      "ondePara": 0.82,
+      "espalhamento": 0.18,
+      "lateral": 0.29,
+      "espalhamentoPerto": 1.1,
+      "correcoes": 0.57,
+      "errosClique": 0.89
+    }
+  }
+]

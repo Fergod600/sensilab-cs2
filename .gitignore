@@ -3,3 +3,6 @@ dist/
 referencias/
 coverage/
 *.log
+
+# dados brutos de testes de pessoas (feedback): ficam só nesta máquina
+dados/
