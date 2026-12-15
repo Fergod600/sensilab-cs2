@@ -41,7 +41,23 @@ export interface ItemHistorico {
   pontuacao?: number;
   /** cálculo que gerou `pontuacao` (ausente = 1). Escalas diferentes não se comparam: ver PONTUACAO_VERSAO. */
   pontuacaoVersao?: number;
+  /** pontos por alvo de cada rodada do teste, para a curva pessoal (src/analysis/curva.ts). Só com raw input. */
+  rodadas?: RodadaCurva[];
+  /** cálculo que gerou os pontos de `rodadas` (ver CURVA_VERSAO). */
+  curvaVersao?: number;
 }
+
+/**
+ * Uma rodada guardada para a curva pessoal: o cm/360 jogado e, por alvo acertado (sem o aquecimento),
+ * [pontos de comparação, 1 se micro / 0 se flick].
+ */
+export interface RodadaCurva {
+  cm: number;
+  alvos: [number, 0 | 1][];
+}
+
+/** Versão do cálculo dos pontos em `rodadas`. Suba quando `pontosComparacao` mudar de escala. */
+export const CURVA_VERSAO = 1;
 
 /**
  * Versão atual do cálculo de `pontuacaoRodada`. Suba quando a escala mudar.

@@ -22,6 +22,8 @@ import {
 } from '../analysis/suggest';
 import { PRESETS, SEQ_COMPLETA, SEQ_CURTA, criarRng, sortearPreset, type Sequencia } from '../aim/timeline';
 import { simularRodada, type PerfilJogador } from './jogador';
+import { rodadaParaCurva } from '../analysis/curva';
+import type { RodadaCurva } from '../storage/history';
 
 export const DPI_SIM = 800;
 const PROJ = calcProjecao(CS2, { largura: 1920, altura: 1080 }, 'nativo', 16 / 9);
@@ -120,6 +122,8 @@ export interface Resultado {
   trajeto: number[];
   /** rodadas jogadas */
   rodadas: number;
+  /** cada rodada no formato da curva pessoal */
+  curva: RodadaCurva[];
 }
 
 /** Teste rápido repetido: o jogador sempre aceita a sensi sugerida e testa de novo (Espaço). */
@@ -132,6 +136,7 @@ export function rapidoRepetido(
     sugerir({ jogo: CS2, sens, dpi: DPI_SIM, rawInput: true, alvos, tracking: null }),
 ): Resultado {
   const trajeto = [cm0];
+  const curva: RodadaCurva[] = [];
   let cm = cm0;
   const rngP = criarRng(seed);
   let preset: number | null = null;
@@ -140,10 +145,11 @@ export function rapidoRepetido(
     preset = pr.id;
     const { alvos, sens } = rodada(p, cm, seed * 31 + i, SEQ_RAPIDO, pr.id - 1);
     const s = sugerirFn(alvos, sens);
+    curva.push(rodadaParaCurva(alvos, cm));
     cm = calcCm360(s.sensRecomendada, DPI_SIM, CS2.yaw);
     trajeto.push(cm);
   }
-  return { trajeto, rodadas: n };
+  return { trajeto, rodadas: n, curva };
 }
 
 /** Teste preciso (PSA), igual ao fluxo `refinar` do app. */
@@ -158,6 +164,7 @@ export function preciso(
   if (opcoes.deltaInicial !== undefined) e = { ...e, delta: opcoes.deltaInicial };
   if (opcoes.etapas !== undefined) e = { ...e, maxEtapas: opcoes.etapas };
   const trajeto = [cm0];
+  const curva: RodadaCurva[] = [];
   const rngP = criarRng(seed);
   let preset: number | null = null;
   let rodadas = 0;
@@ -170,6 +177,7 @@ export function preciso(
       // as duas sensis da etapa jogam o mesmo roteiro, com ruído do jogador diferente
       const r = rodada(p, cm, seed * 101 + e.etapa * 2 + i, opcoes.seq ?? SEQ_PRECISO, pr.id - 1);
       rodadas++;
+      curva.push(rodadaParaCurva(r.alvos, cm));
       // como no app: pontos com o id do alvo, para o teste t pareado (pareado: false = Welch, o anterior)
       return opcoes.pareado === false ? pontosComparacao(r.alvos) : pontosComparacaoIds(r.alvos);
     });
@@ -179,7 +187,7 @@ export function preciso(
     if (opcoes.expandir && e.centro !== antes.centro) e = { ...e, delta: antes.delta };
     trajeto.push(calcCm360(e.centro, DPI_SIM, CS2.yaw));
   }
-  return { trajeto, rodadas };
+  return { trajeto, rodadas, curva };
 }
 
 /* ---------------- estatística ---------------- */

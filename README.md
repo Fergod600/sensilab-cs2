@@ -111,6 +111,10 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
   (sem a reação). As duas sensis jogam os mesmos alvos e cada alvo é comparado com ele mesmo (teste t pareado);
   a etapa só troca de sensi se a diferença passar no teste, senão mantém a atual. É o caminho para quem tem o
   ótimo fora do comum, porque mede o desempenho direto e não depende da faixa de 20–80 cm/360.
+- **Curva pessoal**: cada teste guarda os pontos de cada alvo, e o app junta os testes recentes numa curva de
+  desempenho × cm/360 do próprio jogador, mostrada no resultado com o pico e a faixa boa (≥ 97% do melhor). Um teste
+  preciso já basta para ela aparecer. Ela só muda a sugestão quando tem 95% de certeza de que a sensi atual está
+  fora (ou dentro) da faixa boa; senão, vale o teste. Detalhes em `docs/decisoes.md` (66).
 - Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
   comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 

@@ -1,6 +1,7 @@
 /** SensiLab CS2 — fluxo principal: Configuração → Teste → Resultado (e modo Refinar). */
 import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
+import { curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
   iniciarRefino,
   pontosComparacaoIds,
@@ -25,6 +26,8 @@ import {
   limparHistorico,
   lerUltimoPreset,
   PONTUACAO_VERSAO,
+  CURVA_VERSAO,
+  type RodadaCurva,
   salvarConfig,
   salvarUltimoPreset,
   type ConfigUsuario,
@@ -246,7 +249,11 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   const reg = await executarRodada(jogo, sens, proximoPreset(), { rotulo: `Sensi ${sens.toFixed(jogo.sensi.casas)}` });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
-  const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk });
+  // curva pessoal com este teste e os anteriores (só rodadas com raw input entram)
+  const rodadaAtual = rodadaParaCurva(alvos, calcCm360(sens, cfg.dpi, jogo.yaw));
+  const anteriores = rodadasDoHistorico(lerHistorico(), jogo.id);
+  const curva = curvaPessoal(reg.rawInput ? [[rodadaAtual], ...anteriores] : anteriores);
+  const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk, curva });
   const reacao = estatisticas(reacoesDosFlicks(reg.alvos));
   adicionarHistorico({
     tipo: 'rodada',
@@ -264,6 +271,8 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     precisao: s.resumo.precisao,
     pontuacao: pontuacaoRodada(alvos, trk),
     pontuacaoVersao: PONTUACAO_VERSAO,
+    rodadas: [rodadaAtual],
+    curvaVersao: CURVA_VERSAO,
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
@@ -284,6 +293,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   let tudoRaw = true;
   const reacoes: number[] = [];
   const todosPontos: number[] = [];
+  const rodadasCurva: RodadaCurva[] = [];
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
@@ -307,6 +317,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);
       pontos.push(pontosComparacaoIds(alvos));
+      rodadasCurva.push(rodadaParaCurva(alvos, calcCm360(sens, cfg.dpi, jogo.yaw)));
       todosPontos.push(pontuacaoRodada(alvos, trk));
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
@@ -332,10 +343,13 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     reacaoMs: estatisticas(reacoes)?.mediana ?? null,
     pontuacao: todosPontos.reduce((a, b) => a + b, 0) / todosPontos.length,
     pontuacaoVersao: PONTUACAO_VERSAO,
+    rodadas: rodadasCurva,
+    curvaVersao: CURVA_VERSAO,
   });
+  const curva = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
   const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
   casca((el) =>
-    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes)),
+    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
   );
   const mudouRefino = estado.centro.toFixed(c) !== sensInicial.toFixed(c);
   ligarAtalhos(ctrlTela.signal, { espaco: mudouRefino ? acoesRefino.testarSugerida : acoesRefino.refinar, r: acoesRefino.refinar });

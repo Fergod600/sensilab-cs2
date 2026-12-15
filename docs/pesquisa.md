@@ -253,6 +253,12 @@ resolução da mão (Casiez) nem a velocidade da mão, numa rodada ou em duas, c
 piorar as outras. O que funcionou foi medir melhor o desempenho em si, o método da NVIDIA: o teste preciso passou a
 comparar cada alvo com ele mesmo nas duas sensis (teste t pareado).
 
+### Curva pessoal (decisão 66)
+Juntando os alvos de vários testes, o app ajusta o desempenho de cada jogador em função do cm/360 (parábola em log,
+como a curva em U/L dos estudos) e mostra o pico e o platô dele. É o mesmo princípio do estudo da NVIDIA (medir o
+desempenho em vários ganhos), mas com o histórico de uma pessoa. A curva só muda a sugestão quando tem 95% de
+certeza; senão, é informação.
+
 ## Tempo de reação (aba "Tempo de reação")
 
 | Valor | Uso na app | Fonte |

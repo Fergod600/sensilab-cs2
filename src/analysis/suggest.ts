@@ -28,6 +28,7 @@
 import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
 import type { GameProfile } from '../core/games/types';
 import type { MetricasAlvo, MetricasTracking } from './metrics';
+import type { CurvaPessoal } from './curva';
 
 /**
  * Alvos do começo da rodada que ficam fora da análise (adaptação à sensi). O estudo da NVIDIA descartou metade das
@@ -133,6 +134,39 @@ export interface Sugestao {
   resumo: Resumo;
   explicacao: string[];
   avisos: string[];
+  /** de onde veio a sensi: deste teste ou da curva pessoal (quando ela tem certeza) */
+  origem: OrigemSugestao;
+  /** curva pessoal usada (ou só mostrada, com confiança baixa); null sem dados suficientes */
+  curva: CurvaPessoal | null;
+}
+
+export type OrigemSugestao = 'teste' | 'curva';
+
+/** Certeza mínima (fração das curvas sorteadas) para a curva tirar o jogador da sensi atual, ou para confirmar o platô. */
+export const CURVA_P_MUDAR = 0.95;
+export const CURVA_P_MANTER = 0.05;
+
+/** Fração das curvas sorteadas em que `cm` fica fora do platô (o ponto mais perto da grade). */
+export function probForaDoPlato(c: CurvaPessoal, cm: number): number {
+  let melhor = c.foraDoPlato[0]!;
+  for (const g of c.foraDoPlato) if (Math.abs(Math.log2(g.cm / cm)) < Math.abs(Math.log2(melhor.cm / cm))) melhor = g;
+  return melhor.p;
+}
+
+/**
+ * O que a curva pessoal recomenda para quem está em `cmAtual`. Ela só decide quando tem certeza:
+ * - fora do platô em ≥ CURVA_P_MUDAR das curvas sorteadas → ir para o pico;
+ * - dentro do platô em ≥ 1 − CURVA_P_MANTER → manter;
+ * - no meio → null: a curva ainda não sabe, e vale o resultado do teste.
+ * Fora do trecho testado ela também não decide.
+ */
+export function recomendacaoDaCurva(c: CurvaPessoal | null, cmAtual: number): { cm: number; noPlato: boolean } | null {
+  if (!c || !c.foraDoPlato.length) return null;
+  if (cmAtual < c.testado[0] * 0.97 || cmAtual > c.testado[1] * 1.03) return null;
+  const p = probForaDoPlato(c, cmAtual);
+  if (p >= CURVA_P_MUDAR) return { cm: c.picoCm, noPlato: false };
+  if (p <= CURVA_P_MANTER) return { cm: cmAtual, noPlato: true };
+  return null;
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
@@ -244,6 +278,11 @@ export interface EntradaSugestao {
   rawInput: boolean;
   alvos: readonly MetricasAlvo[];
   tracking: MetricasTracking | null;
+  /**
+   * Curva pessoal dos testes recentes, já com este teste (`curvaPessoal`). Ela decide a sensi quando tem certeza
+   * (`recomendacaoDaCurva`); senão, vale a regra deste teste e a curva só aparece na explicação.
+   */
+  curva?: CurvaPessoal | null;
 }
 
 export function sugerir(e: EntradaSugestao): Sugestao {
@@ -254,15 +293,27 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   let fatorBruto = sinais ? fatorDaEstimativa(estimativa) : 1;
   // mão no limite do braço: reduzir a sensi pediria uma mão ainda mais rápida
   if (sinais && sinais.maoLimite > 0 && fatorBruto < 1) fatorBruto = 1;
-  const confianca = calcConfianca(e.alvos, e.rawInput);
+  let confianca = calcConfianca(e.alvos, e.rawInput);
   const casas = jogo.sensi.casas;
+  const naFaixaDoJogo = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
   const limitado = limitarFaixaOtima(sens, fatorBruto, dpi, jogo.yaw);
-  const rec = clamp(arredondarSens(limitado.sens, casas), jogo.sensi.min, jogo.sensi.max);
+  let rec = naFaixaDoJogo(limitado.sens);
   const meia = MEIA_FAIXA[confianca];
-  const faixa: [number, number] = [
-    clamp(arredondarSens(rec * (1 - meia), casas), jogo.sensi.min, jogo.sensi.max),
-    clamp(arredondarSens(rec * (1 + meia), casas), jogo.sensi.min, jogo.sensi.max),
-  ];
+  let faixa: [number, number] = [naFaixaDoJogo(rec * (1 - meia)), naFaixaDoJogo(rec * (1 + meia))];
+
+  // curva pessoal: o desempenho medido em vários testes pesa mais que os sinais de uma rodada
+  const curva = e.curva ?? null;
+  const pelaCurva = recomendacaoDaCurva(curva, cm360Atual);
+  let origem: OrigemSugestao = 'teste';
+  let limitou = limitado.limitou;
+  if (curva && pelaCurva) {
+    rec = pelaCurva.noPlato ? naFaixaDoJogo(sens) : naFaixaDoJogo(sensFromCm360(pelaCurva.cm, dpi, jogo.yaw));
+    origem = 'curva';
+    limitou = false;
+    // cm/360 maior = sensi menor
+    faixa = [naFaixaDoJogo(sensFromCm360(curva.plato[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.plato[0], dpi, jogo.yaw))];
+    if (e.rawInput) confianca = 'alta';
+  }
   // compara com a sensi atual já arredondada: arredondar não é "mudar"
   const atualArred = arredondarSens(sens, casas);
   const direcao: Direcao = rec < atualArred ? 'reduzir' : rec > atualArred ? 'aumentar' : 'manter';
@@ -286,10 +337,18 @@ export function sugerir(e: EntradaSugestao): Sugestao {
     resumo,
     explicacao: [],
     avisos: [],
+    origem,
+    curva,
   };
   s.explicacao = explicar(s, jogo);
   s.avisos = avisos(s, e.rawInput);
-  if (limitado.limitou) {
+  if (curva && pelaCurva && curva.noLimite) {
+    s.avisos.push(
+      `Seu melhor resultado ficou na ponta do que você já testou (${curva.noLimite === 'cm-baixo' ? 'a sensi mais alta' : 'a sensi mais baixa'}). ` +
+        'O ideal pode estar além: faça o teste preciso a partir desta sugestão para medir o próximo trecho.',
+    );
+  }
+  if (limitou) {
     s.avisos.push(
       `O teste pedia uma sensi ${fatorBruto > 1 ? 'maior' : 'menor'}, mas isso deixaria o giro ${fatorBruto > 1 ? 'abaixo de 20' : 'acima de 80'} cm/360, ` +
         'fora da faixa em que os jogadores têm o melhor desempenho no estudo da NVIDIA. A sugestão parou no limite da faixa. ' +
@@ -327,6 +386,21 @@ export function limitarFaixaOtima(
 function explicar(s: Sugestao, jogo: GameProfile): string[] {
   const r = s.resumo;
   const linhas: string[] = [];
+  const c = s.curva;
+  if (c) {
+    const sensDe = (cm: number): string => fmt(sensFromCm360(cm, s.dpi, jogo.yaw), jogo.sensi.casas);
+    const base =
+      `Sua curva pessoal (${c.alvos} alvos de ${c.testes} testes, entre ${Math.round(c.testado[0])} e ${Math.round(c.testado[1])} cm/360): ` +
+      `o melhor desempenho foi perto de ${Math.round(c.picoCm)} cm/360 (sensi ${sensDe(c.picoCm)}), e entre ` +
+      `${Math.round(c.plato[0])} e ${Math.round(c.plato[1])} cm/360 (sensi ${sensDe(c.plato[1])} a ${sensDe(c.plato[0])}) fica a menos de 3% dele.`;
+    if (s.origem === 'curva') linhas.push(`${base} Ela decide a sugestão, porque mede o seu desempenho direto em várias sensis.`);
+    else {
+      linhas.push(
+        `${base} Ela ainda não tem certeza sobre a sua sensi atual (o melhor pode estar entre ` +
+          `${Math.round(c.intervalo[0])} e ${Math.round(c.intervalo[1])} cm/360), então a sugestão vem deste teste.`,
+      );
+    }
+  }
   if (r.acertos > 0) {
     linhas.push(
       `Você passou do alvo em ${r.comOvershoot} de ${r.acertos} alvos acertados` +

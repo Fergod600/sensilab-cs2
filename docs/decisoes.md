@@ -267,3 +267,29 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - Nas gravações: a 3ª etapa (1,16 × 1,46) passa de t = 1,17 (Welch) para 1,64 (pareado) e o preciso termina em
       1,46 em vez de 1,3, a mesma sensi em que os dois testes rápidos dão "manter".
     - Quando a sugestão para em 80 cm, o aviso agora indica o teste preciso para conferir (ele não tem a trava).
+66. **Curva pessoal a partir do histórico** (`src/analysis/curva.ts`).
+    - Motivo: nas 9 rodadas reais de um jogador (26,6–59,7 cm/360, 102 alvos), juntar todos os alvos mostrou a curva
+      dele com bem mais firmeza que qualquer rodada sozinha: pico em ~38 cm, platô de ~30 a ~46 cm, sem efeito de
+      ordem das rodadas. É o método do estudo da NVIDIA (medir o desempenho em vários ganhos) aplicado a uma pessoa.
+    - Cada teste guarda no histórico, por rodada, o cm/360 e os pontos de comparação de cada alvo
+      (`rodadas`, `curvaVersao`); só rodadas com raw input entram. A curva usa os 12 testes mais recentes do jogo.
+    - Modelo: ln(pontos) = parábola em log2(cm/360) + efeito do tipo de alvo (micro × flick, estimado dentro de cada
+      rodada). O ajuste é por rodada, com mínimos quadrados ponderados que separam o ruído entre rodadas do ruído
+      por alvo. A incerteza vem de sortear curvas compatíveis (normal multivariada × fator t, rodadas − 3 graus
+      de liberdade). A primeira versão, que reamostrava rodadas, dava certeza demais: "≥ 90% fora do platô" estava
+      certo só 11–14% das vezes no simulador.
+    - Mínimos: 40 alvos, 5 rodadas, 3 níveis de cm/360 e 0,5 log2 entre o menor e o maior. Um teste preciso já basta.
+      O pico nunca sai do trecho testado; na ponta, a tela sugere um teste preciso além dela.
+    - **A curva só decide a sugestão com certeza**: atual fora do platô em ≥ 95% das curvas sorteadas → pico; dentro
+      em ≥ 95% → manter; no meio, vale a regra do teste e a curva só aparece na explicação e na tela.
+      No simulador (`sim/curva-pessoal.sim.ts`, 2 rápidos + preciso + curva): estreita 1,9% → 1,9%, larga 2,1% →
+      2,3%, ótimo lento 4,7% → 4,3%. Com 0,8/0,2 a larga ia a 3,5%.
+    - Por que o simulador é o cenário pessimista: o ruído por alvo dele é 0,47–0,67 (log) contra 0,34–0,42 nas
+      gravações reais, com até 0,19 de ruído extra entre rodadas (0 nas reais). E a "verdade" do simulador mede o
+      desempenho de outro jeito (média simples, erros por rodada) que a pontuação do app (média em log, erros por
+      alvo), o que também explica o teste preciso perder um pouco dos 2 rápidos lá.
+    - Testado e descartado: medir o início do movimento por 15% do pico em vez de 15 °/s. O viés da reação com a
+      sensi (+12 ms a 20 cm, +20 ms a 80 cm) continua (é a cinemática de movimentos maiores) e a curva não muda.
+    - Nas gravações, reproduzindo os testes em ordem: a curva aparece depois do teste preciso (pico 38 cm, platô
+      31–46) e nunca sobrepõe a regra. A 53,6 cm ela está 88% segura de que é fora do platô (abaixo dos 95%) e a regra
+      já leva a 1,32.
