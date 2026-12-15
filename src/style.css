@@ -1712,3 +1712,48 @@ kbd {
   border-radius: 999px;
   background: color-mix(in oklch, var(--accent-ink) 14%, transparent);
 }
+
+/* aba Reação: arena lisa durante o teste, progresso, retorno no clique fora e nota do resultado */
+.arena.rodando {
+  background-color: var(--surface-solid);
+  transition: box-shadow 0.12s var(--ease);
+}
+.arena.errou {
+  box-shadow: inset 0 0 0 3px var(--bad);
+}
+.arena-hud {
+  color: var(--text-2);
+}
+.hud-esc {
+  font-weight: 500;
+  color: var(--muted);
+}
+.hud-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: color-mix(in oklch, var(--white) 8%, transparent);
+  pointer-events: none;
+}
+.hud-barra span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s var(--ease);
+}
+.nota-reacao {
+  margin: 16px auto 0;
+  max-width: 60ch;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.nota-reacao strong {
+  color: var(--text);
+}
+.graf-reacao .sem-medida {
+  font-size: 10px;
+}

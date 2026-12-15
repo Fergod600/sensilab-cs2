@@ -5,7 +5,7 @@ import type { ItemHistorico } from '../storage/history';
 import { sensiMedia } from '../analysis/media';
 import { relativoCurva, type CurvaPessoal } from '../analysis/curva';
 import { calcCm360, sensFromCm360 } from '../core/sensitivity';
-import { REFERENCIAS, type Estatisticas } from '../reaction/reacao';
+import type { Estatisticas } from '../reaction/reacao';
 import { esc } from './fmt';
 
 export interface AcoesResultado {
@@ -57,7 +57,7 @@ export function telaResultado(
     <div class="coluna">
       ${blocoNoJogo(jogo, s.sensRecomendada, s.sensAtual, s.dpi, true)}
       <p class="motivo">${esc(motivo(s))}</p>
-      ${blocoReacao(reacao)}
+      ${blocoReacao(reacao, historico)}
       ${dicas.map((d) => `<p class="aviso">${esc(d)}</p>`).join('')}
       ${blocoConfirmar(sensJogo(s.sensRecomendada, c))}
       <div class="acoes acoes-col">
@@ -103,7 +103,7 @@ export function telaResultadoRefino(
     <div class="coluna">
       ${blocoNoJogo(jogo, e.centro, sensInicial, dpi)}
       <p class="motivo">Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.</p>
-      ${blocoReacao(reacao)}
+      ${blocoReacao(reacao, historico)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
@@ -193,17 +193,27 @@ function graficoCurva(c: CurvaPessoal, cmAgora: number, sensDe: (cm: number) => 
 }
 
 /** Tempo de reação medido nos flicks do próprio teste, comparado com a média das pessoas. */
-function blocoReacao(reacao: Estatisticas | null): string {
+/**
+ * Tempo de reação nos flicks, comparado com os seus testes anteriores (o histórico já inclui este teste, no topo).
+ * Não compara com "a média das pessoas": a referência pública mede outra coisa (ver ui/reacao.ts).
+ */
+function blocoReacao(reacao: Estatisticas | null, historico: readonly ItemHistorico[] = []): string {
   if (!reacao) return '';
-  const ref = REFERENCIAS.reacaoMedianaMs;
   const v = Math.round(reacao.mediana);
-  const d = v - ref;
-  const frase =
-    Math.abs(d) < 5 ? 'igual à média das pessoas' : d < 0 ? `${-d} ms mais rápido que a média` : `${d} ms mais lento que a média`;
+  const antes = historico
+    .slice(1, 9)
+    .map((i) => i.reacaoMs)
+    .filter((x): x is number => typeof x === 'number');
+  let frase = 'quando o mouse começa a ir até o alvo';
+  if (antes.length) {
+    const media = Math.round(antes.reduce((a, b) => a + b, 0) / antes.length);
+    const d = v - media;
+    frase = Math.abs(d) < 5 ? `igual à sua média (${media} ms)` : `${Math.abs(d)} ms ${d < 0 ? 'mais rápido' : 'mais lento'} que a sua média (${media} ms)`;
+  }
   return `<div class="reacao-linha">
     <span class="rl-rotulo">Tempo de reação</span>
     <strong>${v} ms</strong>
-    <span class="rl-comp">${frase} (${ref} ms)</span>
+    <span class="rl-comp">${frase}</span>
   </div>`;
 }
 
