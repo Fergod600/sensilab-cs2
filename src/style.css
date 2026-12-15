@@ -1877,6 +1877,20 @@ kbd {
   color: var(--text);
   opacity: 0.85;
 }
+/* partes vazias (antes da rodada só há "Rodada X de 6"; na bola amarela não há contador) não ocupam espaço:
+   com a faixa escura, o espaço reservado empurrava o texto para a direita. O que sobra fica centralizado. */
+.mira-hud > span:empty {
+  display: none;
+}
+.mira-hud .hud-bloco,
+.mira-hud .hud-rotulo {
+  min-width: 0;
+  text-align: center;
+}
+/* sem nenhum texto, nem a faixa aparece */
+.mira-hud:not(:has(> span:not(:empty))) {
+  display: none;
+}
 /* o aviso da bola amarela fica preso logo abaixo do HUD (que cresce com a altura da tela) */
 .mira-centro:has(.mira-aviso) {
   top: calc(130px + 6.5vh);
