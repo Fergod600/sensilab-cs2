@@ -4,8 +4,9 @@ import type { GameProfile, ModoTela } from '../core/games/types';
 import { JOGOS } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
-import { SEQ_COMPLETA, SEQ_CURTA, quandoAmarela } from '../aim/timeline';
+import { SEQ_COMPLETA, quandoAmarela } from '../aim/timeline';
 import { confirmarInstrucoes } from './instrucoes';
+import { confirmarPreciso } from './preciso';
 import { esc, lerNumero, qs } from './fmt';
 
 interface OpcaoProporcao {
@@ -228,11 +229,7 @@ export function telaConfig(
   });
   bRefinar.addEventListener('click', () => {
     if (!ler().ok) return;
-    void confirmarInstrucoes(
-      'Teste preciso',
-      '6 rodadas de 10 bolas vermelhas e a bola amarela, cerca de 1 minuto e meio',
-      quandoAmarela(SEQ_CURTA, true),
-    ).then((ok) => {
+    void confirmarPreciso().then((ok) => {
       if (ok) cb.refinar(cfg, jogo);
     });
   });

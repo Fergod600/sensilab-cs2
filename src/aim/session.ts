@@ -41,6 +41,8 @@ export interface OpcoesRodada {
   contagemMs?: number;
   /** Título mostrado acima de "Clique para começar" (ex.: rodada do teste preciso). */
   titulo?: string;
+  /** Linha pequena abaixo de "Clique para começar" (padrão "Esc cancela"). */
+  rodape?: string;
   /** Preset de treino (roteiro e estilo dos flicks). */
   preset?: PresetTreino;
 }
@@ -101,7 +103,7 @@ export class RodadaMira {
       <div class="mira-hud">
         <span class="hud-bloco"></span>
         <span class="hud-tempo"></span>
-        <span class="hud-rotulo">${[o.rotulo, `Treino ${preset.id}: ${preset.nome}`].filter(Boolean).join(' · ')}</span>
+        <span class="hud-rotulo">${o.rotulo ?? ''}</span>
       </div>
       <div class="mira-centro" role="status" aria-live="polite"></div>`;
     this.hudTempo = raiz.querySelector('.hud-tempo')!;
@@ -138,7 +140,7 @@ export class RodadaMira {
     const palco = this.raiz;
     palco.classList.add('aguardando');
     const convite = (txt: string): string =>
-      `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<small>Esc cancela</small></span>`;
+      `<span class="mira-convite">${this.o.titulo ? `<em>${this.o.titulo}</em>` : ''}${txt}<small>${this.o.rodape ?? 'Esc cancela'}</small></span>`;
     this.hudCentro.innerHTML = convite('Clique para começar');
     // em tela cheia o navegador consome o Esc; sair da tela cheia também cancela
     const estavaCheia = !!document.fullscreenElement;
@@ -163,7 +165,7 @@ export class RodadaMira {
             resolve(r);
           },
           () => {
-            this.hudCentro.innerHTML = convite('Clique de novo para capturar o mouse');
+            this.hudCentro.innerHTML = convite('Não deu para prender o mouse. Clique de novo.');
           },
         );
       };

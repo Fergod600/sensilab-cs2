@@ -1,5 +1,5 @@
 /** Tela de resultado: o número para colocar no jogo, um motivo em uma frase e o histórico. */
-import type { EstadoRefino, Sugestao } from '../analysis/suggest';
+import type { EstadoRefino, EtapaRefino, Sugestao } from '../analysis/suggest';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
 import { sensiMedia } from '../analysis/media';
@@ -105,6 +105,7 @@ export function telaResultadoRefino(
       <p class="motivo">Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.</p>
       ${blocoReacao(reacao, historico)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
+      ${blocoComparacoes(e.historico, c)}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
         <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>~1,5 min</span></button>
@@ -215,6 +216,35 @@ function blocoReacao(reacao: Estatisticas | null, historico: readonly ItemHistor
     <strong>${v} ms</strong>
     <span class="rl-comp">${frase}</span>
   </div>`;
+}
+
+/**
+ * "Como chegamos aqui": as comparações do teste preciso, uma por linha, com a sensi que ficou de cada uma.
+ * Mostrar o caminho dá confiança no número final (o teste é cego enquanto roda).
+ */
+export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number): string {
+  if (!etapas.length) return '';
+  const linhas = etapas
+    .map((p, i) => {
+      const baixa = sensJogo(p.baixa, casas);
+      const alta = sensJogo(p.alta, casas);
+      const ficou = sensJogo(p.escolhida, casas);
+      const venceu = ficou === baixa ? 'baixa' : ficou === alta ? 'alta' : null;
+      const resultado = venceu
+        ? `<strong>${ficou}</strong> foi melhor`
+        : `sem diferença clara: ficou em <strong>${ficou}</strong>`;
+      return `<li>
+        <span class="cmp-n">${i + 1}ª</span>
+        <span class="cmp-par"><span class="${venceu === 'baixa' ? 'venceu' : ''}">${baixa}</span> × <span class="${venceu === 'alta' ? 'venceu' : ''}">${alta}</span></span>
+        <span class="cmp-res">${resultado}</span>
+      </li>`;
+    })
+    .join('');
+  return `<section class="comparacoes">
+    <p class="rotulo">Como chegamos aqui</p>
+    <ol>${linhas}</ol>
+    <p class="sub">Em cada comparação, as duas sensis jogaram exatamente os mesmos alvos. A cada passo, elas ficam mais próximas.</p>
+  </section>`;
 }
 
 /**

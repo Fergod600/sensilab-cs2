@@ -10,6 +10,7 @@ import {
   registrarEtapa,
   sensDaEtapa,
   sugerir,
+  type EstadoRefino,
   type PontoAlvo,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
@@ -36,6 +37,7 @@ import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
 import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
 import { telaReacao } from './ui/reacao';
+import { confirmarPreciso, rodapeRodada } from './ui/preciso';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
 const app = document.getElementById('app')!;
@@ -148,6 +150,7 @@ function proximoPreset(): PresetTreino {
 interface OpcoesExecucao {
   rotulo?: string;
   titulo?: string;
+  rodape?: string;
   curta?: boolean;
   /** false = mantém a tela do teste aberta (próxima rodada do refino) */
   fecharAoFim?: boolean;
@@ -163,7 +166,11 @@ async function executarRodada(
   palco.hidden = false;
   if (!document.fullscreenElement) {
     try {
-      await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+      // tela cheia é opcional: se o navegador não responder em 1,5 s, o teste segue na janela
+      await Promise.race([
+        document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }),
+        new Promise((res) => setTimeout(res, 1500)),
+      ]);
     } catch {
       /* tela cheia é opcional */
     }
@@ -180,6 +187,7 @@ async function executarRodada(
     preset,
     rotulo: o.rotulo,
     titulo: o.titulo,
+    rodape: o.rodape,
     sequencia: o.curta ? SEQ_CURTA : undefined,
     contagemMs: o.curta ? 1_500 : undefined,
   });
@@ -217,15 +225,28 @@ function analisar(reg: RegistroRodada): { alvos: MetricasAlvo[]; trk: ReturnType
   return { alvos, trk };
 }
 
-function telaCancelada(proxima: () => void): void {
+/**
+ * Tela de interrupção. Com `retomar`, o teste preciso continua da comparação em que parou (as já terminadas ficam
+ * guardadas); sem ele, o teste recomeça do zero.
+ */
+function telaCancelada(
+  proxima: () => void,
+  retomar?: { feitas: number; total: number; rodada: number; continuar: () => void },
+): void {
   casca((el) => {
+    const texto = retomar
+      ? `O mouse foi liberado antes do fim (Esc ou troca de janela). Você terminou ${retomar.feitas} de ${retomar.total}
+         comparações e elas ficaram guardadas.`
+      : 'O mouse foi liberado antes do fim (Esc ou troca de janela). Nenhum dado foi salvo.';
     el.innerHTML = `<div class="entre"><div class="painel">
-      <h2>Teste interrompido</h2>
-      <p>O mouse foi liberado antes do fim (Esc ou troca de janela). Nenhum dado foi salvo.</p>
+      <h2>${retomar ? 'Teste pausado' : 'Teste interrompido'}</h2>
+      <p>${texto}</p>
       <div class="acoes" style="justify-content:center">
-        <button type="button" class="btn btn-prim b-de-novo">Tentar de novo</button>
-        <button type="button" class="btn b-cfg">Voltar à configuração</button>
+        ${retomar ? `<button type="button" class="btn btn-prim b-continuar">Continuar da rodada ${retomar.rodada}</button>` : ''}
+        <button type="button" class="btn ${retomar ? '' : 'btn-prim'} b-de-novo">${retomar ? 'Recomeçar do zero' : 'Tentar de novo'}</button>
+        <button type="button" class="btn b-cfg">Voltar ao início</button>
       </div></div></div>`;
+    el.querySelector('.b-continuar')?.addEventListener('click', retomar!.continuar);
     el.querySelector('.b-de-novo')!.addEventListener('click', proxima);
     el.querySelector('.b-cfg')!.addEventListener('click', mostrarConfig);
   });
@@ -239,7 +260,10 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
       void rodadaSimples(jogo, sensSugerida);
     },
     repetir: () => void rodadaSimples(jogo, sensAtual),
-    refinar: () => void refinar(jogo, sensSugerida),
+    refinar: () =>
+      void confirmarPreciso().then((ok) => {
+        if (ok) void refinar(jogo, sensSugerida);
+      }),
     configurar: mostrarConfig,
     limparHistorico,
   };
@@ -287,15 +311,32 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
  * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
  * O DPI nunca muda: só a sensibilidade varia.
  */
-async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
-  let estado = iniciarRefino(sensInicial);
-  let tudoRaw = true;
-  const reacoes: number[] = [];
-  const todosPontos: number[] = [];
-  const rodadasCurva: RodadaCurva[] = [];
+/** O que o teste preciso já guardou: as etapas (comparações) terminadas. Uma etapa pela metade é jogada de novo. */
+interface ProgressoRefino {
+  estado: EstadoRefino;
+  tudoRaw: boolean;
+  reacoes: number[];
+  todosPontos: number[];
+  rodadasCurva: RodadaCurva[];
+}
+
+async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
+  let estado = prog?.estado ?? iniciarRefino(sensInicial);
+  let tudoRaw = prog?.tudoRaw ?? true;
+  const reacoes: number[] = [...(prog?.reacoes ?? [])];
+  const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
+  const rodadasCurva: RodadaCurva[] = [...(prog?.rodadasCurva ?? [])];
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
+    // ponto de retomada: tudo o que já foi guardado até o começo desta etapa
+    const salvo: ProgressoRefino = {
+      estado,
+      tudoRaw,
+      reacoes: [...reacoes],
+      todosPontos: [...todosPontos],
+      rodadasCurva: [...rodadasCurva],
+    };
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
     const ordem = estado.etapa % 2 === 0 ? [baixa, alta] : [alta, baixa];
@@ -305,13 +346,25 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     for (let i = 0; i < 2; i++) {
       const sens = ordem[i]!;
       const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
+      const n = estado.etapa * 2 + i + 1;
+      const total = estado.maxEtapas * 2;
       const reg = await executarRodada(jogo, sens, preset, {
-        rotulo: `${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
-        titulo: `Teste preciso: rodada ${estado.etapa * 2 + i + 1} de ${estado.maxEtapas * 2}`,
+        rotulo: `Rodada ${n} de ${total}`,
+        titulo: `Teste preciso: rodada ${n} de ${total}`,
+        rodape: rodapeRodada(n - 1, total),
         curta: true,
         fecharAoFim: ultima,
       });
-      if (!reg) return telaCancelada(() => void refinar(jogo, sensInicial));
+      if (!reg) {
+        const recomecar = (): void => void refinar(jogo, sensInicial);
+        if (salvo.estado.etapa === 0) return telaCancelada(recomecar);
+        return telaCancelada(recomecar, {
+          feitas: salvo.estado.etapa,
+          total: salvo.estado.maxEtapas,
+          rodada: salvo.estado.etapa * 2 + 1,
+          continuar: () => void refinar(jogo, sensInicial, salvo),
+        });
+      }
       tudoRaw &&= reg.rawInput;
       reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);

@@ -22,7 +22,12 @@ const PREVIA_AMARELA = `
  * Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora).
  * @param quandoAmarela frase com o momento exato da bola amarela (`quandoAmarela` em timeline.ts); null = sem bola amarela
  */
-export function confirmarInstrucoes(titulo: string, duracao: string, quandoAmarela: string | null): Promise<boolean> {
+export function confirmarInstrucoes(
+  titulo: string,
+  duracao: string,
+  quandoAmarela: string | null,
+  extra: { aviso?: string; nota?: string } = {},
+): Promise<boolean> {
   const comAmarela = quandoAmarela !== null;
   const dlg = document.createElement('dialog');
   dlg.className = 'popup';
@@ -30,6 +35,7 @@ export function confirmarInstrucoes(titulo: string, duracao: string, quandoAmare
   dlg.innerHTML = `
     <h2 id="popup-titulo">${titulo}</h2>
     <p class="popup-dur">${duracao}</p>
+    ${extra.aviso ? `<p class="popup-aviso">${extra.aviso}</p>` : ''}
     <div class="previas${comAmarela ? '' : ' uma'}">
       <figure>
         ${PREVIA_VERMELHA}
@@ -42,7 +48,7 @@ export function confirmarInstrucoes(titulo: string, duracao: string, quandoAmare
         lado para o outro.<span class="popup-quando">${quandoAmarela}</span></figcaption>
       </figure>` : ''}
     </div>
-    <p class="popup-nota">Esc sai do teste a qualquer momento.</p>
+    <p class="popup-nota">${extra.nota ?? 'Esc sai do teste a qualquer momento.'}</p>
     <div class="popup-acoes">
       <button type="button" class="btn b-voltar">Voltar</button>
       <button type="button" class="btn btn-prim b-entendi" autofocus>Entendi</button>
