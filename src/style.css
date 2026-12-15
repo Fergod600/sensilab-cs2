@@ -112,7 +112,8 @@ body::after {
       var(--black) 100%
     );
 }
-/* crédito da foto: o logo da HLTV (hltv-credito.png, 189×59, fundo removido) por cima do
+/* crédito da foto: o logo da HLTV (hltv-credito.png: o arquivo de 189×59 sem o fundo, ampliado 4× com
+   Lanczos e leve nitidez, para o navegador só reduzir e não borrar) por cima do
    escurecimento, exatamente sobre a marca que já existe na foto. --px é a escala do "cover" da foto. */
 html::after {
   --px: max(100vw / 1440, 100vh / 961);
