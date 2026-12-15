@@ -84,17 +84,18 @@ para os lados, então o movimento horizontal parece mais rápido.
 
 Para cada alvo, a trajetória da mira é projetada no eixo que vai da posição inicial até o alvo:
 
-- **Overshoot** (passou da borda do alvo) e **cliques fora** indicam sensi **alta**.
-- **Mão no limite** (flicks longos não saem mais rápidos que os curtos) indica sensi **baixa**.
 - **Distância até 40 cm/360**, o centro da faixa ótima do estudo da NVIDIA: quanto mais longe, mais a sugestão puxa
-  para lá.
-- No tracking, ficar **adiantado** em relação ao alvo indica sensi alta, e **atrasado** indica sensi baixa.
+  para lá. É o que mais pesa.
+- **Overshoot** (passar da borda do alvo) com frequência indica sensi **alta**; quase nunca passar indica que dá para
+  subir.
+- **Cliques fora**, **atraso no tracking** e a velocidade dos flicks aparecem no resultado, mas não mudam a sugestão:
+  nas gravações de teste eles foram iguais em qualquer sensi (são hábitos do jogador).
 - Os 2 primeiros alvos ficam de fora (adaptação à sensi).
 
 Isso vira uma estimativa de quanto o cm/360 está longe do seu ótimo. O ajuste por rodada vai até **dobrar ou cortar
 pela metade** a sensi, e abaixo de ~15% a sugestão é manter. Os pesos foram ajustados e validados com jogadores
-simulados (`src/sim/`, `sim/`): partindo de 8 a 150 cm/360, 2 testes rápidos levam 92–99% dos casos para o platô de
-desempenho do próprio jogador (a regra antiga ficava em ~50%).
+simulados (`src/sim/`, `sim/`) e conferidos com gravações reais: partindo de 8 a 150 cm/360, 2 testes rápidos levam
+75–88% dos casos para o platô de desempenho do próprio jogador, com perda média de ~2%.
 
 Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), seção 8):
 

@@ -211,3 +211,22 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     0,8–1,0% e 92–99%. Na regra antiga, 3 testes davam 4,8–6,3% e ~45–49%. Limite conhecido: se o ótimo real de
     alguém for bem acima de 80 cm (população "deslocada" do simulador), a trava de 20–80 impede chegar lá. O simulador
     é um modelo calibrado pelo estudo, não dado real: os números servem para comparar regras, não como promessa.
+63. **Correção com gravações reais** (ver docs/pesquisa.md, seção 9): o primeiro jogador gravado (40 cm/360) mostrou
+    que cliques fora (20–36%), inclinação pico × distância (0,4–0,8) e atraso no tracking (~2°) eram iguais em
+    qualquer sensi. Com a regra da decisão 60, dois testes na mesma sensi deram "manter" e "reduzir 34%".
+    - Simulador: jogadores com "pressa no clique" (clicam sem conferir quando a mira para a até 2,5 raios do alvo),
+      o que reproduz 18–35% de cliques fora.
+    - Regra refeita no simulador novo: estimativa = 0,368 + 0,907·log2(cm/360 ÷ 40) − 1,205·overshoot. Cliques fora,
+      inclinação e correções não melhoraram a validação e saíram; o tracking (não simulado e constante nas gravações)
+      também. Eles continuam no resumo; cliques fora acima de 20% ganham um aviso de "pressa no clique".
+    - Passo, zona de manter e trava de 20–80 cm continuam (decisão 60). Limitar o passo a ±0,5 log2 piorou quem
+      começa longe do ótimo.
+    - Teste preciso: a comparação por alvo (`pontosComparacao`) não usa mais a nota do tracking, que era uma só para a
+      rodada e inflava o teste t, e cada alvo paga só pelos próprios cliques fora. |t| mínimo passou de 1 para 1,5.
+      `pontuacaoRodada` não mudou (`PONTUACAO_VERSAO` continua 2).
+    - Resultado no simulador com pressa (`sim/validacao.sim.ts`, populações fora do ajuste): 2 testes rápidos,
+      perda média 1,6–2,1% e 75–88% no platô; a regra da decisão 60 ficava em 3,3–3,4% e 48–66% mesmo com 3 testes
+      (`sim/politicas.sim.ts`). Depois de 2 testes rápidos o teste preciso quase não muda o resultado: serve como
+      confirmação. Nas gravações: os dois testes em 1,46 dão "manter", o teste em 0,97 sugere 1,27, e o preciso
+      fica em 1,3 (nenhuma etapa com |t| ≥ 1,5).
+    - Uma pessoa só: os números do simulador comparam regras; mais gravações devem confirmar.

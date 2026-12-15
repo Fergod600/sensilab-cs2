@@ -21,5 +21,6 @@ export function populacao(n: number, seed = 42, larga = false, escala = 1): Perf
     tremorCm: logEntre(0.002, 0.007),
     reacaoMs: entre(200, 300),
     reacaoDp: entre(20, 45),
+    pressa: larga ? entre(0, 1) : entre(0.3, 0.9),
   }));
 }

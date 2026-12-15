@@ -162,10 +162,24 @@ O que os experimentos (`sim/*.sim.ts`) mostraram:
 - Sinais que acompanham a distância até o ótimo: inclinação pico × distância (correlação −0,72), fração com
   overshoot (−0,61), correções (−0,57), cliques fora (−0,42). Undershoot: ~0. Tremor/inversões: correlação alta, mas
   causada pelo tremor e saturada em qualquer sensi.
-- A regra antiga deixava ~50% dos casos fora do platô mesmo depois de várias rodadas; a nova chega a 92–99% em 2
-  rodadas (decisões 59–62).
+- A regra antiga deixava ~50% dos casos fora do platô mesmo depois de várias rodadas (decisões 59–62).
 - Limites: o simulador não tem tracking, fadiga, aprendizado ao longo de dias nem a diferença entre o teste e o jogo.
   Os números comparam regras; a validação final tem de vir de jogadores reais.
+
+### Comparação com gravações reais (dez/2026, decisão 63)
+Um jogador (autoavaliado um pouco acima da média, 800 DPI, sensi 1,3 = 40 cm/360, 4:3 esticado) gravou 1 teste
+preciso e 3 rápidos com a trajetória completa (`src/dev/gravacao.ts`, só em `npm run dev`). Bateu com o simulador:
+tempo por alvo (~630 ms), reação (~180–200 ms), overshoot (~20–35% dos alvos). Não bateu:
+- **Cliques fora**: 20–36% dos cliques, em qualquer sensi (35,6 e 53,6 cm iguais), a maioria nos alvos pequenos. Os
+  jogadores simulados conferiam antes de clicar (~1%). O simulador ganhou "pressa no clique" e passou a dar 18–35%.
+- **Inclinação pico × distância**: 0,4–0,8 com a mão a 20–40 cm/s, longe do limite; no simulador 1,0–1,6. Depois da
+  pressa no clique, o ajuste deu peso ~0 a ela.
+- **Tracking**: ~2° de atraso em todas as rodadas, com qualquer sensi; o tempo no alvo variou de 5% a 67%.
+- Correções por alvo (~0,9 contra ~0,4) e caminho da mira (~1,5–2× o ideal contra ~1,2×) maiores que no simulador.
+
+Com a regra anterior, o mesmo jogador em 1,46 recebeu "manter" num teste e "reduzir para 0,97" no outro, por causa
+dos cliques fora. Com a regra corrigida, os dois testes em 1,46 dão "manter", o teste em 0,97 sugere 1,27 e o teste
+preciso fica em 1,3. É uma pessoa só: mais gravações devem confirmar.
 
 ## Tempo de reação (aba "Tempo de reação")
 

@@ -10,6 +10,9 @@
  * - Velocidade máxima da mão (Casiez et al. 2008): o pico do mínimo-jerk (1,875·h/T) não passa de vMax.
  * - O primeiro movimento tende a parar um pouco antes (Elliott et al. 2004): fator `vies` < 1.
  * - Tremor fisiológico (~10 Hz) e quantização em counts do mouse (DPI).
+ * - Pressa no clique: com probabilidade `pressa`, o jogador clica assim que o submovimento termina, sem parar para
+ *   conferir, se a mira parou a até 2,5 raios do centro. Se ficou fora do alvo, é um clique fora. Jogadores reais fazem muito isso (nas gravações de teste,
+ *   0,3–0,6 cliques fora por alvo, em qualquer sensi, mais nos alvos pequenos).
  *
  * Como o ruído e o alvo crescem juntos com o cm/360, a dificuldade de Fitts não muda com a sensi (Boudaoud et al.,
  * Fig. 2). A sensi só pesa pelos limites: piso de precisão (sensi alta → correções, erros) e velocidade da mão
@@ -36,6 +39,8 @@ export interface PerfilJogador {
   /** reação média e desvio (ms). */
   reacaoMs: number;
   reacaoDp: number;
+  /** probabilidade de clicar logo ao fim de cada submovimento, sem conferir (0–1). */
+  pressa: number;
 }
 
 /** Perfil médio, calibrado para ter o ótimo e o platô parecidos com os do estudo da NVIDIA (ver sim/). */
@@ -48,6 +53,7 @@ export const PERFIL_BASE: PerfilJogador = {
   tremorCm: 0.004,
   reacaoMs: 240,
   reacaoDp: 30,
+  pressa: 0.6,
 };
 
 export interface Rng {
@@ -73,6 +79,8 @@ const VERIFICA_MS = 70;
 /** custo esperado de uma correção (pausa + novo movimento), usado pelo jogador ao escolher a duração. */
 const CUSTO_CORRECAO_MS = 300;
 const T_MIN_MS = 90;
+/** Até quantos raios do centro o jogador com pressa já clica. */
+const PERTO_RAIOS = 2.5;
 const T_MAX_MS = 900;
 
 /** Desvio do ponto final (cm) para uma distância de mão h (cm) e duração T (ms). */
@@ -227,6 +235,16 @@ export function simularRodada(p: PerfilJogador, o: OpcoesSim): RodadaSimulada {
         passo(iniX + (fimX - iniX) * f, iniY + (fimY - iniY) * f, alvo);
       }
       primeiro = false;
+      const distFim = anguloEntre(yaw, pitch, alvo.yaw, alvo.pitch);
+      // clica sem conferir quando a mira parou perto do alvo (de longe, o jogador vê que não chegou)
+      if (distFim <= PERTO_RAIOS * alvo.raio && rng() < p.pressa) {
+        if (distFim <= alvo.raio) {
+          alvo.tAcerto = t;
+          alvo.amostras.push({ t, yaw, pitch });
+          break;
+        }
+        alvo.cliquesErrados++;
+      }
       esperar(Math.round(PAUSA_MS * (0.8 + 0.4 * rng())), alvo);
     }
   }

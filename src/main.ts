@@ -3,7 +3,7 @@ import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
 import {
   iniciarRefino,
-  pontosPorAlvo,
+  pontosComparacao,
   pontuacaoRodada,
   refinoConcluido,
   registrarEtapa,
@@ -182,6 +182,16 @@ async function executarRodada(
   let reg: RegistroRodada | null = null;
   try {
     reg = await rodada.iniciar();
+    if (import.meta.env.DEV) {
+      const r = reg;
+      const meta = {
+        jogoId: jogo.id,
+        titulo: o.titulo ?? null,
+        preset: { id: preset.id, nome: preset.nome, seed: preset.seed },
+        config: { ...cfg, proporcaoMonitor: proporcaoMonitor(), projecao },
+      };
+      void import('./dev/gravacao').then((m) => m.guardarRodada(meta, r));
+    }
     return reg;
   } catch (e) {
     if (!(e instanceof RodadaCancelada)) console.error(e);
@@ -295,7 +305,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
       tudoRaw &&= reg.rawInput;
       reacoes.push(...reacoesDosFlicks(reg.alvos));
       const { alvos, trk } = analisar(reg);
-      pontos.push(pontosPorAlvo(alvos, trk));
+      pontos.push(pontosComparacao(alvos));
       todosPontos.push(pontuacaoRodada(alvos, trk));
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
@@ -329,6 +339,9 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   const mudouRefino = estado.centro.toFixed(c) !== sensInicial.toFixed(c);
   ligarAtalhos(ctrlTela.signal, { espaco: mudouRefino ? acoesRefino.testarSugerida : acoesRefino.refinar, r: acoesRefino.refinar });
 }
+
+// gravação das rodadas brutas para análise (só em desenvolvimento): botões aparecem já ao abrir a página
+if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.pintar());
 
 if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   // #cena, #cena-esticado ou #cena?r=1280x960&m=esticado|bordas|nativo

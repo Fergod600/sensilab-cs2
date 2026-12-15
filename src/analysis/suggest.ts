@@ -3,8 +3,7 @@
  *
  * A sugestão estima quanto o cm/360 atual está acima ou abaixo do ótimo do jogador (em log2) e anda nessa direção:
  *
- *   estimativa = B0 + B_CENTRO·log2(cm/360 ÷ 40) + B_OVERSHOOT·overshoot + B_ERRO·erroClique + B_INCLINACAO·inclinação
- *                − PESO_TRACKING·tracking
+ *   estimativa = B0 + B_CENTRO·log2(cm/360 ÷ 40) + B_OVERSHOOT·overshoot
  *
  * > 0 = cm/360 alto demais (sensi baixa) → aumentar a sensi; < 0 = reduzir. Passo = GANHO × estimativa, limitado a
  * ±1 em log2 (no máximo dobrar ou cortar pela metade) e com zona de "manter" de ±0,2 (≈ ±15%).
@@ -16,7 +15,9 @@
  * - Casiez et al. 2008: ganho alto aumenta o overshoot; ganho baixo esbarra na velocidade máxima do braço.
  * - Elliott et al. 2004: parar antes do alvo é estratégia, não sinal de sensi; o undershoot ficou de fora.
  * - Coeficientes ajustados com jogadores simulados (src/sim/, sim/) numa população e validados em outras
- *   (docs/decisoes.md, itens 58–62). O tracking não é simulado: o peso dele é heurístico.
+ *   (docs/decisoes.md, itens 58–63).
+ * - Gravações reais (decisão 63): cliques fora, inclinação pico × distância e atraso no tracking se mostraram
+ *   hábitos do jogador, iguais em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
  */
 import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
 import type { GameProfile } from '../core/games/types';
@@ -32,13 +33,14 @@ export const FAIXA_OTIMA_CM: readonly [number, number] = [20, 80];
 /** Centro geométrico da faixa ótima (√(20·80)). */
 export const CENTRO_CM = 40;
 
-/** Coeficientes da estimativa (ajuste em sim/politicas.sim.ts, população larga seed 42). */
+/**
+ * Coeficientes da estimativa (ajuste em sim/politicas.sim.ts, população larga seed 42, jogadores com pressa no
+ * clique). Somar cliques fora, inclinação ou correções não melhorou a validação.
+ */
 export const COEF = {
-  base: 0.633,
-  centro: 0.818,
-  overshoot: -0.668,
-  erroClique: -1.952,
-  inclinacao: -0.427,
+  base: 0.368,
+  centro: 0.907,
+  overshoot: -1.205,
 } as const;
 /** Quanto do erro estimado é corrigido por rodada. */
 export const GANHO = 0.8;
@@ -46,21 +48,21 @@ export const GANHO = 0.8;
 export const PASSO_MAX = 1;
 /** Abaixo disso (em log2; 0,2 ≈ 15%) a sugestão é manter: dentro do platô a diferença não compensa. */
 export const ZONA_MANTER = 0.2;
-/** Peso do tracking (adiantado → sensi alta). Heurístico: o simulador não tem tracking. */
-export const PESO_TRACKING = 0.3;
+/** Cliques fora acima disso (fração) ganham um aviso na explicação: é pressa no clique, não sensi. */
+export const ERRO_CLIQUE_ALTO = 0.2;
 
 export type Direcao = 'reduzir' | 'aumentar' | 'manter';
 export type Confianca = 'baixa' | 'media' | 'alta';
 
 /**
  * Sinais de uma rodada que acompanham a distância até a sensi ótima (escolhidos com o simulador, ver sim/sinais.sim.ts):
- * - correcoesLog: log2(correções por alvo + 0,25); sobe com sensi alta (informativo; não entra na estimativa porque
- *   não acrescentou nada além dos outros sinais).
+ * - correcoesLog: log2(correções por alvo + 0,25); sobe com sensi alta (informativo, fora da estimativa).
  * - overshoot: fração dos alvos em que a mira passou da borda; sobe com sensi alta (Casiez et al. 2008).
- * - erroClique: cliques fora ÷ (acertos + cliques fora); sobe com sensi muito alta (acerto cai a 5 cm/360).
+ * - erroClique: cliques fora ÷ (acertos + cliques fora). Nas gravações reais fica em 20–35% em qualquer sensi
+ *   (pressa no clique), então é informativo, fora da estimativa.
  * - inclinacaoPico: inclinação de log(pico de velocidade) × log(distância) nos flicks. Sem limite de velocidade, flicks
  *   longos são bem mais rápidos (≈ 1,2–1,6); quando a mão chega no limite (sensi baixa) a inclinação cai para perto de 0.
- *   Não depende da velocidade máxima de cada pessoa.
+ *   Nas gravações reais ficou 0,4–0,8 com a mão longe do limite: informativo, fora da estimativa.
  * Null com menos de 6 alvos acertados.
  */
 export interface SinaisRodada {
@@ -72,8 +74,6 @@ export interface SinaisRodada {
 
 /** Inclinação neutra (sem flicks suficientes para medir). */
 export const INCLINACAO_NEUTRA = 1.3;
-/** Abaixo disso a mão está claramente no limite de velocidade. */
-export const INCLINACAO_LIMITE = 0.6;
 
 export interface Resumo {
   alvos: number;
@@ -157,20 +157,9 @@ export function sinaisRodada(alvos: readonly MetricasAlvo[]): SinaisRodada | nul
   };
 }
 
-/**
- * Estimativa de log2(cm/360 atual ÷ cm/360 ótimo). > 0 = cm/360 alto demais (sensi baixa demais).
- * `trackingVies` em graus (+ adiantado), se houver tracking.
- */
-export function estimarLog2(s: SinaisRodada, cm360: number, trackingVies: number | null = null): number {
-  const trk = trackingVies === null ? 0 : clamp(trackingVies / 2, -1, 1);
-  return (
-    COEF.base +
-    COEF.centro * Math.log2(cm360 / CENTRO_CM) +
-    COEF.overshoot * s.overshoot +
-    COEF.erroClique * s.erroClique +
-    COEF.inclinacao * s.inclinacaoPico -
-    PESO_TRACKING * trk
-  );
+/** Estimativa de log2(cm/360 atual ÷ cm/360 ótimo). > 0 = cm/360 alto demais (sensi baixa demais). */
+export function estimarLog2(s: SinaisRodada, cm360: number): number {
+  return COEF.base + COEF.centro * Math.log2(cm360 / CENTRO_CM) + COEF.overshoot * s.overshoot;
 }
 
 /** Fator da sensi para uma estimativa: 2^(ganho·estimativa), limitado a ±PASSO_MAX e com zona de manter. */
@@ -221,7 +210,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   const { jogo, sens, dpi } = e;
   const cm360Atual = calcCm360(sens, dpi, jogo.yaw);
   const sinais = sinaisRodada(e.alvos);
-  const estimativa = sinais ? estimarLog2(sinais, cm360Atual, e.tracking ? e.tracking.vies : null) : 0;
+  const estimativa = sinais ? estimarLog2(sinais, cm360Atual) : 0;
   const fatorBruto = sinais ? fatorDaEstimativa(estimativa) : 1;
   const confianca = calcConfianca(e.alvos, e.rawInput);
   const casas = jogo.sensi.casas;
@@ -303,9 +292,10 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
     linhas.push(
       `Fez em média ${fmt(r.correcoesMedias, 1)} correções por alvo e ${r.cliquesErrados} cliques fora.`,
     );
-    if (s.sinais && s.sinais.inclinacaoPico < INCLINACAO_LIMITE) {
+    if (s.sinais && s.sinais.erroClique > ERRO_CLIQUE_ALTO) {
       linhas.push(
-        'Nos flicks longos sua mão não conseguiu ir mais rápido que nos curtos: ela chegou no limite, e a sensi baixa está limitando o giro.',
+        `${pct(s.sinais.erroClique)} dos seus cliques foram fora do alvo. Isso costuma ser pressa (clicar antes de a mira ` +
+          'parar no alvo) e aparece em qualquer sensi, então não muda a sugestão; vale treinar.',
       );
     }
   } else {
@@ -315,18 +305,19 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
     const lado = r.trackingVies > 0.3 ? 'adiantado' : r.trackingVies < -0.3 ? 'atrasado' : 'bem centralizado';
     linhas.push(
       `No tracking você ficou ${pct(r.trackingNoAlvo)} do tempo no alvo e tendeu a ficar ${lado}` +
-        (lado === 'bem centralizado' ? '.' : ` (~${fmt(Math.abs(r.trackingVies), 1)}°).`),
+        (lado === 'bem centralizado' ? '.' : ` (~${fmt(Math.abs(r.trackingVies), 1)}°).`) +
+        (lado === 'atrasado' ? ' Ficar um pouco atrás nas viradas é comum e não muda a sugestão.' : ''),
     );
   }
   const mud = Math.round(Math.abs(s.sensRecomendada / s.sensAtual - 1) * 100);
   if (s.direcao === 'reduzir') {
     linhas.push(
-      `Conclusão: o padrão indica sensi alta. Sugerimos reduzir ~${mud}% ` +
+      `Conclusão: pelo seu overshoot e pela distância até a faixa ideal, a sensi está alta. Sugerimos reduzir ~${mud}% ` +
         `(de ${fmt(s.sensAtual)} para ${fmt(s.sensRecomendada)}).`,
     );
   } else if (s.direcao === 'aumentar') {
     linhas.push(
-      `Conclusão: o padrão indica sensi baixa. Sugerimos aumentar ~${mud}% ` +
+      `Conclusão: pelo seu overshoot e pela distância até a faixa ideal, a sensi está baixa. Sugerimos aumentar ~${mud}% ` +
         `(de ${fmt(s.sensAtual)} para ${fmt(s.sensRecomendada)}).`,
     );
   } else {
@@ -405,6 +396,24 @@ export function pontosPorAlvo(alvos: readonly MetricasAlvo[], trk: MetricasTrack
 }
 
 /**
+ * Pontos por alvo para COMPARAR duas sensis no teste preciso: throughput de cada alvo × a penalidade dos cliques
+ * fora daquele próprio alvo (1 − 0,5 · erros ÷ (erros + 1)). Sem o tracking: a nota do tracking é uma só para a
+ * rodada inteira, então multiplicar todos os alvos por ela criava uma diferença sem variância, e o teste t a tratava
+ * como certeza (nas gravações reais o tempo no alvo variou de 5% a 67% entre rodadas na mesma sensi).
+ * A escala bate com `pontosPorAlvo(alvos, null)` ÷ 0,7, mas só serve para comparar rodadas entre si.
+ */
+export function pontosComparacao(alvos: readonly MetricasAlvo[]): number[] {
+  const v = semAquecimento(alvos).filter((a) => a.acertou && a.tempoMs > 0);
+  if (!v.length) return [];
+  const reacaoTipica = mediana(v.map((a) => a.reacaoMs).filter((x): x is number => x !== null));
+  return v.map((a) => {
+    const movMs = Math.max(MOV_MIN_MS, a.tempoMs - (a.reacaoMs ?? reacaoTipica));
+    const penal = 1 - (0.5 * a.cliquesErrados) / (a.cliquesErrados + 1);
+    return (a.dificuldade / (movMs / 1000)) * penal;
+  });
+}
+
+/**
  * Compara as pontuações por alvo de duas rodadas com o teste t de Welch.
  * Retorna t > 0 quando `b` é melhor que `a`.
  */
@@ -445,10 +454,11 @@ export const REFINO_ETAPAS = 3;
 /** Diferença relativa mínima para considerar que uma sensi venceu. */
 export const REFINO_EMPATE = 0.03;
 /**
- * |t| mínimo para considerar que uma sensi venceu. Dentro da faixa ótima o desempenho é quase plano (NVIDIA): com
- * ~8 alvos por rodada, uma diferença menor que 1 erro-padrão é ruído e a etapa mantém o centro.
+ * |t| mínimo para considerar que uma sensi venceu. Dentro da faixa ótima o desempenho é quase plano (NVIDIA) e, com
+ * ~8 alvos por rodada e cliques fora variando entre rodadas, diferenças de 1 erro-padrão ainda são ruído. Com 1,5 o
+ * simulador mexeu menos à toa (sim/preciso.sim.ts) e a etapa mantém o centro quando não há diferença clara.
  */
-export const REFINO_T_MIN = 1;
+export const REFINO_T_MIN = 1.5;
 
 export function iniciarRefino(sens: number): EstadoRefino {
   return { centro: sens, delta: REFINO_DELTA_INICIAL, etapa: 0, maxEtapas: REFINO_ETAPAS, historico: [] };

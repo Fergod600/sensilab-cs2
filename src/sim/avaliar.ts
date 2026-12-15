@@ -12,7 +12,7 @@ import { calcCm360, sensFromCm360 } from '../core/sensitivity';
 import { metricasAlvo, type MetricasAlvo } from '../analysis/metrics';
 import {
   iniciarRefino,
-  pontosPorAlvo,
+  pontosComparacao,
   refinoConcluido,
   registrarEtapa,
   sensDaEtapa,
@@ -169,7 +169,7 @@ export function preciso(
       // as duas sensis da etapa jogam o mesmo roteiro, com ruído do jogador diferente
       const r = rodada(p, cm, seed * 101 + e.etapa * 2 + i, opcoes.seq ?? SEQ_PRECISO, pr.id - 1);
       rodadas++;
-      return pontosPorAlvo(r.alvos, null);
+      return pontosComparacao(r.alvos);
     });
     e = registrarEtapa(e, casas, pts[0]!, pts[1]!, opcoes.tMin);
     trajeto.push(calcCm360(e.centro, DPI_SIM, CS2.yaw));

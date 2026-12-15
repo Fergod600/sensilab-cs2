@@ -9,6 +9,7 @@ import {
   PASSO_MAX,
   sinaisRodada,
   limitarFaixaOtima,
+  pontosComparacao,
   pontosPorAlvo,
   semAquecimento,
   testeT,
@@ -61,11 +62,17 @@ describe('sugerir', () => {
     expect(s.cm360Recomendado).toBeGreaterThan(s.cm360Atual);
   });
 
-  it('mão no limite de velocidade (flick longo não é mais rápido que o curto) → aumentar', () => {
-    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos: loteMaoNoLimite(), tracking: null });
-    expect(s.sinais!.inclinacaoPico).toBeLessThan(0.3);
-    expect(s.direcao).toBe('aumentar');
-    expect(s.explicacao.join(' ')).toMatch(/limite/);
+  it('cliques fora e inclinação não mudam a estimativa (hábitos do jogador nas gravações reais)', () => {
+    const limpo = sinaisRodada(lote(PERFEITO))!;
+    expect(estimarLog2({ ...limpo, erroClique: 0.4 }, 40)).toBe(estimarLog2(limpo, 40));
+    expect(estimarLog2({ ...limpo, inclinacaoPico: 0.2 }, 40)).toBe(estimarLog2(limpo, 40));
+    expect(sinaisRodada(loteMaoNoLimite())!.inclinacaoPico).toBeLessThan(0.3);
+  });
+
+  it('muitos cliques fora ganham um aviso de pressa na explicação', () => {
+    const alvos = lote(PERFEITO).map((a) => ({ ...a, cliquesErrados: 1 }));
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos, tracking: null });
+    expect(s.explicacao.join(' ')).toMatch(/pressa/);
   });
 
   it('undershoot sozinho não muda a sensi (Elliott et al. 2004)', () => {
@@ -74,8 +81,9 @@ describe('sugerir', () => {
     expect(a.estimativa).toBeCloseTo(b.estimativa, 6);
   });
 
-  it('jogada limpa perto de 40 cm/360 → manter', () => {
-    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(PERFEITO), tracking: null });
+  it('rodada típica perto de 40 cm/360 (~1 overshoot a cada 4 alvos) → manter', () => {
+    const alvos = lote(PERFEITO).map((a, i) => (i % 4 === 0 ? metricasAlvo(alvoSintetico(20 + i * 3, 1.5, OVERSHOOT, { id: i }))! : a));
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos, tracking: null });
     expect(s.direcao).toBe('manter');
     expect(s.faixa[0]).toBeLessThan(s.sensRecomendada);
     expect(s.faixa[1]).toBeGreaterThan(s.sensRecomendada);
@@ -93,11 +101,12 @@ describe('sugerir', () => {
     expect(s.edpiRecomendado).toBeCloseTo(800 * s.sensRecomendada, 10);
   });
 
-  it('tracking adiantado empurra para reduzir quando o resto está neutro', () => {
-    const trk = metricasTracking(trackingSintetico(3), 1.2, 0);
+  it('tracking não muda a sugestão (o atraso nas gravações era igual em qualquer sensi)', () => {
+    const trk = metricasTracking(trackingSintetico(-3), 1.2, 0);
     const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: trk });
     const s0 = sugerir({ ...base, alvos: lote(PERFEITO), tracking: null });
-    expect(s.estimativa).toBeLessThan(s0.estimativa);
+    expect(s.estimativa).toBe(s0.estimativa);
+    expect(s.explicacao.join(' ')).toMatch(/atrasado/);
   });
 
   it('sem raw input → confiança baixa e aviso', () => {
@@ -150,11 +159,9 @@ describe('embasamento da pesquisa', () => {
 });
 
 describe('estudo da NVIDIA aplicado', () => {
-  it('mais overshoot e mais cliques fora puxam para reduzir (sensi alta)', () => {
+  it('mais overshoot puxa para reduzir (sensi alta; Casiez et al. 2008)', () => {
     const limpo = sinaisRodada(lote(PERFEITO))!;
-    const cm = 40;
-    expect(estimarLog2({ ...limpo, overshoot: 0.8 }, cm)).toBeLessThan(estimarLog2(limpo, cm));
-    expect(estimarLog2({ ...limpo, erroClique: 0.3 }, cm)).toBeLessThan(estimarLog2(limpo, cm));
+    expect(estimarLog2({ ...limpo, overshoot: 0.8 }, 40)).toBeLessThan(estimarLog2(limpo, 40));
   });
 
   it('quanto mais longe de 40 cm/360, mais a estimativa puxa para o centro da faixa ótima', () => {
@@ -187,6 +194,15 @@ describe('estudo da NVIDIA aplicado', () => {
     // sem bola amarela o bônus de tracking é 0,7
     const semDesconto = (m.dificuldade / (m.tempoMs / 1000)) * 0.7;
     expect(p[0]!).toBeGreaterThan(semDesconto * 1.6);
+  });
+
+  it('comparação do teste preciso: tracking não entra; cliques fora pesam só no próprio alvo', () => {
+    const alvos = lote(PERFEITO);
+    const base0 = pontosComparacao(alvos);
+    expect(base0).toHaveLength(8);
+    const comErro = pontosComparacao(alvos.map((a, i) => (i === 5 ? { ...a, cliquesErrados: 1 } : a)));
+    expect(comErro[3]!).toBeCloseTo(base0[3]! * 0.75, 10); // id 5 é o 4º depois do aquecimento
+    expect(comErro[0]!).toBe(base0[0]!);
   });
 
   it('teste t: sinal e tamanho', () => {
