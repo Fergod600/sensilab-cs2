@@ -168,3 +168,9 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     80 ms). Cada etapa compara as pontuações por alvo das duas sensis com o teste t de Welch e só escolhe um lado se
     |t| ≥ 1; senão mantém o centro. Dentro da faixa ótima o desempenho é quase plano, então com ~8 alvos por sensi
     muitas etapas vão empatar, e isso é o resultado honesto. A escala de `pontuacaoRodada` mudou (fica maior).
+57. **Versão da pontuação no histórico** (`pontuacaoVersao`, `PONTUACAO_VERSAO` em `history.ts`): o cd4c439 tirou o
+    tempo de reação e os 2 primeiros alvos de `pontuacaoRodada`, e a pontuação ficou ~60–70% maior. A sensi média
+    (item 51) compara cada teste com a melhor pontuação, então misturar as duas escalas faria os testes novos
+    parecerem sempre melhores. Agora cada teste grava a versão do cálculo, e a média só compara pontuações da versão
+    atual. As outras, incluindo as sem versão (= 1), entram com desempenho 0,5, igual a teste sem pontuação.
+    Quando a escala mudar de novo, é só subir `PONTUACAO_VERSAO`.

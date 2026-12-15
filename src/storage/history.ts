@@ -39,7 +39,15 @@ export interface ItemHistorico {
   precisao?: number;
   /** desempenho do teste (`pontuacaoRodada`; no preciso, média das rodadas). Usado para pesar a sensi média. */
   pontuacao?: number;
+  /** cálculo que gerou `pontuacao` (ausente = 1). Escalas diferentes não se comparam: ver PONTUACAO_VERSAO. */
+  pontuacaoVersao?: number;
 }
+
+/**
+ * Versão atual do cálculo de `pontuacaoRodada`. Suba quando a escala mudar.
+ * 1: d296358 (com o tempo de reação); 2: cd4c439 (sem a reação e sem os 2 primeiros alvos, ~60–70% maior).
+ */
+export const PONTUACAO_VERSAO = 2;
 
 function ler<T>(chave: string): T | null {
   try {

@@ -23,6 +23,7 @@ import {
   lerHistorico,
   limparHistorico,
   lerUltimoPreset,
+  PONTUACAO_VERSAO,
   salvarConfig,
   salvarUltimoPreset,
   type ConfigUsuario,
@@ -251,6 +252,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     reacaoMs: reacao?.mediana ?? null,
     precisao: s.resumo.precisao,
     pontuacao: pontuacaoRodada(alvos, trk),
+    pontuacaoVersao: PONTUACAO_VERSAO,
   });
   const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
@@ -318,6 +320,7 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
     rawInput: tudoRaw,
     reacaoMs: estatisticas(reacoes)?.mediana ?? null,
     pontuacao: todosPontos.reduce((a, b) => a + b, 0) / todosPontos.length,
+    pontuacaoVersao: PONTUACAO_VERSAO,
   });
   const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
   casca((el) =>
