@@ -8,18 +8,25 @@ várias pessoas, ela vira a próxima mudança do modelo.
 
 | # | Lacuna | Pessoas | Humano × melhor robô | Causa provável |
 |---|---|---|---|---|
-| 1 | 1º movimento longo e lento | autor (16 rodadas) | 173 × 125 ms; mão 27 × 37 cm/s; com 16 rodadas: 177 × 138 ms, 26 × 32 cm/s | o robô escolhe a duração "ótima" (Meyer 1988) e acelera até o limite; o humano é mais cauteloso |
+| 1 | 1º movimento longo e lento | autor (22 rodadas) | 173 × 125 ms; mão 27 × 37 cm/s; com 16 rodadas: 177 × 138 ms, 26 × 32 cm/s | o robô escolhe a duração "ótima" (Meyer 1988) e acelera até o limite; o humano é mais cauteloso |
 | 2 | Frenagem longa (pico de velocidade cedo) | autor | pico a 37% do movimento (34% no teste de 16:17) × 44–47% | o mínimo-jerk é simétrico; em mira precisa a desaceleração se alonga |
 | 3 | Reação mais rápida | autor | 191 × 262 ms (o ajuste de 16 rodadas piorou: sobra 2,1) | a reação medida inclui o início do movimento; o humano antecipa (alvos seguidos, ritmo previsível) |
 | 4 | Alvo perto demora mais que alvo longe | autor | perto 718 × longe 662 ms (robô: 617 × 666) | o gargalo humano é a precisão fina, não a distância; Fitts humano 25 ms/bit × robô 44–95 |
 | 5 | Precisão fina acompanha o tamanho do alvo na tela | autor | espalhamento perto 0,8 → 1,9 mm de mão de 32 para 55 cm/360; robô ~constante | o robô tem piso de precisão fixo na mão (`sigma0Cm`); o humano parece mirar pelo tamanho visual do alvo |
-| 6 | Clique errado colado na borda do alvo | autor (teste de 16:17, 1º arquivo com `errosClique`, 4 cliques) | 1,04 raio do centro × 1,38 no robô ajustado (sobra 2,3); para chegar perto, o ajuste sobe a `pressa` e os cliques errados passam de 0,25 para 0,41 por alvo | o robô com pressa clica a até 2,5 raios (`PERTO_RAIOS`); o humano erra por pouco, clicando quando a mira ainda está chegando à borda |
+| 6 | Clique errado colado na borda do alvo | autor (testes de 16:17 e 16:35, 11 cliques com posição) | 1,08 raio do centro × 1,45 no robô ajustado (sobra 2,6); para chegar perto, o ajuste sobe a `pressa` e o robô erra 0,44 clique por alvo contra 0,20 (sobra 2,0). Repetiu nos dois testes: é a próxima mudança do modelo | o robô com pressa clica a até 2,5 raios (`PERTO_RAIOS`); o humano erra por pouco, clicando quando a mira ainda está chegando à borda |
 
 No teste de 16:17 (o feedback novo, que veio com outro `jogadorId` porque o preview local tem dados próprios):
 0,89 correções por alvo (robôs 0,11–0,53) e 1º movimento parando em 0,86 da distância (robôs 0,91–1,01).
 
+**Mão no limite × mão por escolha** (teste preciso de 16:35, 22 rodadas): com cm/360 acima de 45 a mão do autor
+chega a 37 cm/s, mas o robô ajustado fica preso em ~30 cm/s em qualquer sensi, porque o ajuste baixou `vMaxCmS` (32)
+para imitar os movimentos lentos das outras sensis. Ou seja, o humano vai devagar por escolha (lacuna 1), não por
+limite da mão. Isso pesa no cálculo: o robô "acha" que sensi baixa esbarra na mão antes do que o humano, e o platô
+dele termina em 49 cm, contra 54 na curva real.
+
 Com as 16 rodadas, o robô do autor passou a ter a mesma faixa de sensi que o app mediu nele: ótimo 39 cm e platô
-27–55 cm (curva real: pico 39,6, platô 28–55). Com 15 rodadas eram 44 cm e 44–49 cm.
+27–55 cm (curva real: pico 39,6, platô 28–55). Com 15 rodadas eram 44 cm e 44–49 cm. Com 22: ótimo 39 cm,
+platô 35–49 (curva real com o preciso de 16:35: pico 39,4, platô 29–54).
 
 ## Mudanças candidatas no modelo (ainda não feitas)
 
