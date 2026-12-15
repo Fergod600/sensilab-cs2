@@ -350,8 +350,8 @@ async function refinar(jogo: GameProfile, sensInicial: number): Promise<void> {
   casca((el) =>
     telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
   );
-  const mudouRefino = estado.centro.toFixed(c) !== sensInicial.toFixed(c);
-  ligarAtalhos(ctrlTela.signal, { espaco: mudouRefino ? acoesRefino.testarSugerida : acoesRefino.refinar, r: acoesRefino.refinar });
+  // Espaço (e R) = outro teste preciso, a partir da sensi que ele achou
+  ligarAtalhos(ctrlTela.signal, { espaco: acoesRefino.refinar, r: acoesRefino.refinar });
 }
 
 // gravação das rodadas brutas para análise (só em desenvolvimento): botões aparecem já ao abrir a página

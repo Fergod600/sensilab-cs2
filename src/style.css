@@ -1682,3 +1682,33 @@ kbd {
 .confirmar + .acoes-col {
   margin-top: 16px;
 }
+
+/* um só número para copiar: a sensi média vira referência discreta */
+.sensi-media.sm-ref {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.sensi-media .sm-valor {
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+  font-weight: 850;
+  font-stretch: 125%;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.confirmar > p:first-child {
+  margin-top: 0;
+}
+/* selo "Recomendado" no botão do teste preciso */
+.acoes-col .btn .selo {
+  font-style: normal;
+  font-weight: 750;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--accent-ink) 14%, transparent);
+}

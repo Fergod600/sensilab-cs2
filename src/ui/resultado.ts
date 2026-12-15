@@ -92,20 +92,25 @@ export function telaResultadoRefino(
   curva: CurvaPessoal | null = null,
 ): void {
   const c = jogo.sensi.casas;
-  const mudou = sensJogo(e.centro, c) !== sensJogo(sensInicial, c);
+  const v = sensJogo(e.centro, c);
+  const firme = curva?.confianca === 'alta';
+  const proximo = firme
+    ? `Sua curva pessoal já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
+       para acompanhar.`
+    : `Cada teste preciso entra na sua curva pessoal. Mais um, começando em <strong>${v}</strong>, deixa a curva mais
+       firme e a sugestão mais segura.`;
   raiz.innerHTML = `
     <div class="coluna">
       ${blocoNoJogo(jogo, e.centro, sensInicial, dpi)}
       <p class="motivo">Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.</p>
       ${blocoReacao(reacao)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
+      <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
-        ${mudou ? `<button type="button" class="btn btn-prim a-sug">Teste rápido com ${sensJogo(e.centro, c)}</button>` : ''}
-        <button type="button" class="btn ${mudou ? '' : 'btn-prim'} a-ref">Fazer de novo</button>
+        <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>~1,5 min</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
-      <p class="atalhos-dica"><kbd>Espaço</kbd> ${mudou ? `teste rápido com ${sensJogo(e.centro, c)}` : 'fazer de novo'}
-        <kbd>R</kbd> fazer de novo</p>
+      <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
       ${blocoCurva(jogo, curva, dpi, e.centro)}
       ${blocoHistorico(jogo, historico)}
     </div>`;
@@ -145,7 +150,6 @@ function blocoCurva(jogo: GameProfile, c: CurvaPessoal | null, dpi: number, sens
         <p class="sub">${texto} Feita com ${c.alvos} alvos de ${c.testes} ${c.testes === 1 ? 'teste' : 'testes'}.</p>
         ${naFaixa}${limite}
       </div>
-      ${incerta ? '' : `<button type="button" class="comando a-copiar" data-cmd="sensitivity ${pico}" title="Copiar para colar no console do jogo"><code>${pico}</code><span>Copiar</span></button>`}
     </div>
     ${graficoCurva(c, cmAgora, sensDe)}
   </section>`;
@@ -261,17 +265,16 @@ function blocoHistorico(jogo: GameProfile, h: readonly ItemHistorico[]): string 
   </section>`;
 }
 
+/** Sensi média do histórico: só referência (sem copiar), para não competir com o número do topo. */
 function blocoMedia(jogo: GameProfile, sens: number, n: number, dpi: number): string {
   const v = sensJogo(sens, jogo.sensi.casas);
-  return `<div class="sensi-media">
+  return `<div class="sensi-media sm-ref">
     <div>
       <p class="rotulo">Sua sensi média</p>
-      <p class="sub">Média dos seus últimos ${n} testes (${dpi} DPI). Os testes precisos e os que você foi melhor pesam
-      mais. Passe o mouse em um teste para ver o peso dele.</p>
+      <p class="sub">Média dos seus últimos ${n} testes (${dpi} DPI); os precisos e os que você foi melhor pesam mais.
+      É só uma referência do histórico: a sensi para colocar no jogo é a do topo.</p>
     </div>
-    <button type="button" class="comando a-copiar" data-cmd="sensitivity ${v}" title="Copiar para colar no console do jogo">
-      <code>${v}</code><span>Copiar</span>
-    </button>
+    <p class="sm-valor">${v}</p>
   </div>`;
 }
 

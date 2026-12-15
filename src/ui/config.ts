@@ -120,9 +120,9 @@ export function telaConfig(
         </div>
         <p class="erro" role="alert"></p>
         <div class="acoes acoes-col">
-          <button type="button" class="btn btn-prim b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>~30 s</span></button>
-          <button type="button" class="btn b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span>~1,5 min</span></button>
-          <p class="dica escolha-teste"><strong>Rápido:</strong> 20 alvos e uma estimativa da sensi. <strong>Preciso:</strong> compara sensis vizinhas, rodada a rodada, e crava a sua.</p>
+          <button type="button" class="btn btn-prim b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span><em class="selo">Recomendado</em> ~1,5 min</span></button>
+          <button type="button" class="btn b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>~30 s</span></button>
+          <p class="dica escolha-teste"><strong>Preciso:</strong> compara sensis vizinhas nos mesmos alvos, em 6 rodadas, e crava a sua. <strong>Rápido:</strong> 20 alvos e uma primeira estimativa.</p>
         </div>
       </form>
       <details class="calib">
