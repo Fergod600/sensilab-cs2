@@ -87,7 +87,17 @@ Para cada alvo, a trajetória da mira é projetada no eixo que vai da posição 
 - No tracking, ficar **adiantado** em relação ao alvo indica sensi alta, e **atrasado** indica sensi baixa.
 
 Esses sinais viram um viés entre −1 e +1. O ajuste é de no máximo **±15% por rodada**, e o resultado vem como faixa mais
-valor recomendado. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
+valor recomendado.
+
+Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), seção 8):
+
+- **Undershoot pesa menos que overshoot** (60%): parar antes e corrigir no mesmo sentido é uma estratégia normal e
+  barata; passar do alvo exige inverter o movimento (Elliott et al. 2004; Casiez et al. 2008 mostra que sensi alta
+  aumenta o overshoot).
+- **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
+  para fora dela.
+- Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
+  comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 
 ## Estrutura
 
@@ -115,8 +125,8 @@ registre-o em `src/core/games/index.ts` e documente as constantes, com fonte, em
   a calibração opcional corrige.
 - Uma rodada de 20 alvos tem poucas amostras. Por isso a sugestão é conservadora e vem com nível de confiança; faça 2 ou 3
   rodadas ou use o refino.
-- Os pesos do algoritmo são **heurísticos**: são baseados na relação entre overshoot/undershoot e sensibilidade
-  descrita na literatura (arXiv 2203.12050), mas não foram validados experimentalmente.
+- Os pesos do algoritmo são **heurísticos**: a direção de cada sinal vem da literatura (NVIDIA, Casiez, Elliott), mas os
+  valores numéricos não foram validados experimentalmente com jogadores.
 - `zoom_sensitivity_ratio` é só registrado; o teste não tem escopo.
 
 ## Fontes principais
@@ -127,6 +137,9 @@ registre-o em `src/core/games/index.ts` e documente as constantes, com fonte, em
 - web.dev, [Disable mouse acceleration](https://web.dev/articles/disable-mouse-acceleration)
 - MDN, [Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API)
 - Boudaoud et al. (NVIDIA), [Mouse Sensitivity Effects in First-Person Targeting Tasks](https://arxiv.org/abs/2203.12050)
+- Casiez et al. (2008), [The Impact of Control-Display Gain on User Performance in Pointing Tasks](https://www.gwern.net/doc/design/2008-casiez.pdf)
+- Roberts, Elliott & Burkitt, [Optimization in manual aiming](https://researchonline.ljmu.ac.uk/15895/) (undershoot e modelo de minimização)
+- CSDB, [What Sensitivity Do CS2 Pros Actually Use?](https://csdb.gg/data/pro-sensitivity/)
 
 A lista completa está em [`docs/pesquisa.md`](docs/pesquisa.md). Projetos consultados como referência (sem código
 copiado): [threejs-aim-trainer](https://github.com/freddysae0/threejs-aim-trainer) (MIT) e

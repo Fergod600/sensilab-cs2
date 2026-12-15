@@ -15,7 +15,8 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
 9. **Pesos do algoritmo de sugestão** (heurísticos, ajustáveis em `src/analysis/suggest.ts`):
    overshoot−undershoot 0,45; oscilação 0,20; jitter 0,15; tracking 0,20; zona morta |viés| < 0,08;
    fator = clamp(1 − 0,5·viés, 0,85, 1,15).
-10. **Faixa de referência dos pros**: 42–55 cm/360 (metade central, SteamDB/ProSettings dez/2026), apenas informativa.
+10. **Faixa de referência dos pros**: 43,3–58,7 cm/360 (P25–P75 da CSDB, 818 pros, dez/2026; era 42–55 cm da SteamDB),
+    apenas informativa. Ver decisão 49.
 11. **Zoom sensitivity ratio** é só exibido/salvo; o teste não tem escopo (FOVs de escopo sem fonte oficial).
 12. **Mobile/touch**: bloqueia o teste e mostra aviso.
 13. **Pasta do teste de mira é `src/aim/`** (e não `src/test/` como no plano) para não confundir com `tests/` do Vitest.
@@ -130,3 +131,11 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - teste preciso = 6 rodadas de 10 bolas vermelhas (7 + 3), **sem** bola amarela, para manter ~1 minuto (5 s de
       aviso em cada rodada somariam 30 s). A pontuação do preciso já tratava a falta de tracking igual para as duas
       sensis comparadas.
+47. **Undershoot pesa 60% do overshoot** (`PESO_UNDERSHOOT` em `suggest.ts`): na literatura de movimentos de mira,
+    parar antes e corrigir no mesmo sentido é mais barato que passar e voltar (Elliott et al. 2004), e acontece
+    mesmo com a sensi certa. Com pesos iguais, o teste tendia a sugerir sensi maior para quem só "chega com
+    cuidado". O valor 0,6 é heurístico; a evidência é mista (ver `docs/pesquisa.md`, seção 8).
+48. **Limite da faixa ótima 20–80 cm/360** (Boudaoud et al., NVIDIA): a sugestão nunca leva a sensi para fora dessa
+    faixa; se a sensi atual já está fora, ela só pode andar em direção à faixa. Quando o limite age, a app avisa.
+49. **Referência dos pros atualizada para a CSDB** (maior amostra: 818 pros ativos, dez/2026): P25–P75 de eDPI
+    708–960 = 43,3–58,7 cm/360, mediana 52 cm. Continua só informativa: o teste do jogador manda.

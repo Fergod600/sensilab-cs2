@@ -6,7 +6,7 @@ import type { GameProfile } from './types';
  * - m_yaw / m_pitch = 0.022: Liquipedia Mouse Settings; csdb.gg/command/m-yaw; csdb.gg/command/m-pitch
  * - FOV 90° horizontal em base 4:3 (Hor+): discussões Steam/Blur Busters/mouse-sensitivity.com
  * - zoom_sensitivity_ratio padrão 1.0: csdb.gg/command/zoom-sensitivity-ratio
- * - faixa dos pros: SteamDB (dados ProSettings, dez/2026)
+ * - faixa dos pros: CSDB, 818 pros ativos (7 dez/2026), eDPI P25 708 / mediana 800 / P75 960
  */
 export const CS2: GameProfile = {
   id: 'cs2',
@@ -17,9 +17,10 @@ export const CS2: GameProfile = {
   sensi: { min: 0.05, max: 10, passo: 0.01, casas: 2, padrao: 1.25 },
   zoomRatio: { nome: 'zoom_sensitivity_ratio', padrao: 1.0 },
   faixaPros: {
-    minCm: 42.2,
-    maxCm: 54.7,
-    medianaCm: 51.7,
-    fonte: 'SteamDB / ProSettings (dez/2026)',
+    // cm/360 = 41 563,6 / eDPI (m_yaw 0,022): 960 → 43,3; 800 → 52,0; 708 → 58,7
+    minCm: 43.3,
+    maxCm: 58.7,
+    medianaCm: 52.0,
+    fonte: 'CSDB, 818 pros (dez/2026)',
   },
 };

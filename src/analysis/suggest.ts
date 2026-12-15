@@ -4,8 +4,15 @@
  * Ideia: overshoot (passar do alvo) e tremor perto do alvo indicam sensi alta;
  * undershoot (parar antes) seguido de várias correções indica sensi baixa.
  * Os pesos são heurísticos (ver docs/decisoes.md) e o ajuste por rodada é limitado a ±15%.
+ *
+ * Embasamento (docs/pesquisa.md, seção 8):
+ * - Casiez et al. 2008: ganho alto aumenta o overshoot; ganho baixo deixa o movimento lento.
+ * - Elliott et al. 2004 (modelo de minimização): parar um pouco antes e corrigir no mesmo sentido é uma estratégia
+ *   normal e barata; passar do alvo exige inverter o movimento e custa mais. Por isso o undershoot pesa menos.
+ * - Boudaoud et al. (NVIDIA, IEEE ToG 2023): desempenho ótimo e quase plano entre 20 e 80 cm/360; fora disso ele
+ *   cai de forma significativa. A sugestão nunca empurra a sensi para fora dessa faixa.
  */
-import { arredondarSens, calcCm360, calcEDPI } from '../core/sensitivity';
+import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
 import type { GameProfile } from '../core/games/types';
 import type { MetricasAlvo, MetricasTracking } from './metrics';
 
@@ -13,6 +20,14 @@ export const PESOS = { overUnder: 0.45, oscilacao: 0.2, jitter: 0.15, tracking: 
 export const ZONA_MORTA = 0.08;
 export const AJUSTE_MAX = 0.15;
 export const GANHO = 0.5;
+/**
+ * Peso do undershoot em relação ao overshoot. Parar antes e corrigir no mesmo sentido é mais barato que passar e
+ * voltar (Elliott et al. 2004), e é comum mesmo com a sensi certa; então um undershoot vale 60% de um overshoot
+ * do mesmo tamanho.
+ */
+export const PESO_UNDERSHOOT = 0.6;
+/** Faixa de cm/360 com desempenho ótimo no estudo da NVIDIA (0,45–1,8 °/mm). */
+export const FAIXA_OTIMA_CM: readonly [number, number] = [20, 80];
 
 export type Direcao = 'reduzir' | 'aumentar' | 'manter';
 export type Confianca = 'baixa' | 'media' | 'alta';
@@ -80,7 +95,7 @@ export function calcComponentes(alvos: readonly MetricasAlvo[], trk: MetricasTra
   const correcoes = media(validos.map((a) => a.correcoes));
   const inversoes = media(validos.map((a) => a.inversoesPorSeg));
   return {
-    overUnder: clamp((over - under) * 4, -1, 1),
+    overUnder: clamp((over - PESO_UNDERSHOOT * under) * 4, -1, 1),
     oscilacao: clamp(correcoes / 3, 0, 1) * Math.sign(taxaOver - taxaUnder),
     jitter: clamp((inversoes - 2) / 8, 0, 1),
     tracking: trk ? clamp(trk.vies / 2, -1, 1) : 0,
@@ -154,13 +169,14 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   const fator = fatorDoVies(vies);
   const confianca = calcConfianca(e.alvos, vies, e.rawInput);
   const casas = jogo.sensi.casas;
-  const rec = clamp(arredondarSens(sens * fator, casas), jogo.sensi.min, jogo.sensi.max);
+  const limitado = limitarFaixaOtima(sens, fator, dpi, jogo.yaw);
+  const rec = clamp(arredondarSens(limitado.sens, casas), jogo.sensi.min, jogo.sensi.max);
   const meia = MEIA_FAIXA[confianca];
   const faixa: [number, number] = [
     clamp(arredondarSens(rec * (1 - meia), casas), jogo.sensi.min, jogo.sensi.max),
     clamp(arredondarSens(rec * (1 + meia), casas), jogo.sensi.min, jogo.sensi.max),
   ];
-  const direcao: Direcao = fator < 1 ? 'reduzir' : fator > 1 ? 'aumentar' : 'manter';
+  const direcao: Direcao = rec < sens ? 'reduzir' : rec > sens ? 'aumentar' : 'manter';
   const resumo = resumir(e.alvos, e.tracking);
   const cm360Atual = calcCm360(sens, dpi, jogo.yaw);
   const cm360Recomendado = calcCm360(rec, dpi, jogo.yaw);
@@ -185,7 +201,38 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   };
   s.explicacao = explicar(s, jogo);
   s.avisos = avisos(s, e.rawInput);
+  if (limitado.limitou) {
+    s.avisos.push(
+      `O teste pedia uma sensi ${fator > 1 ? 'maior' : 'menor'}, mas isso deixaria o giro ${fator > 1 ? 'abaixo de 20' : 'acima de 80'} cm/360, ` +
+        'fora da faixa em que os jogadores têm o melhor desempenho no estudo da NVIDIA. A sugestão parou no limite da faixa.',
+    );
+  }
   return s;
+}
+
+/**
+ * Impede que a sugestão leve a sensi para fora de 20–80 cm/360 (Boudaoud et al.).
+ * Se a sensi atual já está fora, ela só pode andar em direção à faixa.
+ */
+export function limitarFaixaOtima(
+  sens: number,
+  fator: number,
+  dpi: number,
+  yaw: number,
+): { sens: number; limitou: boolean } {
+  const alvo = sens * fator;
+  const [minCm, maxCm] = FAIXA_OTIMA_CM;
+  if (fator > 1) {
+    // sensi maior = menos cm/360; não passar de 20 cm
+    const teto = Math.max(sens, sensFromCm360(minCm, dpi, yaw));
+    return alvo > teto ? { sens: teto, limitou: true } : { sens: alvo, limitou: false };
+  }
+  if (fator < 1) {
+    // sensi menor = mais cm/360; não passar de 80 cm
+    const piso = Math.min(sens, sensFromCm360(maxCm, dpi, yaw));
+    return alvo < piso ? { sens: piso, limitou: true } : { sens: alvo, limitou: false };
+  }
+  return { sens, limitou: false };
 }
 
 function explicar(s: Sugestao, jogo: GameProfile): string[] {
@@ -217,7 +264,7 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
         (lado === 'bem centralizado' ? '.' : ` (~${fmt(Math.abs(r.trackingVies), 1)}°).`),
     );
   }
-  const mud = Math.round(Math.abs(s.fator - 1) * 100);
+  const mud = Math.round(Math.abs(s.sensRecomendada / s.sensAtual - 1) * 100);
   if (s.direcao === 'reduzir') {
     linhas.push(
       `Conclusão: o padrão indica sensi um pouco alta. Sugerimos reduzir ~${mud}% ` +
@@ -243,6 +290,13 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
     linhas.push(
       `Referência: ${fmt(cm, 1)} cm/360 está ${pos} dos profissionais (${fmt(fp.minCm, 1)}–${fmt(fp.maxCm, 1)} cm). ` +
         'Isso é só referência, não regra.',
+    );
+  }
+  const [a, b] = FAIXA_OTIMA_CM;
+  if (s.cm360Recomendado < a || s.cm360Recomendado > b) {
+    linhas.push(
+      `Fora de ${a}–${b} cm/360 o desempenho cai de forma clara em estudo de laboratório (NVIDIA); ` +
+        'vale ir aos poucos em direção a essa faixa.',
     );
   }
   return linhas;

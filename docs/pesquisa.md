@@ -53,7 +53,17 @@ Data da pesquisa: 2026-12-14. Toda constante usada no código está listada aqui
     metade dos pros entre **42,2 e 54,7 cm** — [SteamDB eDPI calculator](https://steamdb.com/en/tools/edpi-calculator/cs2).
   - ProSettings (920 jogadores, mai/2026): eDPI mediano 830, cm/360 médio ≈ 47 cm — [SteamDB artigo](https://www.steamdb.com/en/articles/cs2-best-settings-for-competitive).
   - CSDB (1.007 pros): eDPI mediano 800, média 849 — [CSDB pro player settings](https://csdb.gg/data/pro-player-settings/).
-  - Valor usado na app como referência: faixa **42–55 cm/360** (metade central dos pros, SteamDB/ProSettings).
+  - **CSDB (7 dez/2026, 818 pros ativos de 1.011)** — [pro-sensitivity](https://csdb.gg/data/pro-sensitivity/):
+    eDPI mediano **800**, média 856, P25 **708**, P75 **960** (≈ 58,7 / 52,0 / 43,3 cm/360). 54% dos pros estão em
+    800 ou menos; só 6% acima de 1.200. Por função: rifler 800 (P25–P75 680–920, n=526), AWPer **844** (800–1.000,
+    n=143), IGL 804 (700–960, n=149). DPI: 400 = 47%, 800 = 46%, 1600 = 5%.
+  - Tendência: a CSDB registra diariamente desde ago/2026 e a mediana ficou estável (~800); ainda não há dados para
+    tendência de vários anos — [CSDB trends](https://csdb.gg/pro-players/trends/).
+  - [Turbosmurfs (out/2026, 820 pros)](https://turbosmurfs.gg/article/best-cs2-mouse-settings) confirma mediana 800 e
+    metade entre 704 e 960. Zoom: 7 de 9 pros conhecidos usam `zoom_sensitivity_ratio` 1,0.
+  - Valor usado na app como referência: faixa **43,3–58,7 cm/360** (P25–P75 da CSDB, a maior amostra), mediana 52 cm.
+    Antes era 42–55 cm (SteamDB, 100 pros).
+  - Nenhuma das fontes traz entrevista de pro explicando *como* escolheu a sensi; não usei frases atribuídas a pros.
 
 ## 6. Limitações do navegador
 
@@ -79,6 +89,43 @@ Data da pesquisa: 2026-12-14. Toda constante usada no código está listada aqui
 | [freddysae0/threejs-aim-trainer](https://github.com/freddysae0/threejs-aim-trainer) | MIT | Estrutura Vite + TS + Three.js; câmera com objetos yaw/pitch aninhados. A sensi dele é arbitrária (`valor × 0.0002` rad/px) — não equivale a nenhum jogo, reforça a necessidade da conversão `sensi × m_yaw`. |
 | [NVlabs/WebFPSci](https://github.com/NVlabs/WebFPSci) | MIT | Projeto da NVIDIA para experimentos de "feel" (FOV horizontal configurável, frame delay). Também usa `movementX × sensi` sem unidade física. Ideia aproveitada: FOV e sensi como parâmetros explícitos e registrar dados por alvo. |
 | [xVoidByte/AimForge](https://github.com/xVoidByte/AimForge) | não verificada (não clonado) | Apenas referência de modos (flick, switching, tracking). |
+
+## 8. Estudos sobre ganho do mouse e correções (base da lógica da sugestão)
+
+### Boudaoud, Spjut, Kim (NVIDIA) — *Mouse Sensitivity Effects in First-Person Targeting Tasks*
+[arXiv 2203.12050](https://arxiv.org/abs/2203.12050); versão de periódico: *IEEE Transactions on Games* 15(4), 2023,
+DOI 10.1109/TG.2023.3293692.
+- 13 jogadores de FPS (10–20 h/semana), 6 sensis fixas: **5, 10, 20, 40, 80 e 160 cm/360**, mais a sensi preferida de
+  cada um; FOV 103°, 240 Hz, mouse a 3200 DPI (sem quantização); 500 alvos por sessão (metade descartada como adaptação).
+- Faixa ótima em tempo e throughput: **0,45–1,8 °/mm = 20–80 cm/360** (um fator de 4, como em estudos de ponteiro).
+  Todos os pares de sensis fora dessa faixa diferiram com significância (p < 0,001).
+- A 5 cm/360 a taxa de acerto caiu de forma significativa (overshoot/precisão); a 160 cm/360 o giro fica lento.
+- As sensis preferidas se concentraram perto de **30 cm/360**, e **muitos jogaram melhor numa sensi pré-escolhida do
+  que na preferida** → justifica testar em vez de só copiar um número.
+- Trocar de sensi durante o estudo não piorou o desempenho na média (alguns dos mais habilidosos pioraram um pouco).
+- **Uso na app**: a sugestão não leva a sensi para fora de 20–80 cm/360 (`limitarFaixaOtima` em `suggest.ts`).
+
+### Casiez, Vogel, Balakrishnan, Cockburn (2008) — *The Impact of Control-Display Gain on User Performance in Pointing Tasks*
+*Human–Computer Interaction* 23(3):215–250 ([PDF](https://www.gwern.net/doc/design/2008-casiez.pdf)).
+- Ganho baixo piorou bastante o desempenho, por **velocidade máxima do braço (~1,5 m/s)** e **reposicionar o mouse**
+  (clutching: até +124% de tempo com 24% de clutching).
+- Ganho alto teve pouco efeito no tempo, mas **aumentou o overshoot** (e o overshoot cresce com a distância).
+- **Uso na app**: confirma overshoot como sinal de sensi alta. Para sensi baixa, o sinal é lentidão/ter de "buscar" o
+  alvo em vários movimentos, não um único undershoot.
+
+### Elliott et al. (2004) e Roberts, Elliott, Burkitt — undershoot no movimento primário
+[Roberts, Elliott & Burkitt, *Journal of Motor Behavior*](https://researchonline.ljmu.ac.uk/15895/) (revisão do tema).
+- Modelo de minimização (Elliott et al. 2004): parar um pouco antes e corrigir **no mesmo sentido** custa menos tempo e
+  energia do que passar e ter de **inverter** o movimento; por isso muita gente tende a parar antes do alvo.
+- O próprio estudo de Roberts et al. encontrou pontos finais perto do centro (modelo otimizado de Meyer et al. 1988):
+  a evidência é mista, então o efeito é tratado de forma moderada.
+- **Uso na app**: undershoot vale **60%** de um overshoot do mesmo tamanho (`PESO_UNDERSHOOT`). O número 0,6 é
+  heurístico; a direção da assimetria é o que vem da literatura.
+
+### O que não encontrei
+- Estudos de 2024–2026 com sensis variadas em FPS que meçam overshoot por sensi. O estudo da NVIDIA continua sendo a
+  principal fonte experimental.
+- Entrevistas de pros de CS2 explicando o método de escolha da sensi.
 
 ## Tempo de reação (aba "Tempo de reação")
 

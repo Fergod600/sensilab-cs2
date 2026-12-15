@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../src/analysis/metrics';
 import {
   AJUSTE_MAX,
+  calcComponentes,
+  FAIXA_OTIMA_CM,
   fatorDoVies,
+  limitarFaixaOtima,
   iniciarRefino,
   pontuacaoRodada,
   refinoConcluido,
@@ -11,7 +14,7 @@ import {
   sugerir,
 } from '../src/analysis/suggest';
 import { CS2 } from '../src/core/games';
-import { calcCm360 } from '../src/core/sensitivity';
+import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
 import { alvoSintetico, trackingSintetico, type Fase } from './helpers';
 
 function lote(fases: Fase[], n = 10, ruido = 0): MetricasAlvo[] {
@@ -105,6 +108,44 @@ describe('sugerir', () => {
   it('explicação em português menciona a direção', () => {
     const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
     expect(s.explicacao.join(' ')).toMatch(/reduzir/);
+  });
+});
+
+describe('embasamento da pesquisa', () => {
+  it('undershoot pesa menos que overshoot do mesmo tamanho (Elliott et al. 2004)', () => {
+    const m = lote(PERFEITO)[0]!;
+    const over = { ...m, overshoot: 2, overshootPct: 0.1, undershoot: 0, undershootPct: 0 };
+    const under = { ...m, overshoot: 0, overshootPct: 0, undershoot: 2, undershootPct: 0.1 };
+    const cOver = calcComponentes([over], null).overUnder;
+    const cUnder = calcComponentes([under], null).overUnder;
+    expect(cOver).toBeGreaterThan(0);
+    expect(cUnder).toBeLessThan(0);
+    expect(Math.abs(cUnder)).toBeLessThan(Math.abs(cOver));
+  });
+
+  it('não aumenta a sensi para menos de 20 cm/360 (Boudaoud et al.)', () => {
+    const sensRapida = sensFromCm360(21, 800, CS2.yaw);
+    const s = sugerir({ ...base, sens: sensRapida, alvos: lote(UNDERSHOOT), tracking: null });
+    expect(s.cm360Recomendado).toBeGreaterThanOrEqual(FAIXA_OTIMA_CM[0] - 0.1);
+    expect(s.avisos.join(' ')).toMatch(/NVIDIA/);
+  });
+
+  it('não reduz a sensi para mais de 80 cm/360', () => {
+    const sensLenta = sensFromCm360(78, 800, CS2.yaw);
+    const s = sugerir({ ...base, sens: sensLenta, alvos: lote(OVERSHOOT), tracking: null });
+    expect(s.cm360Recomendado).toBeLessThanOrEqual(FAIXA_OTIMA_CM[1] + 0.3);
+  });
+
+  it('fora da faixa, a sensi só anda em direção a ela', () => {
+    const muitoRapida = sensFromCm360(12, 800, CS2.yaw);
+    expect(limitarFaixaOtima(muitoRapida, 1.1, 800, CS2.yaw)).toEqual({ sens: muitoRapida, limitou: true });
+    const r = limitarFaixaOtima(muitoRapida, 0.9, 800, CS2.yaw);
+    expect(r.limitou).toBe(false);
+    expect(r.sens).toBeCloseTo(muitoRapida * 0.9, 10);
+  });
+
+  it('dentro da faixa não limita', () => {
+    expect(limitarFaixaOtima(2, 0.9, 800, CS2.yaw)).toEqual({ sens: 1.8, limitou: false });
   });
 });
 
