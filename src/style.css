@@ -29,7 +29,7 @@
   --blue-text: oklch(0.8 0.09 250);
 
   /* painel do formulário: mais claro que o fundo para se destacar da foto */
-  --panel: oklch(0.28 0.024 258 / 0.72);
+  --panel: oklch(0.28 0.024 258 / 0.55);
   --panel-solid: oklch(0.26 0.024 258);
 
   /* campos de entrada: preenchidos um tom acima do painel, borda bem visível */
@@ -215,8 +215,8 @@ a {
 .painel {
   position: relative;
   background: var(--panel);
-  backdrop-filter: blur(22px) saturate(1.3);
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   padding: 26px;
