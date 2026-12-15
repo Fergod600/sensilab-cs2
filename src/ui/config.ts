@@ -11,17 +11,27 @@ interface OpcaoProporcao {
   id: string;
   nome: string;
   modo: ModoTela;
+  /** da maior para a menor (é a ordem da lista na tela) */
   resolucoes: [number, number][];
+  /** a mais usada no formato: escolhida quando a do monitor não cabe nele */
+  padrao: [number, number];
 }
 
+const R_4_3: [number, number][] = [[1600, 1200], [1440, 1080], [1280, 960], [1152, 864], [1024, 768]];
+
 const PROPORCOES: OpcaoProporcao[] = [
-  { id: '16:9', nome: '16:9 (padrão)', modo: 'nativo', resolucoes: [[1920, 1080], [2560, 1440], [3840, 2160], [1600, 900], [1366, 768], [1280, 720]] },
-  { id: '16:10', nome: '16:10', modo: 'nativo', resolucoes: [[1920, 1200], [2560, 1600], [1680, 1050], [1440, 900], [1280, 800]] },
-  { id: '4:3e', nome: '4:3 esticado', modo: 'esticado', resolucoes: [[1280, 960], [1440, 1080], [1024, 768], [1152, 864], [1600, 1200]] },
-  { id: '4:3b', nome: '4:3 com barras pretas', modo: 'bordas', resolucoes: [[1280, 960], [1440, 1080], [1024, 768], [1152, 864], [1600, 1200]] },
-  { id: '5:4e', nome: '5:4 esticado', modo: 'esticado', resolucoes: [[1280, 1024]] },
-  { id: '5:4b', nome: '5:4 com barras pretas', modo: 'bordas', resolucoes: [[1280, 1024]] },
+  { id: '16:9', nome: '16:9 (padrão)', modo: 'nativo', padrao: [1920, 1080], resolucoes: [[3840, 2160], [2560, 1440], [1920, 1080], [1600, 900], [1366, 768], [1280, 720]] },
+  { id: '16:10', nome: '16:10', modo: 'nativo', padrao: [1920, 1200], resolucoes: [[2560, 1600], [1920, 1200], [1680, 1050], [1440, 900], [1280, 800]] },
+  { id: '4:3e', nome: '4:3 esticado', modo: 'esticado', padrao: [1280, 960], resolucoes: R_4_3 },
+  { id: '4:3b', nome: '4:3 com barras pretas', modo: 'bordas', padrao: [1280, 960], resolucoes: R_4_3 },
+  { id: '5:4e', nome: '5:4 esticado', modo: 'esticado', padrao: [1280, 1024], resolucoes: [[1280, 1024]] },
+  { id: '5:4b', nome: '5:4 com barras pretas', modo: 'bordas', padrao: [1280, 1024], resolucoes: [[1280, 1024]] },
 ];
+
+/** Resoluções da maior para a menor (largura, depois altura). */
+export function ordemDecrescente(lista: readonly [number, number][]): [number, number][] {
+  return [...lista].sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+}
 
 /** Resolução real do monitor (pixels físicos: considera o zoom do Windows). */
 export function resolucaoMonitor(): [number, number] {
@@ -143,13 +153,17 @@ export function telaConfig(
   const fRes = qs<HTMLSelectElement>(raiz, '#f-res');
   const monitor = resolucaoMonitor();
 
-  /** Lista de resoluções do formato; inclui a do monitor (sem destacar) quando tem a mesma proporção. */
+  /**
+   * Lista de resoluções do formato, da maior para a menor; inclui a do monitor (sem destacar) quando tem a mesma
+   * proporção. Se a preferida não estiver na lista, fica a mais usada do formato (não a primeira da lista).
+   */
   function preencherResolucoes(preferida: [number, number]): void {
-    const lista = [...prop.resolucoes];
+    let lista = [...prop.resolucoes];
     if (mesmaProporcao(monitor, lista[0]!) && !lista.some((r) => r[0] === monitor[0] && r[1] === monitor[1])) {
-      lista.unshift(monitor);
+      lista.push(monitor);
     }
-    const escolhida = lista.find((r) => r[0] === preferida[0] && r[1] === preferida[1]) ?? lista[0]!;
+    lista = ordemDecrescente(lista);
+    const escolhida = lista.find((r) => r[0] === preferida[0] && r[1] === preferida[1]) ?? prop.padrao;
     fRes.innerHTML = lista
       .map(([w, h]) => {
         const sel = w === escolhida[0] && h === escolhida[1];
