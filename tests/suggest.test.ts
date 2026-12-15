@@ -218,9 +218,8 @@ describe('estudo da NVIDIA aplicado', () => {
     const alvos = Array.from({ length: 8 }, (_, i) => metricasAlvo(alvoSintetico(30, 1.5, comEspera, { id: i }))!);
     const m = alvos[0]!;
     expect(m.reacaoMs).not.toBeNull();
-    const p = pontosPorAlvo(alvos, null);
-    // sem bola amarela o bônus de tracking é 0,7
-    const semDesconto = (m.dificuldade / (m.tempoMs / 1000)) * 0.7;
+    const p = pontosPorAlvo(alvos);
+    const semDesconto = m.dificuldade / (m.tempoMs / 1000);
     expect(p[0]!).toBeGreaterThan(semDesconto * 1.6);
   });
 
@@ -298,6 +297,6 @@ describe('refino (PSA)', () => {
   it('pontuação maior para rodadas mais rápidas', () => {
     const rapido = lote([{ ate: 1, dur: 200, pausa: 40 }]);
     const lento = lote(UNDERSHOOT);
-    expect(pontuacaoRodada(rapido, null)).toBeGreaterThan(pontuacaoRodada(lento, null));
+    expect(pontuacaoRodada(rapido)).toBeGreaterThan(pontuacaoRodada(lento));
   });
 });

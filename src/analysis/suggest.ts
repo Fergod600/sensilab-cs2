@@ -32,7 +32,7 @@ import type { CurvaPessoal } from './curva';
 
 /**
  * Alvos do começo da rodada que ficam fora da análise (adaptação à sensi). O estudo da NVIDIA descartou metade das
- * tentativas de cada sensi; aqui, com 10–20 alvos, só dá para tirar os primeiros. Só vale com ≥ 6 alvos sobrando.
+ * tentativas de cada sensi; aqui, com 14–20 alvos, só dá para tirar os primeiros. Só vale com ≥ 6 alvos sobrando.
  */
 export const AQUECIMENTO = 2;
 /** Faixa de cm/360 com desempenho ótimo no estudo da NVIDIA (0,45–1,8 °/mm). */
@@ -487,22 +487,22 @@ function avisos(s: Sugestao, rawInput: boolean): string[] {
 
 /**
  * Pontuação composta de uma rodada para comparar duas sensis.
- * Throughput de Fitts (bits/s) × penalidade de erros × bônus de tracking.
+ * Throughput de Fitts (bits/s) × penalidade de erros.
  */
-export function pontuacaoRodada(alvos: readonly MetricasAlvo[], trk: MetricasTracking | null): number {
-  return media(pontosPorAlvo(alvos, trk));
+export function pontuacaoRodada(alvos: readonly MetricasAlvo[]): number {
+  return media(pontosPorAlvo(alvos));
 }
 
 /** Tempo de movimento mínimo aceito (ms), para um alvo com reação mal medida não explodir o throughput. */
 const MOV_MIN_MS = 80;
 
 /**
- * Pontuação de cada alvo acertado: throughput de Fitts (bits/s) × penalidade de erros × bônus de tracking.
+ * Pontuação de cada alvo acertado: throughput de Fitts (bits/s) × penalidade de erros.
  * Como no estudo da NVIDIA, o tempo é só o de movimento: a reação (do alvo aparecer até a mira começar a ir) sai,
  * porque não depende da sensi e só acrescenta ruído. Alvos sem reação medida usam a mediana da rodada.
  * Os primeiros alvos (aquecimento) ficam de fora.
  */
-export function pontosPorAlvo(alvos: readonly MetricasAlvo[], trk: MetricasTracking | null): number[] {
+export function pontosPorAlvo(alvos: readonly MetricasAlvo[]): number[] {
   const usados = semAquecimento(alvos);
   const v = usados.filter((a) => a.acertou && a.tempoMs > 0);
   if (!v.length) return [];
@@ -510,7 +510,7 @@ export function pontosPorAlvo(alvos: readonly MetricasAlvo[], trk: MetricasTrack
   const reacaoTipica = mediana(reacoes);
   const erros = usados.reduce((s, a) => s + a.cliquesErrados, 0);
   const taxaErro = erros / (erros + v.length);
-  const fator = (1 - 0.5 * taxaErro) * (0.7 + 0.3 * (trk ? trk.noAlvo : 0));
+  const fator = 1 - 0.5 * taxaErro;
   return v.map((a) => {
     const movMs = Math.max(MOV_MIN_MS, a.tempoMs - (a.reacaoMs ?? reacaoTipica));
     return (a.dificuldade / (movMs / 1000)) * fator;
@@ -522,7 +522,7 @@ export function pontosPorAlvo(alvos: readonly MetricasAlvo[], trk: MetricasTrack
  * fora daquele próprio alvo (1 − 0,5 · erros ÷ (erros + 1)). Sem o tracking: a nota do tracking é uma só para a
  * rodada inteira, então multiplicar todos os alvos por ela criava uma diferença sem variância, e o teste t a tratava
  * como certeza (nas gravações reais o tempo no alvo variou de 5% a 67% entre rodadas na mesma sensi).
- * A escala bate com `pontosPorAlvo(alvos, null)` ÷ 0,7, mas só serve para comparar rodadas entre si.
+ * A escala é a mesma de `pontosPorAlvo`, mas só serve para comparar rodadas entre si.
  */
 export function pontosComparacao(alvos: readonly MetricasAlvo[]): number[] {
   return pontosComparacaoIds(alvos).map((p) => p.pontos);
@@ -687,7 +687,7 @@ export interface FimRefino {
 }
 
 /**
- * Fecha o teste preciso. Cada comparação tem só ~8 pares de alvos e enxerga apenas diferenças grandes; juntas, as
+ * Fecha o teste preciso. Cada comparação tem só ~12 pares de alvos e enxerga apenas diferenças grandes; juntas, as
  * 6 rodadas entram na curva pessoal. Se a curva tem certeza (≥ CURVA_P_MUDAR) de que o centro ficou fora do platô,
  * ela decide, como no teste rápido. Senão, vale o centro do teste.
  */

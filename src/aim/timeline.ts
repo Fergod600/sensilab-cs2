@@ -23,14 +23,18 @@ export interface Sequencia {
   preparoMs: number;
 }
 
-/** Teste rápido: 20 alvos (13 grandes + 7 pequenos), 5 s de aviso e 4 s de bola amarela. */
-export const SEQ_COMPLETA: Sequencia = { flicks: 13, micros: 7, trackingMs: 4_000, preparoMs: 5_000 };
+/**
+ * Teste rápido: 20 alvos (13 grandes + 7 pequenos), sem bola amarela.
+ * A bola amarela (tracking) saiu dos testes (decisão 67): não entrava no cálculo, variava de 4% a 77% na mesma sensi
+ * e era difícil de seguir no navegador. O motor ainda sabe rodá-la (trackingMs > 0), para experimentos.
+ */
+export const SEQ_COMPLETA: Sequencia = { flicks: 13, micros: 7, trackingMs: 0, preparoMs: 0 };
 
 /**
- * Rodada do teste preciso: 10 alvos (7 + 3), 1,5 s de aviso e 2,5 s de bola amarela (1 virada).
- * O aviso é curto para as 6 rodadas somarem só ~24 s de bola amarela; a bola já aparece parada onde vai começar.
+ * Rodada do teste preciso: 14 alvos (10 + 4), sem bola amarela. O tempo que era da bola virou 4 alvos a mais por
+ * rodada: mais pares para comparar as duas sensis de cada etapa (sim: perda 6,5% → 5,1% nos robôs humanos).
  */
-export const SEQ_CURTA: Sequencia = { flicks: 7, micros: 3, trackingMs: 2_500, preparoMs: 1_500 };
+export const SEQ_CURTA: Sequencia = { flicks: 10, micros: 4, trackingMs: 0, preparoMs: 0 };
 
 /** Frase exata de quando a bola amarela aparece, para o pop-up de instruções (sai dos números da sequência). */
 export function quandoAmarela(seq: Sequencia, porRodada: boolean): string {
@@ -167,7 +171,7 @@ export class Roteiro {
   trajetoriaTracking(
     yaw0: number | null,
     pitch0: number,
-    dur: number = SEQ_COMPLETA.trackingMs,
+    dur = 4_000,
   ): TrajetoriaTracking {
     const sorteio = this.rng();
     const nViradas = dur < 3_500 ? 1 : sorteio < 0.5 ? 2 : 3;

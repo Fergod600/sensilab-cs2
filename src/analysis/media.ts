@@ -5,7 +5,7 @@
  * - tipo: teste preciso 2, rápido 1 (o preciso compara sensis com o mesmo roteiro, é mais confiável);
  * - confiança da própria sugestão: alta 1, média 0,7, baixa 0,4;
  * - desempenho: (pontuação ÷ melhor pontuação do grupo)², em que pontuação = `pontuacaoRodada` (velocidade e precisão
- *   nas bolas vermelhas × tempo na bola amarela). O quadrado deixa os melhores bem mais pesados. Testes sem
+ *   nas bolas vermelhas). O quadrado deixa os melhores bem mais pesados. Testes sem
  *   pontuação, ou com pontuação de outro cálculo (`pontuacaoVersao` ≠ PONTUACAO_VERSAO), entram com 0,5.
  *
  * A média é feita em cm/360 (não depende do DPI de cada teste) e volta para a sensi no DPI do teste mais recente.

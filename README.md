@@ -1,8 +1,8 @@
 # SensiLab CS2
 
-Aplicação web para encontrar sua sensibilidade no **Counter-Strike 2** a partir de um teste de mira de 20 alvos (cerca de 30 segundos).
+Aplicação web para encontrar sua sensibilidade no **Counter-Strike 2** a partir de um teste de mira de 20 alvos (cerca de 20 segundos).
 Você informa a sensi, o DPI e a resolução; a app reproduz no navegador a mesma rotação de câmera do jogo, mede como
-você mira (overshoot, undershoot, correções, tracking) e sugere um ajuste com a explicação do porquê.
+você mira (overshoot, undershoot, correções) e sugere um ajuste com a explicação do porquê.
 
 A arquitetura permite adicionar outros jogos (Valorant, Apex...) criando um novo perfil em `src/core/games/`.
 
@@ -33,12 +33,12 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    resolução do jogo. O teste se ajusta a qualquer monitor: 16:9, 16:10, ultrawide, 4:3, 5:4.
 2. **Teste rápido (20 alvos)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar.
    São 20 bolas vermelhas (13 grandes e depois 7 menores; o tamanho só muda depois de um acerto): mire e clique.
-   Cliques fora contam na precisão. Depois aparece um aviso com 5 s de contagem e a bola amarela: não
-   clique, só mantenha a mira em cima dela. Esc cancela.
+   Cliques fora contam na precisão. Esc cancela. (A bola amarela de acompanhar saiu dos testes: não entrava no
+   cálculo e era difícil de seguir no navegador; veja a decisão 67.)
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, uma frase com o
    motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
-4. **Teste preciso (1,5 min)**: 6 rodadas comparando uma sensi menor e outra maior, no estilo PSA. Cada rodada tem
-   10 bolas vermelhas e, logo depois da 10ª, a bola amarela: parada por 1,5 s (contagem) e andando por 2,5 s.
+4. **Teste preciso (~1min20)**: 6 rodadas comparando uma sensi menor e outra maior, no estilo PSA. Cada rodada tem
+   14 bolas vermelhas.
 5. **Sensi média**: com 2 ou mais testes, "Seus testes" mostra uma média ponderada das sensis recomendadas nos últimos
    10 testes. Os testes precisos e os de melhor desempenho pesam mais (passe o mouse num teste para ver o peso dele).
 

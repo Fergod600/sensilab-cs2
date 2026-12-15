@@ -293,3 +293,18 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - Nas gravações, reproduzindo os testes em ordem: a curva aparece depois do teste preciso (pico 38 cm, platô
       31–46) e nunca sobrepõe a regra. A 53,6 cm ela está 88% segura de que é fora do platô (abaixo dos 95%) e a regra
       já leva a 1,32.
+67. **Sem a bola amarela nos testes; rodada do teste preciso com 14 alvos.**
+    - A bola amarela (tracking) não entrava no cálculo desde a decisão 63: nem na estimativa, nem na comparação do
+      teste preciso, nem na curva pessoal. Só mexia numa frase da explicação e num bônus da pontuação guardada.
+    - Nas gravações do autor (15 rodadas): tempo na bola de 4% a 77%, e de 14% a 77% na mesma sensi (35,6 cm);
+      quase sempre ~1,5° atrás dela; correlação com log(cm/360) de só −0,35. Com 1,2° de raio, 30°/s e viradas
+      bruscas, mede mais o atraso do navegador e o palpite da virada do que a sensi. E os estudos em que o cálculo se
+      apoia (Boudaoud et al.) medem a sensi com alvos de clique.
+    - Saiu dos dois testes (`trackingMs: 0`; o motor ainda roda a bola, para experimentos). O tempo dela virou 4 bolas
+      vermelhas a mais por rodada do preciso (10 → 14, ~12 pares por comparação em vez de ~8). Teste rápido: ~30 s →
+      ~20 s; teste preciso: ~1,5 min → ~1min20 (0,72 s por alvo nas gravações reais).
+    - `pontuacaoRodada` sem o bônus de tracking (`PONTUACAO_VERSAO` 3).
+    - No simulador (`sim/validacao.sim.ts`, `sim/humanos.sim.ts`), rápido × 1 + preciso, 10 → 14 alvos:
+      estreita 3,0% → 2,8% (p90 8,0 → 6,6%), larga 3,9% → 4,0% (p90 8,8 → 8,6%), ótimo lento 5,5% → 5,6%
+      (p90 14,1 → 13,6%), humana 5,5% → 5,3% (no platô 38 → 44%). Ou seja, praticamente igual na média, com o pior
+      caso um pouco melhor em 3 de 4 populações: a troca vale pelo teste mais curto e fácil, sem perder precisão.

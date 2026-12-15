@@ -2164,3 +2164,25 @@ kbd {
 .feedback .btn + .sub {
   margin: 8px 0 0;
 }
+
+/* ===== Pop-up sem a bola amarela: uma prévia só, imagem e texto lado a lado (sem metade vazia) ===== */
+.previas.uma {
+  grid-template-columns: 1fr;
+}
+.previas.uma figure {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.previas.uma figcaption {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .previas.uma figure {
+    grid-template-columns: 1fr;
+  }
+  .previas.uma figcaption {
+    margin-top: 10px;
+  }
+}

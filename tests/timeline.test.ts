@@ -18,7 +18,7 @@ describe('roteiro do teste', () => {
     expect(tipos.slice(0, 13).every((t) => t === 'flick')).toBe(true);
     expect(tipos.slice(13, 20).every((t) => t === 'micro')).toBe(true);
     expect(tipos[20]).toBeNull();
-    expect(SEQ_COMPLETA.preparoMs).toBe(5_000);
+    expect(SEQ_COMPLETA.trackingMs).toBe(0);
     expect(BLOCOS.flick.raio).toBeGreaterThan(BLOCOS.micro.raio);
   });
 
@@ -69,12 +69,16 @@ describe('roteiro do teste', () => {
     expect(Math.sign(depois.velYaw)).toBe(-t.dir0);
   });
 
-  it('rodada do teste preciso: 10 alvos e bola amarela curta', () => {
-    expect(SEQ_CURTA.flicks + SEQ_CURTA.micros).toBe(10);
-    expect(SEQ_CURTA.trackingMs).toBe(2_500);
-    expect(SEQ_CURTA.preparoMs).toBe(1_500);
-    expect(proximoTipo(9, SEQ_CURTA)).toBe('micro');
-    expect(proximoTipo(10, SEQ_CURTA)).toBeNull();
+  it('sem bola amarela nos testes: rápido com 20 alvos, rodada do preciso com 14', () => {
+    expect(SEQ_COMPLETA.trackingMs).toBe(0);
+    expect(SEQ_CURTA.trackingMs).toBe(0);
+    expect(SEQ_CURTA.flicks + SEQ_CURTA.micros).toBe(14);
+    expect(proximoTipo(9, SEQ_CURTA)).toBe('flick');
+    expect(proximoTipo(13, SEQ_CURTA)).toBe('micro');
+    expect(proximoTipo(14, SEQ_CURTA)).toBeNull();
+  });
+
+  it('o motor ainda roda a bola amarela quando pedida (experimentos)', () => {
     const t = new Roteiro(3, 45).trajetoriaTracking(0, 0, 2_500);
     expect(t.viradas.length).toBe(1);
   });

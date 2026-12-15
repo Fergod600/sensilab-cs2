@@ -1,5 +1,6 @@
 /** Tela de resultado: o número para colocar no jogo, um motivo em uma frase e o histórico. */
 import type { EstadoRefino, EtapaRefino, FimRefino, Sugestao } from '../analysis/suggest';
+import { DURACAO_PRECISO } from './preciso';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
 import { relativoCurva, type CurvaPessoal } from '../analysis/curva';
@@ -63,8 +64,8 @@ export function telaResultado(
       ${blocoCurva(jogo, s.curva, s.dpi, s.sensAtual)}
       ${blocoConfirmar(sensJogo(s.sensRecomendada, c))}
       <div class="acoes acoes-col">
-        <button type="button" class="btn btn-prim a-ref">Confirmar no teste preciso <span>~1,5 min</span></button>
-        ${mudou ? `<button type="button" class="btn a-sug">Só um teste rápido com ${sensJogo(s.sensRecomendada, c)} <span>~30 s</span></button>` : ''}
+        <button type="button" class="btn btn-prim a-ref">Confirmar no teste preciso <span>${DURACAO_PRECISO}</span></button>
+        ${mudou ? `<button type="button" class="btn a-sug">Só um teste rápido com ${sensJogo(s.sensRecomendada, c)} <span>~20 s</span></button>` : ''}
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> teste preciso
@@ -112,7 +113,7 @@ export function telaResultadoRefino(
       ${blocoCurva(jogo, curva, dpi, fim.sens)}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
-        <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>~1,5 min</span></button>
+        <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>${DURACAO_PRECISO}</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>

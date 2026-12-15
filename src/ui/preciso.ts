@@ -2,11 +2,17 @@
  * Textos dos testes de mira fora da tela de resultado: os pop-ups de instruções (com o ritmo de jogo e, no preciso,
  * o aviso de que a sensi muda a cada rodada) e o rodapé do convite "Clique para começar".
  */
-import { SEQ_COMPLETA, SEQ_CURTA, quandoAmarela } from '../aim/timeline';
+import { SEQ_COMPLETA, SEQ_CURTA } from '../aim/timeline';
 import { confirmarInstrucoes } from './instrucoes';
 
-/** Duração média de uma rodada do teste preciso (6 rodadas ≈ 1,5 min). */
-export const SEGUNDOS_POR_RODADA = 15;
+/**
+ * Duração média de uma rodada do teste preciso: 14 alvos × ~0,72 s (gravações reais) + contagem e clique para
+ * começar ≈ 13 s; 6 rodadas ≈ 1min20.
+ */
+export const SEGUNDOS_POR_RODADA = 13;
+
+/** Duração do teste preciso inteiro, arredondada a 10 s, para os botões ("~1min20"). */
+export const DURACAO_PRECISO = `~${duracao(Math.round((6 * SEGUNDOS_POR_RODADA) / 10) * 10)}`;
 
 /**
  * Ritmo: a sugestão do teste rápido lê quanto a mira passa do alvo; quem joga devagar demais quase não passa e o
@@ -21,8 +27,8 @@ export const RODAPE_RAPIDO = 'Jogue como numa partida · Esc cancela';
 export function confirmarRapido(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste rápido',
-    '20 bolas vermelhas e a bola amarela, cerca de 30 segundos',
-    quandoAmarela(SEQ_COMPLETA, false),
+    `${SEQ_COMPLETA.flicks + SEQ_COMPLETA.micros} bolas vermelhas, cerca de 20 segundos`,
+    null,
     { aviso: `${RITMO} Ir devagar demais, ou com pressa demais, muda a sugestão.` },
   );
 }
@@ -31,8 +37,8 @@ export function confirmarRapido(): Promise<boolean> {
 export function confirmarPreciso(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste preciso',
-    '6 rodadas de 10 bolas vermelhas e a bola amarela, cerca de 1 minuto e meio',
-    quandoAmarela(SEQ_CURTA, true),
+    `6 rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de 1 minuto e 20`,
+    null,
     {
       aviso:
         '<strong>A sensi muda a cada rodada, de propósito, e fica escondida.</strong> O teste compara pares de sensis ' +

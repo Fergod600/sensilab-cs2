@@ -168,7 +168,9 @@ export const medirHumano = (rodadas: RodadaArquivo[]): Tracos =>
 /** Um robô joga exatamente as mesmas rodadas do humano: mesma sensi, DPI, roteiro de alvos e quadro. */
 export function roboNasRodadas(p: PerfilJogador, rodadas: RodadaArquivo[], semente: number): RodadaMedida[] {
   return rodadas.map((r, i) => {
-    const seq = r.registro.alvos.length > 10 ? SEQ_COMPLETA : SEQ_CURTA;
+    // a mesma sequência que a pessoa jogou (arquivos antigos: 10 alvos por rodada do preciso; novos: 14)
+    const flicks = r.registro.alvos.filter((a) => a.tipo === 'flick').length;
+    const seq = { ...(r.registro.alvos.length > 14 ? SEQ_COMPLETA : SEQ_CURTA), flicks, micros: r.registro.alvos.length - flicks };
     const { reg } = simularRodada(p, {
       sens: r.registro.sens,
       dpi: r.config.dpi,

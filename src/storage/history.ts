@@ -61,9 +61,10 @@ export const CURVA_VERSAO = 1;
 
 /**
  * Versão atual do cálculo de `pontuacaoRodada`. Suba quando a escala mudar.
- * 1: d296358 (com o tempo de reação); 2: cd4c439 (sem a reação e sem os 2 primeiros alvos, ~60–70% maior).
+ * 1: d296358 (com o tempo de reação); 2: cd4c439 (sem a reação e sem os 2 primeiros alvos, ~60–70% maior);
+ * 3: sem a bola amarela (o bônus de tracking saiu; decisão 67).
  */
-export const PONTUACAO_VERSAO = 2;
+export const PONTUACAO_VERSAO = 3;
 
 function ler<T>(chave: string): T | null {
   try {

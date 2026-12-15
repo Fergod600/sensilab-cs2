@@ -15,7 +15,7 @@ import {
   type PontoAlvo,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
-import { SEQ_COMPLETA, SEQ_CURTA, quandoAmarela, sortearPreset, type PresetTreino } from './aim/timeline';
+import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
@@ -308,7 +308,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     rawInput: reg.rawInput,
     reacaoMs: reacao?.mediana ?? null,
     precisao: s.resumo.precisao,
-    pontuacao: pontuacaoRodada(alvos, trk),
+    pontuacao: pontuacaoRodada(alvos),
     pontuacaoVersao: PONTUACAO_VERSAO,
     rodadas: [rodadaAtual],
     curvaVersao: CURVA_VERSAO,
@@ -334,7 +334,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 /* ---------- modo refinar (estilo PSA) ---------- */
 
 /**
- * Refino: 3 etapas × 2 rodadas curtas de 10 alvos + bola amarela de 2,5 s (cerca de 1 minuto e meio no total). A tela do teste fica aberta entre as
+ * Refino: 3 etapas × 2 rodadas curtas de 14 alvos (cerca de 1 minuto e 20 no total). A tela do teste fica aberta entre as
  * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
  * O DPI nunca muda: só a sensibilidade varia.
  */
@@ -398,10 +398,10 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       }
       tudoRaw &&= reg.rawInput;
       reacoes.push(...reacoesDosFlicks(reg.alvos));
-      const { alvos, trk } = analisar(reg);
+      const { alvos } = analisar(reg);
       pontos.push(pontosComparacaoIds(alvos));
       rodadasCurva.push(rodadaParaCurva(alvos, calcCm360(sens, cfg.dpi, jogo.yaw)));
-      todosPontos.push(pontuacaoRodada(alvos, trk));
+      todosPontos.push(pontuacaoRodada(alvos));
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
     const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
@@ -470,8 +470,8 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   mostrarConfig();
   void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes(
       'Teste rápido',
-      '20 bolas vermelhas e a bola amarela, cerca de 30 segundos',
-      quandoAmarela(SEQ_COMPLETA, false),
+      '20 bolas vermelhas, cerca de 20 segundos',
+      null,
     ));
 } else if (location.hash === '#reacao') {
   mostrarReacao();
