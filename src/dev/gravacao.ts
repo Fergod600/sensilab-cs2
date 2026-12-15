@@ -4,41 +4,10 @@
  * Um botão no canto baixa tudo num JSON; outro limpa. No build de produção este módulo não entra.
  */
 import type { RegistroRodada } from '../aim/types';
-
-export interface RodadaBruta {
-  quando: string;
-  jogoId: string;
-  titulo: string | null;
-  preset: { id: number; nome: string; seed: number };
-  /** Configuração do usuário na hora (DPI, resolução, modo, calibração...). */
-  config: unknown;
-  registro: RegistroRodada;
-}
+import { baixarJson, nomeArquivo, rodadaBruta, type RodadaBruta } from '../storage/brutos';
 
 const BANCO = 'sensilab-dev';
 const LOJA = 'rodadas';
-
-/** Arredonda para o JSON não ficar gigante: ângulos com 4 casas, tempo com 2. */
-const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
-const r2 = (v: number): number => Math.round(v * 100) / 100;
-
-function compactar(reg: RegistroRodada): RegistroRodada {
-  return {
-    ...reg,
-    alvos: reg.alvos.map((a) => ({
-      ...a,
-      amostras: a.amostras.map((s) => ({ t: r2(s.t), yaw: r4(s.yaw), pitch: r4(s.pitch) })),
-    })),
-    tracking: reg.tracking.map((f) => ({
-      ...f,
-      t: r2(f.t),
-      yaw: r4(f.yaw),
-      pitch: r4(f.pitch),
-      alvoYaw: r4(f.alvoYaw),
-      alvoPitch: r4(f.alvoPitch),
-    })),
-  };
-}
 
 function abrir(): Promise<IDBDatabase> {
   return new Promise((ok, erro) => {
@@ -66,7 +35,7 @@ const todas = (): Promise<RodadaBruta[]> => operar('readonly', (l) => l.getAll()
 
 export async function guardarRodada(r: Omit<RodadaBruta, 'quando' | 'registro'>, reg: RegistroRodada): Promise<void> {
   try {
-    await operar('readwrite', (l) => l.add({ quando: new Date().toISOString(), ...r, registro: compactar(reg) }));
+    await operar('readwrite', (l) => l.add(rodadaBruta(r, reg)));
   } catch (e) {
     console.error('Não foi possível guardar a rodada bruta', e);
   }
@@ -74,16 +43,7 @@ export async function guardarRodada(r: Omit<RodadaBruta, 'quando' | 'registro'>,
 }
 
 async function baixar(): Promise<void> {
-  const rodadas = await todas();
-  const blob = new Blob([JSON.stringify({ versao: 1, rodadas })], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const d = new Date();
-  const p = (n: number): string => String(n).padStart(2, '0');
-  a.href = url;
-  a.download = `sensilab-rodadas-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5_000);
+  baixarJson({ versao: 1, rodadas: await todas() }, nomeArquivo('sensilab-rodadas'));
 }
 
 let painel: HTMLDivElement | null = null;

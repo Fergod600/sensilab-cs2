@@ -13,6 +13,8 @@ export interface AcoesResultado {
   refinar: () => void;
   configurar: () => void;
   limparHistorico: () => void;
+  /** baixa os dados brutos deste teste ("Envie o feedback do seu teste") */
+  baixarDados?: () => void;
 }
 
 /** Sensi no formato que o jogo aceita (ponto decimal). */
@@ -67,6 +69,7 @@ export function telaResultado(
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> teste preciso
         <kbd>R</kbd> repetir com ${sensJogo(s.sensAtual, c)}</p>
+      ${acoes.baixarDados ? blocoFeedback() : ''}
       <dl class="stats">
         <div><dt>Acertos</dt><dd>${r.acertos} de ${r.alvos}</dd></div>
         <div><dt>Precisão</dt><dd>${Math.round(r.precisao * 100)}%</dd></div>
@@ -113,6 +116,7 @@ export function telaResultadoRefino(
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
+      ${acoes.baixarDados ? blocoFeedback() : ''}
       ${blocoHistorico(jogo, historico, curva)}
     </div>`;
   ligarAcoes(raiz, acoes);
@@ -417,6 +421,21 @@ export function blocoHistorico(
   </section>`;
 }
 
+/**
+ * "Envie o feedback do seu teste": baixa um arquivo com os dados brutos do teste (os movimentos da mira em cada
+ * rodada, onde caíram os cliques e a sensi sugerida), para o testador mandar e ajudar a calibrar o cálculo.
+ * Tudo vem do próprio teste: nada é perguntado e nada é enviado sozinho.
+ */
+export function blocoFeedback(): string {
+  return `<section class="feedback">
+    <h3>Ajude a melhorar a sugestão</h3>
+    <p class="sub">Cada pessoa mira de um jeito. Com os dados do seu teste dá para conferir e melhorar o cálculo da sugestão.</p>
+    <button type="button" class="btn a-feedback">Envie o feedback do seu teste</button>
+    <p class="sub">Baixa um arquivo com os movimentos da sua mira em cada rodada e a sensi sugerida, sem nome nem e-mail
+      (só um código aleatório que junta os seus testes). É ele que você envia. Nada sai do seu computador sozinho.</p>
+  </section>`;
+}
+
 /** Confirmação antes de apagar: o histórico é também o que monta a faixa de sensi. */
 function confirmarApagar(rodape: HTMLElement, total: number, apagar: () => void): void {
   const antes = rodape.innerHTML;
@@ -439,6 +458,11 @@ function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
   raiz.querySelector('.a-rep')?.addEventListener('click', a.repetir);
   raiz.querySelector('.a-ref')?.addEventListener('click', a.refinar);
   raiz.querySelector('.a-cfg')?.addEventListener('click', a.configurar);
+  const bFeedback = raiz.querySelector<HTMLButtonElement>('.a-feedback');
+  bFeedback?.addEventListener('click', () => {
+    a.baixarDados?.();
+    bFeedback.textContent = 'Arquivo baixado ✓ (clique para baixar de novo)';
+  });
   const rodape = raiz.querySelector<HTMLElement>('.hist-rodape');
   raiz.querySelector('.a-limpar')?.addEventListener('click', () =>
     confirmarApagar(rodape!, Number(raiz.querySelector<HTMLElement>('.historico')?.dataset.total ?? 0), () => {

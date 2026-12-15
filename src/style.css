@@ -2139,3 +2139,28 @@ kbd {
     margin-bottom: 72px;
   }
 }
+
+/* ===== "Envie o feedback do seu teste" (resultado) ===== */
+.feedback {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  text-align: center;
+}
+.feedback .btn {
+  width: 100%;
+}
+.feedback h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.feedback .sub {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.feedback .btn + .sub {
+  margin: 8px 0 0;
+}

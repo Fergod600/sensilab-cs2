@@ -39,6 +39,7 @@ import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
 import { telaReacao } from './ui/reacao';
 import { RODAPE_RAPIDO, confirmarPreciso, rodapeRodada } from './ui/preciso';
+import { arquivoFeedback, baixarJson, nomeArquivo, rodadaBruta, type ResultadoBruto, type RodadaBruta } from './storage/brutos';
 import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
 const app = document.getElementById('app')!;
@@ -155,6 +156,8 @@ interface OpcoesExecucao {
   curta?: boolean;
   /** false = mantém a tela do teste aberta (próxima rodada do refino) */
   fecharAoFim?: boolean;
+  /** recebe os dados brutos da rodada (para o "Envie o feedback do seu teste") */
+  brutos?: RodadaBruta[];
 }
 
 async function executarRodada(
@@ -195,16 +198,15 @@ async function executarRodada(
   let reg: RegistroRodada | null = null;
   try {
     reg = await rodada.iniciar();
-    if (import.meta.env.DEV) {
-      const r = reg;
-      const meta = {
-        jogoId: jogo.id,
-        titulo: o.titulo ?? null,
-        preset: { id: preset.id, nome: preset.nome, seed: preset.seed },
-        config: { ...cfg, proporcaoMonitor: proporcaoMonitor(), projecao },
-      };
-      void import('./dev/gravacao').then((m) => m.guardarRodada(meta, r));
-    }
+    const r = reg;
+    const meta = {
+      jogoId: jogo.id,
+      titulo: o.titulo ?? null,
+      preset: { id: preset.id, nome: preset.nome, seed: preset.seed },
+      config: { ...cfg, proporcaoMonitor: proporcaoMonitor(), projecao },
+    };
+    o.brutos?.push(rodadaBruta(meta, r));
+    if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.guardarRodada(meta, r));
     return reg;
   } catch (e) {
     if (!(e instanceof RodadaCancelada)) console.error(e);
@@ -253,6 +255,11 @@ function telaCancelada(
   });
 }
 
+/** "Envie o feedback do seu teste": baixa as rodadas do teste e o que o app concluiu, num JSON. */
+function baixarFeedback(brutos: readonly RodadaBruta[], resultado: ResultadoBruto): void {
+  baixarJson(arquivoFeedback(brutos, resultado), nomeArquivo('sensilab-feedback'));
+}
+
 function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number): AcoesResultado {
   return {
     testarSugerida: () => {
@@ -272,10 +279,12 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   const v = sens.toFixed(jogo.sensi.casas);
+  const brutos: RodadaBruta[] = [];
   const reg = await executarRodada(jogo, sens, proximoPreset(), {
     rotulo: `Sensi ${v}`,
     titulo: `Teste rápido · sensi ${v}`,
     rodape: RODAPE_RAPIDO,
+    brutos,
   });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
   const { alvos, trk } = analisar(reg);
@@ -304,7 +313,19 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     rodadas: [rodadaAtual],
     curvaVersao: CURVA_VERSAO,
   });
-  const acoes = acoesPadrao(jogo, s.sensRecomendada, sens);
+  const acoes = {
+    ...acoesPadrao(jogo, s.sensRecomendada, sens),
+    baixarDados: () =>
+      baixarFeedback(brutos, {
+        tipo: 'rapido',
+        sensAtual: sens,
+        sensRecomendada: s.sensRecomendada,
+        direcao: s.direcao,
+        confianca: s.confianca,
+        origem: s.origem,
+        dpi: cfg.dpi,
+      }),
+  };
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
   // Espaço = botão principal da tela (o teste preciso, que confirma a estimativa); R = repetir com a mesma sensi
   ligarAtalhos(ctrlTela.signal, { espaco: acoes.refinar, r: acoes.repetir });
@@ -324,6 +345,7 @@ interface ProgressoRefino {
   reacoes: number[];
   todosPontos: number[];
   rodadasCurva: RodadaCurva[];
+  brutos: RodadaBruta[];
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
@@ -332,6 +354,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   const reacoes: number[] = [...(prog?.reacoes ?? [])];
   const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
   const rodadasCurva: RodadaCurva[] = [...(prog?.rodadasCurva ?? [])];
+  const brutos: RodadaBruta[] = [...(prog?.brutos ?? [])];
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
@@ -342,6 +365,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       reacoes: [...reacoes],
       todosPontos: [...todosPontos],
       rodadasCurva: [...rodadasCurva],
+      brutos: [...brutos],
     };
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
@@ -360,6 +384,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
         rodape: rodapeRodada(n - 1, total),
         curta: true,
         fecharAoFim: ultima,
+        brutos,
       });
       if (!reg) {
         const recomecar = (): void => void refinar(jogo, sensInicial);
@@ -408,7 +433,19 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     curvaVersao: CURVA_VERSAO,
   });
   const curva = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
-  const acoesRefino = acoesPadrao(jogo, fim.sens, sensInicial);
+  const acoesRefino = {
+    ...acoesPadrao(jogo, fim.sens, sensInicial),
+    baixarDados: () =>
+      baixarFeedback(brutos, {
+        tipo: 'preciso',
+        sensAtual: sensInicial,
+        sensRecomendada: fim.sens,
+        desfecho: fim.desfecho,
+        tendencia: fim.tendencia,
+        comparacoes: estado.historico,
+        dpi: cfg.dpi,
+      }),
+  };
   casca((el) =>
     telaResultadoRefino(el, jogo, estado, fim, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
   );

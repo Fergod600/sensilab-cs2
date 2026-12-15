@@ -216,6 +216,7 @@ export class RodadaMira {
       this.proximoAlvo(t);
     } else {
       a.cliquesErrados++;
+      (a.errosClique ??= []).push({ t, yaw: this.yaw, pitch: this.pitch });
       this.erros++;
       tocarErro();
       this.flash(null, true);

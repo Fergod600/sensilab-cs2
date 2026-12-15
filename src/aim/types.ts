@@ -23,6 +23,8 @@ export interface AlvoRegistro {
   /** Trajetória da mira do surgimento até o acerto (a primeira amostra é a posição inicial). */
   amostras: Amostra[];
   cliquesErrados: number;
+  /** Onde a mira estava em cada clique fora do alvo (para calibrar os robôs do simulador com dados humanos). */
+  errosClique?: Amostra[];
 }
 
 export interface FrameTracking {
