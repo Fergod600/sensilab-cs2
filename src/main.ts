@@ -1,8 +1,9 @@
 /** SensiLab CS2 — fluxo principal: Configuração → Teste → Resultado (e modo Refinar). */
 import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
-import { curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
+import { CURVA_MAX_TESTES, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
+  fecharRefino,
   iniciarRefino,
   pontosComparacaoIds,
   pontuacaoRodada,
@@ -382,19 +383,22 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     estado = registrarEtapa(estado, c, pBaixa, pAlta);
   }
 
+  // as 6 rodadas juntas (com os testes anteriores) na curva pessoal: se ela tiver certeza, decide
+  const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
+  const fim = fecharRefino(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
   const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
-  const cm1 = calcCm360(estado.centro, cfg.dpi, jogo.yaw);
+  const cm1 = calcCm360(fim.sens, cfg.dpi, jogo.yaw);
   const d = estado.delta * 2;
   adicionarHistorico({
     tipo: 'refino',
     jogoId: jogo.id,
     dpi: cfg.dpi,
     sensAtual: sensInicial,
-    sensRecomendada: estado.centro,
-    faixa: [estado.centro * (1 - d), estado.centro * (1 + d)],
+    sensRecomendada: fim.sens,
+    faixa: [fim.sens * (1 - d), fim.sens * (1 + d)],
     cm360Atual: cm0,
     cm360Recomendado: cm1,
-    direcao: estado.centro < sensInicial ? 'reduzir' : estado.centro > sensInicial ? 'aumentar' : 'manter',
+    direcao: fim.sens < sensInicial ? 'reduzir' : fim.sens > sensInicial ? 'aumentar' : 'manter',
     confianca: tudoRaw ? 'alta' : 'baixa',
     rawInput: tudoRaw,
     reacaoMs: estatisticas(reacoes)?.mediana ?? null,
@@ -404,9 +408,9 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     curvaVersao: CURVA_VERSAO,
   });
   const curva = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
-  const acoesRefino = acoesPadrao(jogo, estado.centro, sensInicial);
+  const acoesRefino = acoesPadrao(jogo, fim.sens, sensInicial);
   casca((el) =>
-    telaResultadoRefino(el, jogo, estado, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
+    telaResultadoRefino(el, jogo, estado, fim, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
   );
   // Espaço (e R) = outro teste preciso, a partir da sensi que ele achou
   ligarAtalhos(ctrlTela.signal, { espaco: acoesRefino.refinar, r: acoesRefino.refinar });

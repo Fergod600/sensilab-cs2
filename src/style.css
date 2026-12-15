@@ -1853,3 +1853,24 @@ kbd {
 .popup-rever[open] > summary {
   color: var(--text);
 }
+
+/* ===== HUD da rodada legível (análise do vídeo de 15/12) =====
+   O texto do topo sumia no céu claro do mapa, e o aviso de tela cheia do Chrome (~45–95 px do topo, nos primeiros
+   segundos) cobria "Prepare-se · Rodada 1 de 6". O HUD desce para fora do aviso e ganha um fundo escuro. */
+.mira-hud {
+  top: 104px;
+  padding: 8px 20px;
+  border-radius: var(--r-md);
+  background: color-mix(in oklch, var(--black) 55%, transparent);
+  backdrop-filter: blur(4px);
+}
+.mira-hud .hud-bloco,
+.mira-hud .hud-rotulo {
+  color: var(--text);
+  opacity: 0.85;
+}
+/* o aviso da bola amarela fica preso logo abaixo do HUD (que cresce com a altura da tela) */
+.mira-centro:has(.mira-aviso) {
+  top: calc(130px + 6.5vh);
+  transform: translate(-50%, 0);
+}

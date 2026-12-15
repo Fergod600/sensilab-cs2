@@ -1,5 +1,5 @@
 /** Tela de resultado: o número para colocar no jogo, um motivo em uma frase e o histórico. */
-import type { EstadoRefino, EtapaRefino, Sugestao } from '../analysis/suggest';
+import type { EstadoRefino, EtapaRefino, FimRefino, Sugestao } from '../analysis/suggest';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
 import { sensiMedia } from '../analysis/media';
@@ -83,6 +83,7 @@ export function telaResultadoRefino(
   raiz: HTMLElement,
   jogo: GameProfile,
   e: EstadoRefino,
+  fim: FimRefino,
   sensInicial: number,
   dpi: number,
   rawInput: boolean,
@@ -92,7 +93,7 @@ export function telaResultadoRefino(
   curva: CurvaPessoal | null = null,
 ): void {
   const c = jogo.sensi.casas;
-  const v = sensJogo(e.centro, c);
+  const v = sensJogo(fim.sens, c);
   const firme = curva?.confianca === 'alta';
   const proximo = firme
     ? `Sua curva pessoal já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
@@ -101,8 +102,8 @@ export function telaResultadoRefino(
        firme e a sugestão mais segura.`;
   raiz.innerHTML = `
     <div class="coluna">
-      ${blocoNoJogo(jogo, e.centro, sensInicial, dpi)}
-      <p class="motivo">Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.</p>
+      ${blocoNoJogo(jogo, fim.sens, sensInicial, dpi)}
+      <p class="motivo">${motivoRefino(fim, e.historico.length, v)}</p>
       ${blocoReacao(reacao, historico)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
       ${blocoComparacoes(e.historico, c)}
@@ -112,10 +113,28 @@ export function telaResultadoRefino(
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
-      ${blocoCurva(jogo, curva, dpi, e.centro)}
+      ${blocoCurva(jogo, curva, dpi, fim.sens)}
       ${blocoHistorico(jogo, historico)}
     </div>`;
   ligarAcoes(raiz, acoes);
+}
+
+/**
+ * Por que o teste preciso ficou nesta sensi, sem afirmar o que não aconteceu: quando todas as comparações empatam,
+ * a sensi final nem foi jogada, então não dá para dizer que ela "foi a melhor".
+ */
+export function motivoRefino(fim: FimRefino, comparacoes: number, v: string): string {
+  if (fim.desfecho === 'curva')
+    return `Cada comparação sozinha não bastou para decidir. Juntando as ${comparacoes * 2} rodadas com os seus testes
+      anteriores, a sua curva pessoal mostra que você rende melhor perto de <strong>${v}</strong>.`;
+  if (fim.desfecho === 'empate') {
+    const lado = fim.tendencia === 'baixa' ? 'mais baixa' : fim.tendencia === 'alta' ? 'mais alta' : null;
+    const nuance = lado
+      ? ` Nas ${comparacoes} comparações a sensi ${lado} foi um pouco melhor, mas sem diferença clara.`
+      : '';
+    return `As sensis que você testou renderam parecido: você já está numa faixa boa. Pode manter <strong>${v}</strong>.${nuance}`;
+  }
+  return 'Entre as sensis que você testou, essa foi a que você acertou mais rápido e com mais precisão.';
 }
 
 /**

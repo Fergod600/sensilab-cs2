@@ -669,3 +669,45 @@ export function registrarEtapa(
 export function refinoConcluido(e: EstadoRefino): boolean {
   return e.etapa >= e.maxEtapas;
 }
+
+/** Como terminou o teste preciso, para a tela explicar sem dizer o que não aconteceu. */
+export type DesfechoRefino =
+  /** alguma comparação teve vencedora */
+  | 'venceu'
+  /** todas empataram: as sensis renderam parecido, a pessoa já está numa faixa boa */
+  | 'empate'
+  /** a curva pessoal (este teste + os anteriores) tinha certeza de que o resultado estava fora do platô */
+  | 'curva';
+
+export interface FimRefino {
+  sens: number;
+  desfecho: DesfechoRefino;
+  /** todas as comparações penderam para o mesmo lado, sem nenhuma passar no teste (só no empate) */
+  tendencia: 'baixa' | 'alta' | null;
+}
+
+/**
+ * Fecha o teste preciso. Cada comparação tem só ~8 pares de alvos e enxerga apenas diferenças grandes; juntas, as
+ * 6 rodadas entram na curva pessoal. Se a curva tem certeza (≥ CURVA_P_MUDAR) de que o centro ficou fora do platô,
+ * ela decide, como no teste rápido. Senão, vale o centro do teste.
+ */
+export function fecharRefino(
+  e: EstadoRefino,
+  curva: CurvaPessoal | null,
+  dpi: number,
+  jogo: GameProfile,
+): FimRefino {
+  const casas = jogo.sensi.casas;
+  const naFaixa = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
+  const pelaCurva = recomendacaoDaCurva(curva, calcCm360(e.centro, dpi, jogo.yaw));
+  if (pelaCurva && !pelaCurva.noPlato) {
+    const sens = naFaixa(sensFromCm360(pelaCurva.cm, dpi, jogo.yaw));
+    if (sens !== naFaixa(e.centro)) return { sens, desfecho: 'curva', tendencia: null };
+  }
+  const empates = e.historico.filter((p) => p.escolhida !== p.baixa && p.escolhida !== p.alta);
+  if (!e.historico.length || empates.length < e.historico.length) return { sens: e.centro, desfecho: 'venceu', tendencia: null };
+  const baixaMelhor = e.historico.every((p) => p.pontosBaixa > p.pontosAlta);
+  const altaMelhor = e.historico.every((p) => p.pontosAlta > p.pontosBaixa);
+  const tendencia = e.historico.length >= 2 && (baixaMelhor || altaMelhor) ? (baixaMelhor ? 'baixa' : 'alta') : null;
+  return { sens: e.centro, desfecho: 'empate', tendencia };
+}
