@@ -13,6 +13,8 @@ import {
   pontosPorAlvo,
   semAquecimento,
   testeT,
+  testeTPareado,
+  pontosComparacaoIds,
   iniciarRefino,
   pontuacaoRodada,
   refinoConcluido,
@@ -246,6 +248,33 @@ describe('estudo da NVIDIA aplicado', () => {
   it('refino: diferença clara escolhe o lado vencedor', () => {
     const e = registrarEtapa(iniciarRefino(2), 2, [5, 5.2, 4.9, 5.1, 5, 4.8], [6, 6.2, 5.9, 6.1, 6, 5.8]);
     expect(e.centro).toBe(3);
+  });
+
+  it('refino pareado: compara cada alvo com ele mesmo e tira a diferença entre alvos', () => {
+    // alvos muito diferentes entre si (2 a 9 pontos), mas a sensi alta é sempre ~10% melhor no mesmo alvo
+    const base = [2, 9, 4, 7, 3, 8, 5, 6];
+    const baixa = base.map((p, i) => ({ id: i + 3, pontos: p }));
+    const alta = base.map((p, i) => ({ id: i + 3, pontos: p * (1.1 + (i % 2 ? 0.02 : -0.02)) }));
+    const nums = (x: { pontos: number }[]): number[] => x.map((p) => p.pontos);
+    expect(Math.abs(testeT(nums(baixa), nums(alta)))).toBeLessThan(1); // Welch não vê
+    const par = testeTPareado(baixa, alta);
+    expect(par.n).toBe(8);
+    expect(par.t).toBeGreaterThan(5);
+    expect(registrarEtapa(iniciarRefino(2), 2, baixa, alta).centro).toBe(3);
+  });
+
+  it('refino pareado: só entram alvos acertados nas duas rodadas', () => {
+    const a = [{ id: 3, pontos: 5 }, { id: 4, pontos: 6 }, { id: 5, pontos: 4 }, { id: 6, pontos: 5 }];
+    const b = [{ id: 3, pontos: 5.1 }, { id: 5, pontos: 4.2 }, { id: 6, pontos: 4.9 }, { id: 9, pontos: 7 }];
+    expect(testeTPareado(a, b).n).toBe(3);
+    expect(testeTPareado(a.slice(0, 2), b.slice(0, 2))).toEqual({ t: 0, n: 1 });
+  });
+
+  it('pontosComparacaoIds guarda o id do alvo e dá os mesmos pontos', () => {
+    const alvos = lote(PERFEITO);
+    const ids = pontosComparacaoIds(alvos);
+    expect(ids.map((p) => p.pontos)).toEqual(pontosComparacao(alvos));
+    expect(ids.map((p) => p.id)).toEqual(semAquecimento(alvos).filter((a) => a.acertou).map((a) => a.id));
   });
 });
 

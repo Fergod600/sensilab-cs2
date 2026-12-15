@@ -292,7 +292,8 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   if (limitado.limitou) {
     s.avisos.push(
       `O teste pedia uma sensi ${fatorBruto > 1 ? 'maior' : 'menor'}, mas isso deixaria o giro ${fatorBruto > 1 ? 'abaixo de 20' : 'acima de 80'} cm/360, ` +
-        'fora da faixa em que os jogadores têm o melhor desempenho no estudo da NVIDIA. A sugestão parou no limite da faixa.',
+        'fora da faixa em que os jogadores têm o melhor desempenho no estudo da NVIDIA. A sugestão parou no limite da faixa. ' +
+        'O teste preciso compara o seu desempenho direto e não tem esse limite: use-o para conferir.',
     );
   }
   return s;
@@ -450,14 +451,44 @@ export function pontosPorAlvo(alvos: readonly MetricasAlvo[], trk: MetricasTrack
  * A escala bate com `pontosPorAlvo(alvos, null)` ÷ 0,7, mas só serve para comparar rodadas entre si.
  */
 export function pontosComparacao(alvos: readonly MetricasAlvo[]): number[] {
+  return pontosComparacaoIds(alvos).map((p) => p.pontos);
+}
+
+/** Pontos de comparação de um alvo, com o id do alvo no roteiro (para parear as duas sensis da etapa). */
+export interface PontoAlvo {
+  id: number;
+  pontos: number;
+}
+
+/** O mesmo que `pontosComparacao`, guardando o id de cada alvo. */
+export function pontosComparacaoIds(alvos: readonly MetricasAlvo[]): PontoAlvo[] {
   const v = semAquecimento(alvos).filter((a) => a.acertou && a.tempoMs > 0);
   if (!v.length) return [];
   const reacaoTipica = mediana(v.map((a) => a.reacaoMs).filter((x): x is number => x !== null));
   return v.map((a) => {
     const movMs = Math.max(MOV_MIN_MS, a.tempoMs - (a.reacaoMs ?? reacaoTipica));
     const penal = 1 - (0.5 * a.cliquesErrados) / (a.cliquesErrados + 1);
-    return (a.dificuldade / (movMs / 1000)) * penal;
+    return { id: a.id, pontos: (a.dificuldade / (movMs / 1000)) * penal };
   });
+}
+
+/**
+ * Teste t pareado: as duas sensis da etapa jogam o mesmo roteiro, então cada alvo é comparado com ele mesmo na
+ * outra sensi (log da razão dos pontos). Isso tira do ruído a diferença entre alvos (distância, tipo, posição), que
+ * no teste de Welch dominava a variância. Só entram alvos acertados nas duas rodadas.
+ * Retorna t > 0 quando `b` é melhor que `a`, e o número de pares.
+ */
+export function testeTPareado(a: readonly PontoAlvo[], b: readonly PontoAlvo[]): { t: number; n: number } {
+  const pb = new Map(b.map((p) => [p.id, p.pontos]));
+  const d: number[] = [];
+  for (const p of a) {
+    const x = pb.get(p.id);
+    if (x !== undefined && x > 0 && p.pontos > 0) d.push(Math.log(x / p.pontos));
+  }
+  if (d.length < 3) return { t: 0, n: d.length };
+  const m = media(d);
+  const v = d.reduce((s, x) => s + (x - m) ** 2, 0) / (d.length - 1);
+  return { t: v > 0 ? m / Math.sqrt(v / d.length) : 0, n: d.length };
 }
 
 /**
@@ -523,20 +554,29 @@ export function sensDaEtapa(e: EstadoRefino, casas: number): { baixa: number; al
 }
 
 /**
- * Registra uma etapa. Aceita a pontuação média de cada sensi ou, de preferência, as pontuações por alvo
- * (`pontosPorAlvo`): aí a etapa só escolhe um lado se a diferença passar no teste t (|t| ≥ REFINO_T_MIN).
+ * Registra uma etapa. Aceita a pontuação média de cada sensi, as pontuações por alvo (teste t de Welch) ou, como
+ * faz o app, as pontuações com o id do alvo (`pontosComparacaoIds`, teste t pareado). Com pontuações, a etapa só
+ * escolhe um lado se a diferença passar no teste t (|t| ≥ REFINO_T_MIN).
  */
 export function registrarEtapa(
   e: EstadoRefino,
   casas: number,
-  baixaPts: number | readonly number[],
-  altaPts: number | readonly number[],
+  baixaPts: number | readonly number[] | readonly PontoAlvo[],
+  altaPts: number | readonly number[] | readonly PontoAlvo[],
   tMin: number = REFINO_T_MIN,
 ): EstadoRefino {
   const { baixa, alta } = sensDaEtapa(e, casas);
-  const pontosBaixa = typeof baixaPts === 'number' ? baixaPts : media(baixaPts);
-  const pontosAlta = typeof altaPts === 'number' ? altaPts : media(altaPts);
-  const t = typeof baixaPts === 'number' || typeof altaPts === 'number' ? undefined : testeT(baixaPts, altaPts);
+  const valores = (p: number | readonly number[] | readonly PontoAlvo[]): number =>
+    typeof p === 'number' ? p : media(p.map((x) => (typeof x === 'number' ? x : x.pontos)));
+  const pontosBaixa = valores(baixaPts);
+  const pontosAlta = valores(altaPts);
+  const comIds = (p: unknown): p is readonly PontoAlvo[] => Array.isArray(p) && typeof p[0] === 'object';
+  const t =
+    typeof baixaPts === 'number' || typeof altaPts === 'number'
+      ? undefined
+      : comIds(baixaPts) && comIds(altaPts)
+        ? testeTPareado(baixaPts, altaPts).t
+        : testeT(baixaPts as readonly number[], altaPts as readonly number[]);
   const maior = Math.max(pontosBaixa, pontosAlta);
   const empate =
     maior <= 0 ||

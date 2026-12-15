@@ -247,6 +247,12 @@ Ajuste na população larga (seed 42), validação em três outras (larga, estre
 - O centro em 40 cm (e não 52, mediana dos pros) é porque 40 vem de desempenho medido (NVIDIA) e 52 de preferência; o
   próprio estudo da NVIDIA mostrou que a preferência não acerta melhor que a faixa geral.
 
+### O ponto fraco: quem tem o ótimo lento
+Na população simulada com ótimo lento, a perda vinha quase toda da regra, não da trava (decisão 65). Nem a
+resolução da mão (Casiez) nem a velocidade da mão, numa rodada ou em duas, conseguiram separar essas pessoas sem
+piorar as outras. O que funcionou foi medir melhor o desempenho em si, o método da NVIDIA: o teste preciso passou a
+comparar cada alvo com ele mesmo nas duas sensis (teste t pareado).
+
 ## Tempo de reação (aba "Tempo de reação")
 
 | Valor | Uso na app | Fonte |

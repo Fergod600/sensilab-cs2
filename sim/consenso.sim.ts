@@ -12,6 +12,10 @@ import type { PerfilJogador } from '../src/sim/jogador';
 
 const out = (s: string): void => console.log(s);
 const media = (v: number[]): number => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+const mediana = (v: number[]): number => {
+  const o = [...v].sort((a, b) => a - b);
+  return o.length ? (o[(o.length - 1) >> 1]! + o[o.length >> 1]!) / 2 : 0;
+};
 const pond = (v: number[], w: number[]): number => {
   const sw = w.reduce((a, b) => a + b, 0);
   return sw ? v.reduce((a, x, i) => a + x * w[i]!, 0) / sw : 0;
@@ -28,6 +32,10 @@ interface Bruto {
   corrPond: number;
   corrMicro: number;
   maoP90: number;
+  /** log2(p90 da velocidade de pico da mão nos flicks ÷ 50 cm/s) */
+  maoLog: number;
+  /** log2(espalhamento lateral do fim do movimento principal, em cm de mão ÷ 0,05) */
+  latLog: number;
 }
 function brutos(alvos: MetricasAlvo[], cm: number): Bruto | null {
   const v = semAquecimento(alvos).filter((a) => a.acertou);
@@ -46,18 +54,17 @@ function brutos(alvos: MetricasAlvo[], cm: number): Bruto | null {
     corrPond: Math.log2(pond(v.map((a) => a.correcoes), v.map((a) => a.dificuldade)) + 0.25),
     corrMicro: Math.log2(media(mi.map((a) => a.correcoes)) + 0.25),
     // Casiez et al. 2008: limite do braço ~150 cm/s; o sinal começa em 100 cm/s
+    maoLog: Math.log2(Math.max(mao[Math.floor(0.9 * (mao.length - 1))] ?? 10, 10) / 50),
+    latLog: Math.log2(Math.max((mediana(v.map((a) => Math.abs(a.erroLateral))) * 1.4826 * cm) / 360, 1e-3) / 0.05),
     maoP90: Math.max(0, Math.min(1, ((mao[Math.floor(0.9 * (mao.length - 1))] ?? 0) - 100) / 50)),
   };
 }
 
 const CONJUNTOS: Record<string, (b: Bruto) => number[]> = {
-  'anterior: centro+over': (b) => [1, b.centro, b.over],
   'atual: centro+over ponderado': (b) => [1, b.centro, b.overPond],
-  'centro+over micro+flick': (b) => [1, b.centro, b.overMicro, b.overFlick],
-  'centro+overPond+corrPond': (b) => [1, b.centro, b.overPond, b.corrPond],
-  'centro+overPond+mão': (b) => [1, b.centro, b.overPond, b.maoP90],
-  'fora+overPond+mão': (b) => [1, b.fora, b.overPond, b.maoP90],
-  'fora+overPond+corrPond+mão': (b) => [1, b.fora, b.overPond, b.corrPond, b.maoP90],
+  'centro+overPond+maoLog': (b) => [1, b.centro, b.overPond, b.maoLog],
+  'centro+overPond+maoLog+latLog': (b) => [1, b.centro, b.overPond, b.maoLog, b.latLog],
+  'centro+overPond+maoLog·centro': (b) => [1, b.centro, b.overPond, b.maoLog, b.maoLog * b.centro],
 };
 
 function resolver(X: number[][], y: number[]): number[] {

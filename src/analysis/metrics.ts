@@ -41,6 +41,10 @@ export interface MetricasAlvo {
   dificuldade: number;
   /** Do alvo aparecer até o fim do movimento principal (ms). */
   fimPrincipalMs: number;
+  /** Onde o movimento principal parou em relação ao centro do alvo, no eixo do movimento (°): + passou, − faltou. */
+  erroFimPrincipal: number;
+  /** Desvio lateral do fim do movimento principal em relação ao eixo até o alvo (°). */
+  erroLateral: number;
 }
 
 /** Índice de dificuldade de Fitts (formulação de Shannon, MacKenzie 1992), em bits. */
@@ -157,6 +161,7 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
   const maxProj = proj.reduce((m, v) => Math.max(m, v), -Infinity);
   const overshoot = Math.max(0, maxProj - (D + r));
   const projFim = proj[iFim] ?? 0;
+  const pFim = pts[iFim];
   const undershoot = Math.max(0, D - r - projFim);
 
   const limiarArranque = Math.max(0.15 * pico, 8);
@@ -216,6 +221,8 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
     picoVel: pico,
     dificuldade: indiceDificuldade(D, r),
     fimPrincipalMs: (pts[iFim]?.t ?? ultimo.t) - alvo.tInicio,
+    erroFimPrincipal: projFim - D,
+    erroLateral: pFim ? -pFim.x * uy + pFim.y * ux : 0,
   };
 }
 

@@ -64,6 +64,12 @@ describe('metricasAlvo', () => {
     expect(m.eficiencia).toBeCloseTo(1, 1);
   });
 
+  it('erro do fim do movimento principal: negativo quando para antes, ~0 de lado sem desvio lateral', () => {
+    const m = metricasAlvo(alvoSintetico(30, 1.5, [{ ate: 0.7, dur: 250, pausa: 80 }, { ate: 1, dur: 150, pausa: 60 }]))!;
+    expect(m.erroFimPrincipal).toBeCloseTo(-(m.undershoot + m.raio), 5);
+    expect(Math.abs(m.erroLateral)).toBeLessThan(0.01);
+  });
+
   it('funciona para alvos à esquerda (yaw negativo) e atravessando ±180°', () => {
     const a = alvoSintetico(20, 1.5, [{ ate: 1.2, dur: 200, pausa: 80 }, { ate: 1, dur: 120, pausa: 40 }]);
     const espelhado = {

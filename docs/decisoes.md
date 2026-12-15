@@ -246,3 +246,24 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       ela deixa a regra apoiada só no que os estudos concordam e protege o caso de sensi baixa com a mão no limite.
     - Nas gravações: de qualquer sensi testada (26,6 a 59,7 cm), a sugestão vai para 34–45 cm; os dois testes em
       1,46 dão "manter".
+65. **Ótimo lento: teste preciso pareado** (plano do ponto fraco da decisão 64).
+    - Diagnóstico (`sim/lento.sim.ts`): de quem tem o ótimo acima de 80 cm, a trava 20–80 custa só 2,9% (o melhor
+      possível dentro dela), mas a regra perdia 9,7% porque parava em 30–50 cm. O ótimo lento existe mesmo com a mão
+      limitada a 150 cm/s (5 de 20 jogadores acima de 80 cm), então não é defeito do simulador.
+    - O que mais acompanha o ótimo no simulador é a velocidade máxima do braço (r = 0,6–0,7). A resolução da mão
+      (Casiez), medida pelo espalhamento do fim do movimento principal, quase não acompanha (r ≈ 0–0,3;
+      `sim/resolucao.sim.ts`). Os campos `erroFimPrincipal` e `erroLateral` ficam nas métricas, fora da regra.
+    - Testados e descartados (`sim/consenso.sim.ts`, `sim/historico.sim.ts`):
+      - velocidade da mão como termo contínuo: ótimo lento 5,3% → 4,3%, mas larga e estreita pioram 0,3 ponto;
+      - somar o teste anterior em outra sensi (overshoot e mão nos dois): ótimo lento 5,7% → 5,0%, as outras pioram
+        0,1;
+      - trava da mão em 150 em vez de 100 cm/s: resultado idêntico (quase nunca dispara).
+      Com uma rodada só, os sinais batem num teto: o erro vem da diferença entre pessoas, não do ruído.
+    - **Adotado:** no teste preciso as duas sensis da etapa jogam o mesmo roteiro, então cada alvo é comparado com
+      ele mesmo (teste t pareado do log da razão dos pontos, `testeTPareado`). Tira do ruído a diferença entre
+      alvos, sem custar tempo. Validação (`sim/validacao.sim.ts`): rápido × 2 + preciso no ótimo lento 5,1% → 4,6%
+      (p90 13,6% → 11,6%); rápido × 1 + preciso na larga 4,2% → 3,9%; estreita igual. Rodadas maiores (15–20 alvos)
+      e passo que não encolhe depois de uma vitória ajudaram menos que isso (`sim/preciso.sim.ts`).
+    - Nas gravações: a 3ª etapa (1,16 × 1,46) passa de t = 1,17 (Welch) para 1,64 (pareado) e o preciso termina em
+      1,46 em vez de 1,3, a mesma sensi em que os dois testes rápidos dão "manter".
+    - Quando a sugestão para em 80 cm, o aviso agora indica o teste preciso para conferir (ele não tem a trava).

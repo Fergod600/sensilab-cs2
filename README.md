@@ -108,7 +108,9 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
   para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
   limitado pela velocidade da mão.
 - **Teste preciso**: compara sensi ÷ 1,5 e × 1,5, depois passos menores; a pontuação usa só o tempo de movimento
-  (sem a reação), e cada etapa só troca de sensi se a diferença passar num teste t; senão mantém a atual.
+  (sem a reação). As duas sensis jogam os mesmos alvos e cada alvo é comparado com ele mesmo (teste t pareado);
+  a etapa só troca de sensi se a diferença passar no teste, senão mantém a atual. É o caminho para quem tem o
+  ótimo fora do comum, porque mede o desempenho direto e não depende da faixa de 20–80 cm/360.
 - Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
   comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 
