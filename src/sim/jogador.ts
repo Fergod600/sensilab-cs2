@@ -214,6 +214,7 @@ export function simularRodada(p: PerfilJogador, o: OpcoesSim): RodadaSimulada {
           break;
         }
         alvo.cliquesErrados++;
+        (alvo.errosClique ??= []).push({ t, yaw, pitch });
         continue;
       }
       const hCm = dGraus * cmPorGrau;
@@ -244,6 +245,7 @@ export function simularRodada(p: PerfilJogador, o: OpcoesSim): RodadaSimulada {
           break;
         }
         alvo.cliquesErrados++;
+        (alvo.errosClique ??= []).push({ t, yaw, pitch });
       }
       esperar(Math.round(PAUSA_MS * (0.8 + 0.4 * rng())), alvo);
     }

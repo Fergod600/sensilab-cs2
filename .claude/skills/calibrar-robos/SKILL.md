@@ -58,9 +58,12 @@ testador baixa e manda por conta própria.
 
 ### 1. Guardar os arquivos
 
-Copie cada arquivo para `dados/humanos/<jogadorId>/` (crie a pasta). `dados/` está no .gitignore: são testes de
-pessoas e ficam só nesta máquina. Não apague os originais em Downloads. Arquivos sem `jogadorId`: pergunte de quem
-são; os do autor ficam em `dados/humanos/autor/`.
+Copie cada arquivo para `dados/humanos/<pessoa>/` (crie a pasta). **A pasta é a pessoa**: os scripts juntam tudo o que
+está numa pasta, seja qual for o `jogadorId`. Pessoa nova: use o `jogadorId` como nome da pasta. A mesma pessoa
+pode chegar com outro `jogadorId` (outro navegador, ou o site em outro endereço, como o preview local em
+localhost:4173, que tem dados próprios): se o arquivo parecer de alguém que já tem pasta (mesma configuração, mesmo
+jeito de mirar), pergunte ao usuário antes de juntar. `dados/` está no .gitignore: são testes de pessoas e ficam só
+nesta máquina. Não apague os originais em Downloads. Os testes do autor ficam em `dados/humanos/autor/`.
 
 ### 2. Comparar a pessoa com os robôs
 
@@ -68,7 +71,7 @@ são; os do autor ficam em `dados/humanos/autor/`.
 npx vite-node .claude/skills/calibrar-robos/scripts/comparar.ts dados/humanos/<id>
 ```
 
-(Para arquivos sem `jogadorId`: `--sem-id <id>` antes das pastas. Leva poucos segundos.)
+(Leva poucos segundos. Para arquivos fora de `dados/humanos` e sem `jogadorId`: `--sem-id <id>` antes deles.)
 
 Mostra, para cada traço, o humano, o robô base, a faixa p10–p90 dos robôs padrão e o robô já ajustado à pessoa (se
 existir). `⚠` = a pessoa está fora de 90% dos robôs. A segunda tabela mostra como os traços **mudam com o cm/360**:

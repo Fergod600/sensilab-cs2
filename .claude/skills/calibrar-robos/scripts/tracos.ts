@@ -185,11 +185,15 @@ export function roboNasRodadas(p: PerfilJogador, rodadas: RodadaArquivo[], semen
   });
 }
 
-/** Agrupa as rodadas por pessoa (jogadorId do arquivo; arquivos sem id ficam com `semId`). */
+/**
+ * Agrupa as rodadas por pessoa. Dentro de dados/humanos, a PASTA é a pessoa (a mesma pessoa pode ter vários
+ * jogadorId: outro navegador ou outro endereço do site). Fora dela, vale o jogadorId; sem id, `semId`.
+ */
 export function porPessoa(arquivos: ArquivoLido[], semId: string): Map<string, { rodadas: RodadaArquivo[] }> {
   const m = new Map<string, { rodadas: RodadaArquivo[] }>();
   for (const a of arquivos) {
-    const id = a.jogadorId ?? semId;
+    const pasta = a.caminho.replace(/\\/g, '/').match(/dados\/humanos\/([^/]+)\//)?.[1];
+    const id = pasta ?? a.jogadorId ?? semId;
     const g = m.get(id) ?? { rodadas: [] };
     g.rodadas.push(...a.rodadas);
     m.set(id, g);
