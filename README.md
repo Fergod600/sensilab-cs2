@@ -159,3 +159,9 @@ copiado): [threejs-aim-trainer](https://github.com/freddysae0/threejs-aim-traine
 [WebFPSci](https://github.com/NVlabs/WebFPSci) (MIT).
 
 Este projeto não tem relação com a Valve nem com outros aim trainers.
+
+## Créditos de imagem
+
+A foto de fundo da interface (`src/assets/fundo-app.webp`) é da **[HLTV.org](https://www.hltv.org/)**, e todos os
+direitos pertencem à HLTV e aos fotografados. Ela está aqui só como inspiração visual durante o desenvolvimento: não
+é de uso livre e será trocada antes de qualquer uso público ou comercial. Este projeto não tem relação com a HLTV.
