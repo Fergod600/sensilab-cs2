@@ -19,6 +19,7 @@ import { mapaDaRodada, precarregarMapas, sortearMapa, sortearMapasPreciso, type 
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
+import { ligarFundoRolagem } from './ui/rolagem';
 import { JOGOS, type GameProfile } from './core/games';
 import { calcCm360, sensFromCm360 } from './core/sensitivity';
 import {
@@ -65,10 +66,10 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
   app.innerHTML = `
     <div class="wrap">
       <header class="topo">
-        <div class="marca">
+        <a class="marca" href="./" aria-label="SensiLab: voltar ao início" title="Voltar ao início">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v9M16 20v9M3 16h9M20 16h9" stroke="var(--yellow)" stroke-width="3.2"/><rect x="14.5" y="14.5" width="3" height="3" fill="var(--white)"/></svg>
           SensiLab
-        </div>
+        </a>
         <nav class="abas" aria-label="Testes">
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
           <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Reação</button>
@@ -89,6 +90,14 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
     definirSom(!somLigado());
     pintarSom();
     if (somLigado()) tocarAcerto();
+  });
+  // logo e nome: voltam para a tela inicial (ctrl/meio-clique abrem em outra aba pelo href)
+  app.querySelector<HTMLAnchorElement>('.marca')!.addEventListener('click', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return;
+    ev.preventDefault();
+    history.replaceState(null, '', location.pathname + location.search);
+    window.scrollTo({ top: 0 });
+    mostrarConfig();
   });
   app.querySelectorAll<HTMLButtonElement>('.aba').forEach((b) =>
     b.addEventListener('click', () => {
@@ -490,6 +499,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   // Espaço (e R) = outro teste preciso, a partir da sensi que ele achou
   ligarAtalhos(ctrlTela.signal, { espaco: acoesRefino.refinar, r: acoesRefino.refinar });
 }
+
+ligarFundoRolagem();
 
 // gravação das rodadas brutas para análise (só em desenvolvimento): botões aparecem já ao abrir a página
 if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.pintar());

@@ -8,6 +8,7 @@ import { relativoCurva, type CurvaPessoal } from '../analysis/curva';
 import { calcCm360, sensFromCm360 } from '../core/sensitivity';
 import type { Estatisticas } from '../reaction/reacao';
 import { esc } from './fmt';
+import { revelarAoRolar } from './rolagem';
 
 export interface AcoesResultado {
   testarSugerida: () => void;
@@ -81,6 +82,7 @@ export function telaResultado(
       ${blocoHistorico(jogo, historico, s.curva)}
     </div>`;
   ligarAcoes(raiz, acoes);
+  revelarAoRolar(raiz);
 }
 
 export function telaResultadoRefino(
@@ -123,6 +125,7 @@ export function telaResultadoRefino(
       ${blocoHistorico(jogo, historico, curva)}
     </div>`;
   ligarAcoes(raiz, acoes);
+  revelarAoRolar(raiz);
 }
 
 /**

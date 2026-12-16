@@ -2333,3 +2333,40 @@ kbd {
 .cmp-lado.venceu .cmp-trilho > span {
   background: var(--accent);
 }
+
+/* rolagem: a foto e a camada escura dela sobem junto com a página, na metade da velocidade do texto (dá a
+   sensação de descer); a borda de baixo vira degradê, e o preto (fundo do html) vai tomando a tela até cobrir tudo.
+   --rolagem-px, --rolagem-fator e --rolagem vêm de src/ui/rolagem.ts; com "reduzir movimento", a foto rola junto
+   com a página (fator 1). Os blocos abaixo da
+   primeira tela aparecem deslizando; o logo e o nome voltam ao início. */
+body::before,
+body::after {
+  transform: translate3d(0, calc(var(--rolagem-px, 0) * var(--rolagem-fator, 0.55) * -1px), 0);
+  will-change: transform;
+}
+body::before {
+  /* só a foto ganha a borda em degradê: a camada escura de cima continua inteira e segue cobrindo a marca d'água */
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  opacity: calc(1 - var(--rolagem, 0) * 0.6);
+}
+.revelar {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s ease-out;
+}
+.revelar.visivel {
+  opacity: 1;
+  transform: none;
+}
+a.marca {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 6px;
+}
+a.marca:hover {
+  color: var(--yellow);
+}
