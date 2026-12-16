@@ -20,7 +20,7 @@
  *   nunca sai de 20–80 cm/360. Sensi alta → mais correções e menos acerto; sensi baixa → giro limitado pela mão.
  * - Casiez et al. 2008: ganho alto aumenta o overshoot; ganho baixo esbarra na velocidade máxima do braço.
  * - Elliott et al. 2004: parar antes do alvo é estratégia, não sinal de sensi; o undershoot ficou de fora.
- * - Coeficientes ajustados com jogadores simulados (src/sim/, sim/consenso.sim.ts) numa população e validados em
+ * - Coeficientes ajustados com jogadores simulados (numa bateria de testes à parte, fora deste repositório) numa população e validados em
  *   outras (docs/decisoes.md, itens 58–64).
  * - Gravações reais (decisão 63): cliques fora, inclinação pico × distância e atraso no tracking se mostraram
  *   hábitos do jogador, iguais em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
@@ -41,7 +41,7 @@ export const FAIXA_OTIMA_CM: readonly [number, number] = [20, 80];
 export const CENTRO_CM = 40;
 
 /**
- * Coeficientes da estimativa (ajuste em sim/consenso.sim.ts, população larga seed 42, jogadores com pressa no
+ * Coeficientes da estimativa (ajuste na bateria de testes, população larga seed 42, jogadores com pressa no
  * clique). Somar cliques fora, inclinação ou correções não melhorou a validação. Tirar o termo do centro (puxar só
  * quem está fora de 20–80) piorou a perda média de ~2% para ~3,3% depois de 2 testes. A velocidade da mão como
  * termo ganhou peso com o sinal trocado (no simulador, mão rápida = braço rápido, não braço no limite), então ela
@@ -70,7 +70,7 @@ export type Direcao = 'reduzir' | 'aumentar' | 'manter';
 export type Confianca = 'baixa' | 'media' | 'alta';
 
 /**
- * Sinais de uma rodada que acompanham a distância até a sensi ótima (escolhidos com o simulador, ver sim/sinais.sim.ts):
+ * Sinais de uma rodada que acompanham a distância até a sensi ótima (escolhidos com o simulador da bateria de testes):
  * - correcoesLog: log2(correções por alvo + 0,25); sobe com sensi alta (informativo, fora da estimativa).
  * - overshoot: fração dos alvos em que a mira passou da borda; sobe com sensi alta (Casiez et al. 2008).
  * - overshootPond: o mesmo, com cada alvo pesando pela dificuldade de Fitts (bits). Os estudos concordam que a sensi
@@ -599,7 +599,7 @@ export interface EstadoRefino {
 
 /**
  * Passo inicial do teste preciso: ÷1,5 e ×1,5 na 1ª etapa, depois ±25% e ±12,5%. Com ±15% (antes) as duas sensis
- * caíam quase sempre no mesmo platô e o teste não saía do lugar (ver sim/preciso.sim.ts).
+ * caíam quase sempre no mesmo platô e o teste não saía do lugar (no simulador da bateria de testes).
  */
 export const REFINO_DELTA_INICIAL = 0.5;
 export const REFINO_ETAPAS = 3;
@@ -608,7 +608,7 @@ export const REFINO_EMPATE = 0.03;
 /**
  * |t| mínimo para considerar que uma sensi venceu. Dentro da faixa ótima o desempenho é quase plano (NVIDIA) e, com
  * ~8 alvos por rodada e cliques fora variando entre rodadas, diferenças de 1 erro-padrão ainda são ruído. Com 1,5 o
- * simulador mexeu menos à toa (sim/preciso.sim.ts) e a etapa mantém o centro quando não há diferença clara.
+ * simulador mexeu menos à toa (na bateria de testes) e a etapa mantém o centro quando não há diferença clara.
  */
 export const REFINO_T_MIN = 1.5;
 

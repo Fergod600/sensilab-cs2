@@ -1,5 +1,8 @@
 # Pesquisa — SensiLab CS2
 
+> Os experimentos citados aqui (`sim/*.sim.ts`, `src/sim/`) ficam numa bateria de testes à parte, fora deste
+> repositório, que usa o código do app como ele está aqui.
+
 Data da pesquisa: 2026-12-14. Toda constante usada no código está listada aqui com fonte.
 
 ## 1. Fórmula de sensibilidade do CS2 (Source 2)

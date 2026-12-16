@@ -1,5 +1,8 @@
 # Registro de decisões
 
+> Os experimentos citados aqui (`sim/*.sim.ts`, `src/sim/`) ficam numa bateria de testes à parte, fora deste
+> repositório, que usa o código do app como ele está aqui.
+
 Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode ser revista.
 
 1. **Stack: Vite + TypeScript strict + Vitest, sem framework de UI** (Three.js foi usado até a decisão 34). Three.js dá `PerspectiveCamera`

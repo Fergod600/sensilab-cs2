@@ -11,9 +11,8 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
-    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "sim", "vite.config.ts", "vitest.sim.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"]
 }

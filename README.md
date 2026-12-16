@@ -96,7 +96,7 @@ A lógica usa só o que os estudos têm em comum (tabela completa em [`docs/pesq
 
 Isso vira uma estimativa de quanto o cm/360 está longe do seu ótimo. O ajuste por rodada vai até **dobrar ou cortar
 pela metade** a sensi, e abaixo de ~15% a sugestão é manter. Os pesos foram ajustados e validados com jogadores
-simulados (`src/sim/`, `sim/`) e conferidos com gravações reais: partindo de 8 a 150 cm/360, 2 testes rápidos levam
+simulados (numa bateria de testes à parte, fora deste repositório) e conferidos com gravações reais: partindo de 8 a 150 cm/360, 2 testes rápidos levam
 75–88% dos casos para o platô de desempenho do próprio jogador, com perda média de ~2%.
 
 Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), seção 8):
