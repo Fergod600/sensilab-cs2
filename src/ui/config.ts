@@ -131,7 +131,7 @@ export function telaConfig(
         <div class="acoes acoes-col">
           <button type="button" class="btn btn-prim b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span><em class="selo">Recomendado</em> ${DURACAO_PRECISO}</span></button>
           <button type="button" class="btn b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>~20 s</span></button>
-          <p class="dica escolha-teste"><strong>Preciso:</strong> compara sensis vizinhas nos mesmos alvos, em 6 rodadas, e crava a sua. <strong>Rápido:</strong> 20 alvos e uma primeira estimativa.</p>
+          <p class="dica escolha-teste"><strong>Preciso:</strong> compara sensis nos mesmos alvos, em 14 rodadas, e crava a sua. <strong>Rápido:</strong> 20 alvos e uma primeira estimativa.</p>
         </div>
       </form>
       <details class="calib">

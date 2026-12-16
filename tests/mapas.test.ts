@@ -15,19 +15,18 @@ describe('mapas do teste', () => {
     expect(sortearMapa(undefined, () => 0.9999).id).toBe('mapa-3');
   });
 
-  it('o segundo mapa do preciso nunca repete o primeiro', () => {
+  it('o preciso usa os três mapas, sem repetir', () => {
     for (const a of [0, 0.4, 0.7, 0.99]) {
       for (const b of [0, 0.5, 0.99]) {
-        const [m1, m2] = sortearMapasPreciso(seq(a, b));
-        expect(m2.id).not.toBe(m1.id);
+        const ids = sortearMapasPreciso(seq(a, b)).map((m) => m.id);
+        expect(new Set(ids).size).toBe(3);
       }
     }
   });
 
-  it('rodadas 1 a 4 no primeiro mapa, 5 e 6 no segundo', () => {
-    const mapas = sortearMapasPreciso(seq(0, 0));
-    expect([1, 2, 3, 4, 5, 6].map((n) => mapaDaRodada(mapas, n).id)).toEqual([
-      mapas[0].id, mapas[0].id, mapas[0].id, mapas[0].id, mapas[1].id, mapas[1].id,
-    ]);
+  it('troca de mapa a cada 4 rodadas e volta ao primeiro depois do terceiro', () => {
+    const m = sortearMapasPreciso(seq(0, 0)).map((x) => x.id);
+    const porRodada = Array.from({ length: 14 }, (_, i) => mapaDaRodada(sortearMapasPreciso(seq(0, 0)), i + 1).id);
+    expect(porRodada).toEqual([m[0], m[0], m[0], m[0], m[1], m[1], m[1], m[1], m[2], m[2], m[2], m[2], m[0], m[0]]);
   });
 });

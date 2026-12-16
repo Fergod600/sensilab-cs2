@@ -37,9 +37,10 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    cálculo e era difícil de seguir no navegador; veja a decisão 67.)
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, uma frase com o
    motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
-4. **Teste preciso (~1min20)**: 3 etapas de 2 rodadas (uma sensi menor e outra maior), cada rodada com 14 bolas
-   vermelhas. Depois de cada etapa a próxima vai para perto do seu melhor provável, e o teste já termina com uma
-   sugestão: o passo é pequeno quando ainda há dúvida e cresce a cada teste feito em sequência.
+4. **Teste preciso (~3 min)**: 7 etapas de 2 rodadas (uma sensi menor e outra maior), cada rodada com 14 bolas
+   vermelhas. Depois de cada etapa a próxima vai para perto do seu melhor provável, e um teste só já chega à
+   sugestão que antes pedia 3 testes seguidos. Só se a sugestão ficar decidida antes do fim (quase nunca: certeza
+   total), o teste oferece terminar ali; o padrão é continuar, porque as rodadas que faltam afinam a faixa.
 5. **Sensi média**: com 2 ou mais testes, "Seus testes" mostra uma média ponderada das sensis recomendadas nos últimos
    10 testes. Os testes precisos e os de melhor desempenho pesam mais (passe o mouse num teste para ver o peso dele).
 
@@ -108,9 +109,9 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
 - **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
   para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
   limitado pela velocidade da mão.
-- **Teste preciso (adaptativo, decisão 69)**: cada etapa joga sensi ÷ 1,6 e × 1,6 em volta de um centro; a 1ª, em
-  volta do melhor provável dos testes anteriores (ou da sensi atual), e as seguintes em volta do pico da curva
-  refeita com as rodadas já jogadas. A pontuação usa só o tempo de movimento (sem a reação). No fim, a sugestão anda
+- **Teste preciso (adaptativo, decisões 69 e 70)**: 7 etapas; cada uma joga sensi ÷ r e × r em volta de um centro.
+  A 1ª, com r = 2,4, em volta do melhor provável dos testes anteriores (ou da sensi atual); as seguintes em volta do
+  pico da curva refeita com as rodadas já jogadas, com r maior quando o pico ainda é incerto (1,5 a 2,6). A pontuação usa só o tempo de movimento (sem a reação). No fim, a sugestão anda
   da sensi atual na direção do pico, numa fração igual à certeza de que a sensi atual está fora da faixa boa
   (mudanças menores que 3% viram "mantenha"). É o caminho para quem tem o ótimo fora do comum, porque mede o
   desempenho direto e não depende da faixa de 20–80 cm/360.

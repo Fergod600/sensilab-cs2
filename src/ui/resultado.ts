@@ -101,8 +101,8 @@ export function telaResultadoRefino(
   const proximo = firme
     ? `Sua faixa de sensi já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
        para acompanhar.`
-    : `Cada teste preciso entra na sua faixa de sensi. Mais um, com <strong>${v}</strong>, joga em volta do seu melhor
-       provável e deixa a sugestão mais certeira.`;
+    : `Jogue alguns dias com <strong>${v}</strong> e refaça o teste preciso depois: cada teste entra na sua faixa de
+       sensi e deixa a sugestão mais firme.`;
   raiz.innerHTML = `
     <div class="coluna">
       ${blocoNoJogo(jogo, fim.sens, sensInicial, dpi)}
@@ -113,7 +113,7 @@ export function telaResultadoRefino(
       ${blocoCurva(jogo, curva, dpi, fim.sens)}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
-        <button type="button" class="btn ${firme ? '' : 'btn-prim'} a-ref">Outro teste preciso com ${v} <span>${DURACAO_PRECISO}</span></button>
+        <button type="button" class="btn a-ref">Outro teste preciso com ${v} <span>${DURACAO_PRECISO}</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> outro teste preciso</p>
@@ -340,7 +340,7 @@ function blocoConfirmar(sens: string): string {
     </ol>
     <p>Uma rodada só varia bastante: dois testes rápidos na mesma sensi podem dar números diferentes.
     O teste preciso começa em <strong>${sens}</strong> e compara com as sensis vizinhas nos <strong>mesmos alvos</strong>,
-    em 6 rodadas, até achar a sua. Ele também monta a sua faixa de sensi.</p>
+    em 14 rodadas, até achar a sua. Ele também monta a sua faixa de sensi.</p>
   </section>`;
 }
 

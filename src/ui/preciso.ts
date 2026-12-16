@@ -3,16 +3,21 @@
  * o aviso de que a sensi muda a cada rodada) e o rodapé do convite "Clique para começar".
  */
 import { SEQ_COMPLETA, SEQ_CURTA } from '../aim/timeline';
+import { PRECISO_ETAPAS } from '../analysis/preciso';
 import { confirmarInstrucoes } from './instrucoes';
 
 /**
  * Duração média de uma rodada do teste preciso: 14 alvos × ~0,72 s (gravações reais) + contagem e clique para
- * começar ≈ 13 s; 6 rodadas ≈ 1min20.
+ * começar ≈ 13 s; 14 rodadas ≈ 3 min.
  */
 export const SEGUNDOS_POR_RODADA = 13;
 
-/** Duração do teste preciso inteiro, arredondada a 10 s, para os botões ("~1min20"). */
-export const DURACAO_PRECISO = `~${duracao(Math.round((6 * SEGUNDOS_POR_RODADA) / 10) * 10)}`;
+/** Rodadas do teste preciso (7 etapas de 2, decisão 70). */
+export const RODADAS_PRECISO = PRECISO_ETAPAS * 2;
+
+/** Duração do teste preciso inteiro, arredondada a 10 s, para os botões ("~3 min"). */
+export const DURACAO_PRECISO = `~${duracao(Math.round((RODADAS_PRECISO * SEGUNDOS_POR_RODADA) / 10) * 10)}`;
+
 
 /**
  * Ritmo: a sugestão do teste rápido lê quanto a mira passa do alvo; quem joga devagar demais quase não passa e o
@@ -37,7 +42,7 @@ export function confirmarRapido(): Promise<boolean> {
 export function confirmarPreciso(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste preciso',
-    `6 rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de 1 minuto e 20`,
+    `${RODADAS_PRECISO} rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de 3 minutos`,
     null,
     {
       aviso:
@@ -49,9 +54,45 @@ export function confirmarPreciso(): Promise<boolean> {
   );
 }
 
-/** "1min15" ou "45 s". */
+/** "1min15", "3 min" ou "45 s". */
 function duracao(s: number): string {
-  return s >= 60 ? `${Math.floor(s / 60)}min${String(s % 60).padStart(2, '0')}` : `${s} s`;
+  if (s < 60) return `${s} s`;
+  return s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)}min${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * A sugestão ficou decidida antes do fim (quase nunca: certeza total e as últimas etapas concordando). Continuar é o
+ * principal, porque as rodadas que faltam ainda afinam a faixa; terminar ali é a opção. Esc ou clique fora = continuar.
+ */
+export function telaDecidida(sens: string, restantes: number): Promise<'continuar' | 'terminar'> {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'popup';
+  dlg.setAttribute('aria-labelledby', 'popup-titulo');
+  dlg.innerHTML = `
+    <h2 id="popup-titulo">Sua sugestão já está decidida: ${sens}</h2>
+    <p class="popup-aviso">Com as rodadas que você jogou, a sugestão não deve mudar. Se continuar, as
+      ${restantes} rodadas que faltam deixam a sua faixa de sensi mais precisa.</p>
+    <div class="popup-acoes">
+      <button type="button" class="btn b-terminar">Terminar agora</button>
+      <button type="button" class="btn btn-prim b-continuar" autofocus>Continuar o teste (${restantes} rodadas)</button>
+    </div>`;
+  document.body.append(dlg);
+  return new Promise((resolve) => {
+    let escolha: 'continuar' | 'terminar' = 'continuar';
+    dlg.querySelector('.b-terminar')!.addEventListener('click', () => {
+      escolha = 'terminar';
+      dlg.close();
+    });
+    dlg.querySelector('.b-continuar')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      resolve(escolha);
+    });
+    dlg.showModal();
+  });
 }
 
 /** Rodapé do convite antes de cada rodada: o que já foi feito, quanto falta e que Esc pausa. */

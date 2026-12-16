@@ -14,7 +14,7 @@ import {
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
-import { fecharPreciso, iniciarPreciso, registrarEtapaPreciso } from './analysis/preciso';
+import { fecharPreciso, iniciarPreciso, registrarEtapaPreciso, sugestaoDecidida } from './analysis/preciso';
 import { mapaDaRodada, precarregarMapas, sortearMapa, sortearMapasPreciso, type Mapa } from './aim/mapas';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
@@ -38,9 +38,9 @@ import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
 import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
 import { telaReacao } from './ui/reacao';
-import { RODAPE_RAPIDO, confirmarPreciso, rodapeRodada } from './ui/preciso';
+import { RODAPE_RAPIDO, confirmarPreciso, rodapeRodada, telaDecidida } from './ui/preciso';
 import { arquivoFeedback, baixarJson, nomeArquivo, rodadaBruta, type ResultadoBruto, type RodadaBruta } from './storage/brutos';
-import { telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
+import { sensJogo, telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
 
 const app = document.getElementById('app')!;
 const palco = document.getElementById('mira')!;
@@ -337,8 +337,10 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
 /* ---------- modo refinar (estilo PSA) ---------- */
 
 /**
- * Refino: 3 etapas × 2 rodadas curtas de 14 alvos (cerca de 1 minuto e 20 no total). A tela do teste fica aberta entre as
- * rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias.
+ * Refino: até 7 etapas × 2 rodadas curtas de 14 alvos (cerca de 3 minutos no total, decisão 70). A tela do teste fica
+ * aberta entre as rodadas; cada rodada começa com um clique (exigência do pointer lock), sem telas intermediárias. Só
+ * quando a sugestão fica decidida antes do fim (critério muito rígido, `sugestaoDecidida`: quase nunca) aparece uma
+ * tela no meio, uma vez, para terminar ali ou continuar até o fim.
  * O DPI nunca muda: só a sensibilidade varia.
  */
 /** O que o teste preciso já guardou: as etapas (comparações) terminadas. Uma etapa pela metade é jogada de novo. */
@@ -349,8 +351,10 @@ interface ProgressoRefino {
   todosPontos: number[];
   rodadasCurva: RodadaCurva[];
   brutos: RodadaBruta[];
-  /** mapa das rodadas 1–4 e das 5–6 (retomar mantém os mesmos) */
-  mapas: [Mapa, Mapa];
+  /** ordem dos mapas (troca a cada 4 rodadas; retomar mantém a mesma) */
+  mapas: Mapa[];
+  /** sugestão que sairia ao fim de cada etapa (para ver se as últimas concordam) */
+  sugestoes: number[];
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
@@ -361,6 +365,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
   const rodadasCurva: RodadaCurva[] = [...(prog?.rodadasCurva ?? [])];
   const brutos: RodadaBruta[] = [...(prog?.brutos ?? [])];
+  const sugestoes: number[] = [...(prog?.sugestoes ?? [])];
+  let perguntou = false;
   const mapas = prog?.mapas ?? sortearMapasPreciso();
   precarregarMapas(mapas);
   const c = jogo.sensi.casas;
@@ -375,6 +381,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       rodadasCurva: [...rodadasCurva],
       brutos: [...brutos],
       mapas,
+      sugestoes: [...sugestoes],
     };
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
@@ -418,9 +425,20 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     estado = tudoRaw
       ? registrarEtapaPreciso(estado, pBaixa, pAlta, rodadasCurva, rodadasDoHistorico(lerHistorico(), jogo.id), cfg.dpi, jogo)
       : registrarEtapa(estado, c, pBaixa, pAlta);
+    if (!tudoRaw || refinoConcluido(estado)) continue;
+    // a sugestão já está decidida? (raro: só com certeza total e as últimas etapas concordando)
+    const curvaAgora = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
+    const agora = fecharPreciso(estado, curvaAgora, cfg.dpi, jogo);
+    const decidida = sugestaoDecidida(curvaAgora, agora, rodadasCurva.length, cfg.dpi, jogo, sugestoes);
+    sugestoes.push(agora.sens);
+    if (!decidida || perguntou) continue;
+    perguntou = true;
+    await fecharPalco();
+    // continuar é o padrão: as rodadas que faltam ainda afinam a faixa
+    if ((await telaDecidida(sensJogo(agora.sens, c), (estado.maxEtapas - estado.etapa) * 2)) === 'terminar') break;
   }
 
-  // as 6 rodadas juntas (com os testes anteriores) na curva pessoal: se ela tiver certeza, decide
+  // as rodadas do teste juntas (com os testes anteriores) na curva pessoal decidem a sugestão (passo parcial)
   const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
   const fim = fecharPreciso(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
   const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);

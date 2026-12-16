@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { curvaPessoal } from '../src/analysis/curva';
 import {
+  PRECISO_DECISAO,
+  PRECISO_ETAPAS,
   PRECISO_MUDANCA_MIN,
+  sugestaoDecidida,
   PRECISO_RAZOES,
   fecharPreciso,
   iniciarPreciso,
@@ -13,6 +16,7 @@ import { CS2 } from '../src/core/games';
 import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
 import type { RodadaCurva } from '../src/storage/history';
 import { motivoRefino } from '../src/ui/resultado';
+import { DURACAO_PRECISO, RODADAS_PRECISO } from '../src/ui/preciso';
 
 const RUIDO = [1.05, 0.95, 1.02, 0.97, 1.06, 0.94, 1.01, 0.99];
 const sens = (cm: number): number => Math.round(sensFromCm360(cm, 800, CS2.yaw) * 100) / 100;
@@ -88,4 +92,30 @@ describe('teste preciso adaptativo', () => {
     expect(t).toContain('<strong>1.35</strong>');
     expect(t).toContain('<strong>1.20</strong>');
   });
+});
+
+describe('teste preciso longo (decisão 70)', () => {
+  it('tem 14 rodadas e o botão diz ~3 min', () => {
+    expect(PRECISO_ETAPAS).toBe(7);
+    expect(RODADAS_PRECISO).toBe(14);
+    expect(iniciarPreciso(1.5, [], 800, CS2).maxEtapas).toBe(7);
+    expect(DURACAO_PRECISO).toBe('~3 min');
+  });
+
+  it('só declara a sugestão decidida com rodadas suficientes, certeza e as últimas etapas concordando', () => {
+    const c = curvaPessoal(historico40())!;
+    const fim = fecharPreciso({ ...iniciarPreciso(sens(40), [], 800, CS2), etapa: 5 }, c, 800, CS2);
+    const iguais = Array.from({ length: PRECISO_DECISAO.concordam }, () => fim.sens);
+    // poucas rodadas
+    expect(sugestaoDecidida(c, fim, PRECISO_DECISAO.minRodadas - 2, 800, CS2, iguais)).toBe(false);
+    // etapas anteriores discordando
+    expect(sugestaoDecidida(c, fim, 10, 800, CS2, iguais.map((v) => v * 1.2))).toBe(false);
+    // sem as etapas anteriores
+    expect(sugestaoDecidida(c, fim, 10, 800, CS2, [])).toBe(false);
+    // sem curva
+    expect(sugestaoDecidida(null, fim, 10, 800, CS2, iguais)).toBe(false);
+    // curva nítida, sensi no pico, etapas concordando: decidida
+    expect(sugestaoDecidida(c, fim, 10, 800, CS2, iguais)).toBe(true);
+  });
+
 });

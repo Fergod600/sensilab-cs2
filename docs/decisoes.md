@@ -374,3 +374,45 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - **Dados reais** (autor, 5 testes, `scripts/faixa-real.ts`): o 1º teste já sugere 1,30 → 1,42 (pico 1,63,
       certeza 0,39) e o 2º 1,19 → 1,46; do 3º em diante o pico fica em 1,29 e a sugestão é "mantenha" (faixa
       1,12–1,48). Os passos parciais ficaram dentro da faixa final; o passo inteiro teria ido a 1,63–1,70, fora dela.
+70. **Um teste preciso só, de até 14 rodadas (~3 min).**
+    - **Pedido**: com a decisão 69, a melhor sugestão só vinha depois de 2 ou 3 testes precisos seguidos, o que cansa.
+      Agora é um teste só, mais longo, que chega lá sozinho.
+    - **Régua nova na bateria de testes** (`curvaVerdadeiraFina`, `robos/avaliar.ts`): a curva verdadeira de 12
+      rodadas por ponto tinha ruído do tamanho das perdas medidas. O ótimo dela, medido de novo com outra semente, já
+      "perdia" 3,0–3,4%. A nova usa 48 rodadas por ponto e suavização gaussiana de σ = 0,4 log2 (cache em `cache/`),
+      e esse ruído caiu para 0,1–0,5%. Os números abaixo usam a régua nova; nas decisões anteriores as comparações
+      eram pareadas (mesma régua para todas as variantes), então a ordem entre elas vale, mas as perdas absolutas
+      eram infladas.
+    - **Limite do cálculo** (`scripts/limite-curva.ts`): com uma grade ideal de 7 sensis centrada no ótimo, a perda da
+      curva fica em 0,4–0,6% e não cai com mais rodadas (14, 28, 56 ou 112). O erro do pico (~0,3–0,5 log2) vem da
+      pontuação, que não é exatamente o desempenho verdadeiro: mais rodadas não o corrigem. Por isso 14 rodadas bastam.
+    - **Onde jogar** (`PRECISO_ESPACO`, `src/analysis/preciso.ts`): a 1ª etapa a ÷/× 2,4 e as seguintes a
+      r = 2^(0,5 + 1,5·σ), entre 1,5 e 2,6, em que σ é o desvio do pico da curva (do intervalo p10–p90). Espaçar mais
+      ganhou de 1,6 fixo em todas as populações (pontos dos dois lados, longe do pico, medem melhor onde ele está). A
+      escolha pelo desempenho esperado das curvas sorteadas e passo inteiro até o pico não ganharam.
+    - **Perda média** (`sim/sequencial.sim.ts`, régua nova):
+      | População | 3 testes de 6 (antes) | 1 teste, 10 rodadas | 1 teste, 14 rodadas |
+      |---|---|---|---|
+      | estreita | 0,8 | 0,6 | 0,5 |
+      | larga | 0,9 | 0,8 | 0,8 |
+      | ótimo lento | 1,2 | 0,8 | 0,7 |
+      | humana | 1,2 | 1,1 | 1,1 |
+      O p90 também cai (ex.: ótimo lento 2,7 → 1,6%). Em `sim/validacao.sim.ts` (régua antiga): 2,4 / 2,5 / 2,8% →
+      1,7 / 2,3 / 1,8%.
+    - **Sugestão decidida antes do fim** (`sugestaoDecidida`, `PRECISO_DECISAO`): de propósito, quase nunca. O
+      teste deve usar todas as rodadas para afinar a sugestão e a faixa. Só a partir de 10 rodadas, quando:
+      - a sugestão está no platô em ≥ 99% das curvas sorteadas;
+      - a certeza sobre a sensi anterior está num extremo (≤ 1% ou ≥ 99%);
+      - as sugestões das 2 etapas anteriores são as mesmas (diferença < 3%).
+      Nos robôs, disparou em 0% dos testes; com deriva de ±1% por rodada (aprendizado ou cansaço), em ~0,5%. Regras
+      mais frouxas disparavam mais, mas erravam: com 2% e 2% e 8 rodadas, 0–2%; sem a concordância das etapas, a
+      sugestão final mudava em 14–50% das vezes em que disparava.
+      A tela aparece uma vez só. O botão principal é "Continuar o teste"; "Terminar agora" é a opção. Uma versão com
+      treino da sensi sugerida nas rodadas restantes foi descartada a pedido do usuário.
+    - **Aquecimento e cansaço**: nos testes reais do autor (`scripts/ordem-rodadas.ts`, 19 rodadas em 3 testes) a
+      tendência com a ordem da rodada foi +0,5% por rodada (erro-padrão 1,1%), ou seja, nenhuma. Com deriva simulada de
+      ±1% por rodada a perda quase não muda (±0,1 ponto), porque a ordem dentro de cada par alterna e cada par joga o
+      mesmo roteiro. A curva não ganhou um termo para a ordem.
+    - **App**: `PRECISO_ETAPAS` = 7. O HUD mostra "Rodada X de 14". Os botões mostram "~3 min". Os 3 mapas são
+      embaralhados e trocam a cada 4 rodadas (`mapaDaRodada`). O convite para outro teste preciso deixou de ser o botão
+      principal.
