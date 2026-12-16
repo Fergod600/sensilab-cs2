@@ -8,11 +8,10 @@
  * movimento de mão (θ / (sensi × m_yaw) counts).
  */
 import type { Projecao } from '../core/fov';
-import fundoUrl from '../assets/fundo-quadro.jpg';
 
 const RAD = Math.PI / 180;
-/** Proporção da imagem de fundo (1200 × 675). */
-const PROPORCAO_FUNDO = 1200 / 675;
+/** Proporção das imagens de fundo (mapas em 16:9, ver mapas.ts). */
+const PROPORCAO_FUNDO = 16 / 9;
 
 export class QuadroMira {
   private readonly quadro: HTMLElement;
@@ -32,6 +31,7 @@ export class QuadroMira {
     raiz: HTMLElement,
     private readonly projecao: Projecao,
     private readonly esticado: boolean,
+    fundoUrl: string,
   ) {
     this.meioH = projecao.hfov / 2;
     this.meioV = projecao.vfov / 2;

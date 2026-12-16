@@ -59,6 +59,7 @@ export async function mostrarCena(
   resolucao?: [number, number],
 ): Promise<void> {
   const { QuadroMira } = await import('../aim/quadro');
+  const { sortearMapa } = await import('../aim/mapas');
   const { calcProjecao } = await import('../core/fov');
   const [w, h] = resolucao ?? (modo === 'nativo' ? [1920, 1080] : [1280, 960]);
   const res = { largura: w, altura: h };
@@ -69,7 +70,7 @@ export async function mostrarCena(
     'beforeend',
     `<div class="mira-hud"><span class="hud-bloco">Flicks</span><span class="hud-tempo">12,4</span><span class="hud-rotulo">${w}×${h} ${modo} · janela ${window.innerWidth}×${window.innerHeight}</span></div>`,
   );
-  const q = new QuadroMira(palco, p, modo === 'esticado');
+  const q = new QuadroMira(palco, p, modo === 'esticado', sortearMapa().url);
   if (location.hash.includes('aviso')) {
     // tela de preparo da bola amarela
     palco.insertAdjacentHTML(

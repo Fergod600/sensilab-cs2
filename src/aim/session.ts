@@ -47,6 +47,8 @@ export interface OpcoesRodada {
   rodape?: string;
   /** Preset de treino (roteiro e estilo dos flicks). */
   preset?: PresetTreino;
+  /** Imagem de fundo do quadro (um dos mapas de mapas.ts). */
+  fundo: string;
 }
 
 /** Só mexe no DOM quando o texto muda (o loop roda a cada quadro). */
@@ -115,7 +117,7 @@ export class RodadaMira {
 
   /** Inicia a rodada. Deve ser chamado a partir de um clique (pointer lock exige gesto do usuário). */
   async iniciar(): Promise<RegistroRodada> {
-    this.cena = new QuadroMira(this.raiz, this.o.projecao, this.o.esticado);
+    this.cena = new QuadroMira(this.raiz, this.o.projecao, this.o.esticado, this.o.fundo);
     this.cena.posicionarMira(0, 0);
     try {
       this.raw = (await this.esperarCliqueETravar()).raw;

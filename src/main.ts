@@ -16,6 +16,7 @@ import {
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
+import { mapaDaRodada, precarregarMapas, sortearMapa, sortearMapasPreciso, type Mapa } from './aim/mapas';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
@@ -164,6 +165,7 @@ async function executarRodada(
   jogo: GameProfile,
   sens: number,
   preset: PresetTreino,
+  mapa: Mapa,
   o: OpcoesExecucao = {},
 ): Promise<RegistroRodada | null> {
   const projecao = calcProjecao(jogo, { largura: cfg.largura, altura: cfg.altura }, cfg.modo, proporcaoMonitor());
@@ -189,6 +191,7 @@ async function executarRodada(
     fatorCalibracao: cfg.fatorCalibracao,
     seed: preset.seed,
     preset,
+    fundo: mapa.url,
     rotulo: o.rotulo,
     titulo: o.titulo,
     rodape: o.rodape,
@@ -203,6 +206,7 @@ async function executarRodada(
       jogoId: jogo.id,
       titulo: o.titulo ?? null,
       preset: { id: preset.id, nome: preset.nome, seed: preset.seed },
+      mapa: mapa.id,
       config: { ...cfg, proporcaoMonitor: proporcaoMonitor(), projecao },
     };
     o.brutos?.push(rodadaBruta(meta, r));
@@ -280,7 +284,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
 async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   const v = sens.toFixed(jogo.sensi.casas);
   const brutos: RodadaBruta[] = [];
-  const reg = await executarRodada(jogo, sens, proximoPreset(), {
+  const reg = await executarRodada(jogo, sens, proximoPreset(), sortearMapa(), {
     rotulo: `Sensi ${v}`,
     titulo: `Teste rápido · sensi ${v}`,
     rodape: RODAPE_RAPIDO,
@@ -346,6 +350,8 @@ interface ProgressoRefino {
   todosPontos: number[];
   rodadasCurva: RodadaCurva[];
   brutos: RodadaBruta[];
+  /** mapa das rodadas 1–4 e das 5–6 (retomar mantém os mesmos) */
+  mapas: [Mapa, Mapa];
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
@@ -355,6 +361,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
   const rodadasCurva: RodadaCurva[] = [...(prog?.rodadasCurva ?? [])];
   const brutos: RodadaBruta[] = [...(prog?.brutos ?? [])];
+  const mapas = prog?.mapas ?? sortearMapasPreciso();
+  precarregarMapas(mapas);
   const c = jogo.sensi.casas;
 
   while (!refinoConcluido(estado)) {
@@ -366,6 +374,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       todosPontos: [...todosPontos],
       rodadasCurva: [...rodadasCurva],
       brutos: [...brutos],
+      mapas,
     };
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
@@ -378,7 +387,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       const ultima = estado.etapa === estado.maxEtapas - 1 && i === 1;
       const n = estado.etapa * 2 + i + 1;
       const total = estado.maxEtapas * 2;
-      const reg = await executarRodada(jogo, sens, preset, {
+      const reg = await executarRodada(jogo, sens, preset, mapaDaRodada(mapas, n), {
         rotulo: `Rodada ${n} de ${total}`,
         titulo: `Teste preciso: rodada ${n} de ${total}`,
         rodape: rodapeRodada(n - 1, total),
