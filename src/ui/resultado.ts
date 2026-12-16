@@ -145,7 +145,14 @@ export function porQueRefino(
       `Você jogou ${jogadas.length} rodadas. Em cada uma a mira tinha uma velocidade diferente, de bem lenta
       (${s(Math.min(...jogadas))}) a bem rápida (${s(Math.max(...jogadas))}), sem você saber qual.`,
     );
-  passos.push('Em cada rodada medimos quanto tempo você levou para acertar cada bola e quantas vezes errou o clique.');
+  // a curva junta este teste com os anteriores: sem dizer isso, o passo 3 cita sensis que não aparecem no passo 1
+  const anteriores = curva ? curva.testes - 1 : 0;
+  passos.push(
+    'Em cada rodada medimos quanto tempo você levou para acertar cada bola e quantas vezes errou o clique.' +
+      (anteriores > 0
+        ? ` Junto com este, entram ${anteriores === 1 ? 'o seu teste preciso anterior' : `os seus ${anteriores} testes anteriores`}.`
+        : ''),
+  );
   passos.push(conclusaoRefino(fim, etapas.length, sensInicial, curva, dpi, jogo));
   return `<section class="por-que">
     <p class="rotulo">Por que este número?</p>
@@ -199,7 +206,8 @@ export function conclusaoRefino(
     const rapida = cmAntes < cmMin;
     const ponta = rapida ? cmMin : cmMax;
     const qual = rapida ? 'mais rápida' : 'mais lenta';
-    return `${inicio} A sua ${antes} é ${qual} que todas as que você jogou: na ${qual} delas
+    const todas = curva.testes > 1 ? 'todas as que você já jogou nos seus testes' : 'todas as que você jogou';
+    return `${inicio} A sua ${antes} é ${qual} que ${todas}: na ${qual} delas
       (${s(sensFromCm360(ponta, dpi, jogo.yaw))}) você já rendeu ${quanto(ponta)}, por isso a sugestão é <strong>${v}</strong>.`;
   }
   return `${inicio} Com a sua ${antes} você rendeu ${quanto(cmAntes)}, por isso a sugestão é <strong>${v}</strong>.`;

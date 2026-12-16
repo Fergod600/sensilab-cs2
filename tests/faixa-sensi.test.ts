@@ -106,11 +106,11 @@ describe('resultado do teste preciso em linguagem simples', () => {
     // testado de 20 a 80 cm/360; a sensi de antes (7 cm/360) é bem mais rápida que tudo o que foi jogado
     const fim = { sens: v40, desfecho: 'curva' as const, tendencia: null, pico: v40, certeza: 1 };
     const t = conclusaoRefino(fim, 7, sens(7), c(), 800, CS2);
-    expect(t).toContain(`A sua ${sens(7).toFixed(2)} é mais rápida que todas as que você jogou`);
+    expect(t).toContain(`A sua ${sens(7).toFixed(2)} é mais rápida que todas as que você já jogou nos seus testes`);
     expect(t).toMatch(new RegExp(`na mais rápida delas\\s+\\(${sens(20).toFixed(2)}\\) você já rendeu (\\d+% menos|um pouco menos)`));
     expect(t).not.toContain(`Com a sua ${sens(7).toFixed(2)}`);
     const lenta = conclusaoRefino(fim, 7, sens(200), c(), 800, CS2);
-    expect(lenta).toContain('é mais lenta que todas as que você jogou');
+    expect(lenta).toContain('é mais lenta que todas as que você já jogou nos seus testes');
     expect(lenta).toContain(`(${sens(80).toFixed(2)})`);
   });
 
@@ -123,5 +123,24 @@ describe('resultado do teste preciso em linguagem simples', () => {
   it('sem curva: vale o texto de antes', () => {
     const t = conclusaoRefino({ sens: 1.3, desfecho: 'empate', tendencia: null }, 3, 1.3, null, 800, CS2);
     expect(t).toContain('renderam parecido');
+  });
+});
+
+describe('resultado que junta testes anteriores', () => {
+  const etapas = [{ baixa: 0.6, alta: 1.5, pontosBaixa: 5, pontosAlta: 5, escolhida: 1 }];
+  const c = (testes: number): CurvaPessoal => ({ ...curva40(), confianca: 'alta' as const, testes });
+  const fim = { sens: sens(40), desfecho: 'curva' as const, tendencia: null, pico: sens(40), certeza: 1 };
+
+  it('o passo 2 diz que os testes anteriores entram, e o passo 3 fala "nos seus testes"', () => {
+    const html = porQueRefino(fim, etapas, sens(7), c(3), 800, CS2);
+    expect(html).toContain('Junto com este, entram os seus 2 testes anteriores.');
+    expect(html).toContain('que todas as que você já jogou nos seus testes');
+    expect(porQueRefino(fim, etapas, sens(7), c(2), 800, CS2)).toContain('o seu teste preciso anterior');
+  });
+
+  it('com um teste só, nada disso aparece', () => {
+    const html = porQueRefino(fim, etapas, sens(7), c(1), 800, CS2);
+    expect(html).not.toContain('Junto com este');
+    expect(html).toContain('que todas as que você jogou:');
   });
 });
