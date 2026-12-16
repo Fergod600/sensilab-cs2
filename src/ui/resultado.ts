@@ -185,11 +185,24 @@ export function conclusaoRefino(
   if (fim.desfecho === 'passo')
     return `Você foi melhor com a mira ${lado} que a sua ${antes}${faixa ? `, ${faixa}` : ''}. Como ainda há um pouco de
       dúvida, a sugestão anda só parte do caminho: <strong>${v}</strong>. Jogue com ela alguns dias e refaça o teste.`;
-  const rel = (x: number): number => relativoCurva(curva, calcCm360(x, dpi, jogo.yaw));
-  const perda = Math.round((1 - rel(sensInicial) / rel(fim.sens)) * 100);
-  const quanto = perda >= 1 ? `${perda}% menos` : 'um pouco menos';
-  return `Você foi melhor ${faixa ?? `com a mira ${lado}`}. Com a sua ${antes} você rendeu ${quanto}, por isso a sugestão
-    é <strong>${v}</strong>.`;
+  const relCm = (cm: number): number => relativoCurva(curva, cm);
+  const quanto = (cm: number): string => {
+    const perda = Math.round((1 - relCm(cm) / relCm(calcCm360(fim.sens, dpi, jogo.yaw))) * 100);
+    return perda >= 1 ? `${perda}% menos` : 'um pouco menos';
+  };
+  const inicio = `Você foi melhor ${faixa ?? `com a mira ${lado}`}.`;
+  // a sensi anterior pode nem ter sido jogada (o teste não sai de 20–80 cm/360): aí o número vem da ponta jogada,
+  // nunca da curva prolongada além do que foi medido
+  const cmAntes = calcCm360(sensInicial, dpi, jogo.yaw);
+  const [cmMin, cmMax] = curva.testado;
+  if (cmAntes < cmMin * 0.97 || cmAntes > cmMax * 1.03) {
+    const rapida = cmAntes < cmMin;
+    const ponta = rapida ? cmMin : cmMax;
+    const qual = rapida ? 'mais rápida' : 'mais lenta';
+    return `${inicio} A sua ${antes} é ${qual} que todas as que você jogou: na ${qual} delas
+      (${s(sensFromCm360(ponta, dpi, jogo.yaw))}) você já rendeu ${quanto(ponta)}, por isso a sugestão é <strong>${v}</strong>.`;
+  }
+  return `${inicio} Com a sua ${antes} você rendeu ${quanto(cmAntes)}, por isso a sugestão é <strong>${v}</strong>.`;
 }
 
 /**

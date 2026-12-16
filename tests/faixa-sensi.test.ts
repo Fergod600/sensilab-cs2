@@ -97,9 +97,21 @@ describe('resultado do teste preciso em linguagem simples', () => {
   });
 
   it('ir para o pico: diz quanto rendia a menos com a sensi de antes', () => {
-    const t = conclusaoRefino({ sens: v40, desfecho: 'curva', tendencia: null, pico: v40, certeza: 0.99 }, 7, sens(90), c(), 800, CS2);
-    expect(t).toMatch(new RegExp(`Com a sua ${sens(90).toFixed(2)} você rendeu \\d+% menos`));
+    const t = conclusaoRefino({ sens: v40, desfecho: 'curva', tendencia: null, pico: v40, certeza: 0.99 }, 7, sens(78), c(), 800, CS2);
+    expect(t).toMatch(new RegExp(`Com a sua ${sens(78).toFixed(2)} você rendeu \\d+% menos`));
     expect(t).toContain(`<strong>${v40.toFixed(2)}</strong>`);
+  });
+
+  it('sensi de antes que não foi jogada: o número vem da ponta jogada, sem prolongar a curva', () => {
+    // testado de 20 a 80 cm/360; a sensi de antes (7 cm/360) é bem mais rápida que tudo o que foi jogado
+    const fim = { sens: v40, desfecho: 'curva' as const, tendencia: null, pico: v40, certeza: 1 };
+    const t = conclusaoRefino(fim, 7, sens(7), c(), 800, CS2);
+    expect(t).toContain(`A sua ${sens(7).toFixed(2)} é mais rápida que todas as que você jogou`);
+    expect(t).toMatch(new RegExp(`na mais rápida delas\\s+\\(${sens(20).toFixed(2)}\\) você já rendeu (\\d+% menos|um pouco menos)`));
+    expect(t).not.toContain(`Com a sua ${sens(7).toFixed(2)}`);
+    const lenta = conclusaoRefino(fim, 7, sens(200), c(), 800, CS2);
+    expect(lenta).toContain('é mais lenta que todas as que você jogou');
+    expect(lenta).toContain(`(${sens(80).toFixed(2)})`);
   });
 
   it('passo parcial: diz o lado e que anda só parte do caminho', () => {
