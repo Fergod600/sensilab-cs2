@@ -21,7 +21,9 @@ describe('teste preciso: "como chegamos aqui"', () => {
     expect(html).toContain('Como chegamos aqui');
     expect(html.match(/<li>/g)).toHaveLength(2);
     expect(html).toContain('<span class="venceu">2.25</span>');
-    expect(html).toContain('sem diferença clara: ficou em <strong>2.25</strong>');
+    // no empate não diz que uma sensi não jogada "ficou"
+    expect(html).toContain('nenhuma foi claramente melhor');
+    expect(html).not.toContain('ficou em');
     expect(blocoComparacoes([], 2)).toBe('');
   });
 });

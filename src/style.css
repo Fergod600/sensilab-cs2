@@ -2189,3 +2189,89 @@ kbd {
 .aviso-zoom p {
   margin: 0 0 6px;
 }
+
+/* ===== resultado do teste preciso para quem nunca ouviu falar em sensi ===== */
+.no-jogo .o-que-e {
+  color: var(--text);
+  max-width: 44ch;
+  margin: 0 auto 6px;
+}
+.no-jogo .como-colocar {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  max-width: 48ch;
+  margin: 10px auto 0;
+}
+.por-que {
+  margin-top: 28px;
+}
+.por-que .rotulo {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-weight: 700;
+  font-stretch: 110%;
+}
+.pq-passos {
+  list-style: none;
+  counter-reset: passo;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.pq-passos li {
+  counter-increment: passo;
+  display: grid;
+  grid-template-columns: 1.8rem 1fr;
+  gap: 10px;
+  align-items: start;
+  color: var(--text-2);
+}
+.pq-passos li::before {
+  content: counter(passo);
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.pq-passos li:last-child {
+  color: var(--text);
+}
+.pq-passos li:last-child::before {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.pq-passos strong {
+  color: var(--yellow);
+}
+.cp-eixo-y,
+.cp-eixo-pal {
+  fill: var(--muted);
+}
+.cp-rodape .cp-conta {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.detalhes-teste {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.detalhes-teste > summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.detalhes-teste > summary:hover {
+  color: var(--text);
+}
+.detalhes-teste .comparacoes {
+  margin-top: 14px;
+}

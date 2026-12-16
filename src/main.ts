@@ -504,6 +504,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
 } else if (import.meta.env.DEV && location.hash === '#reacao-demo') {
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
+} else if (import.meta.env.DEV && location.hash.startsWith('#resultado-preciso')) {
+  const variante = location.hash.split('-').at(-1) ?? 'manter';
+  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoPreciso(el, variante)));
 } else if (import.meta.env.DEV && location.hash === '#popup') {
   mostrarConfig();
   void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes(

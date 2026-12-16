@@ -109,3 +109,51 @@ export async function mostrarDemoReacao(el: HTMLElement): Promise<void> {
     })),
   );
 }
+
+/**
+ * #resultado-preciso-manter | -pico | -passo: o resultado do teste preciso com uma curva sintética (melhor perto de
+ * 1.07 a 800 DPI, como no teste real de 16/12), partindo de 1.25 (manter), 2.00 (ir para o pico) ou 0.70.
+ */
+export async function mostrarDemoPreciso(el: HTMLElement, variante: string): Promise<void> {
+  const { comSugestao, curvaPessoal } = await import('../analysis/curva');
+  const { fecharPreciso, iniciarPreciso } = await import('../analysis/preciso');
+  const { calcCm360 } = await import('../core/sensitivity');
+  const { telaResultadoRefino } = await import('../ui/resultado');
+  const pares: [number, number][] = [[0.52, 3], [0.42, 2.77], [0.36, 2.44], [0.62, 1.68], [0.61, 1.67], [0.63, 1.66], [0.67, 1.61]];
+  const cmPico = calcCm360(1.07, 800, CS2.yaw);
+  const ruido = [1.04, 0.96, 1.02, 0.98, 1.05, 0.95, 1.01, 0.99, 1.03, 0.97, 1, 1.02];
+  const rodadas = pares.flat().map((sens, r) => {
+    const cm = calcCm360(sens, 800, CS2.yaw);
+    return {
+      cm,
+      alvos: ruido.map((f, i): [number, 0 | 1] => {
+        const micro = i % 4 === 3 ? 1 : 0;
+        return [6 * Math.exp(-0.2 * Math.log2(cm / cmPico) ** 2) * (micro ? 0.8 : 1) * f * ruido[(i + r) % ruido.length]!, micro];
+      }),
+    };
+  });
+  const curva = curvaPessoal([rodadas])!;
+  const inicial = variante === 'pico' ? 2 : variante === 'passo' ? 0.7 : 1.25;
+  const e = {
+    ...iniciarPreciso(inicial, [], 800, CS2),
+    etapa: pares.length,
+    historico: pares.map(([baixa, alta], i) => ({ baixa, alta, pontosBaixa: 5, pontosAlta: 5, escolhida: i === 3 ? baixa : i === 5 ? alta : inicial })),
+  };
+  const fim = fecharPreciso(e, curva, 800, CS2);
+  // passo parcial forçado na variante "passo" (na curva sintética a certeza sai alta demais para ele aparecer)
+  const fimVar = variante === 'passo' ? { ...fim, sens: 0.85, desfecho: 'passo' as const } : fim;
+  const nada = (): void => undefined;
+  telaResultadoRefino(
+    el,
+    CS2,
+    e,
+    fimVar,
+    inicial,
+    800,
+    true,
+    [],
+    { testarSugerida: nada, repetir: nada, refinar: nada, configurar: nada, limparHistorico: nada, baixarDados: nada },
+    estatisticas([171, 160, 175, 162, 168]),
+    comSugestao(curva, calcCm360(fimVar.sens, 800, CS2.yaw)),
+  );
+}

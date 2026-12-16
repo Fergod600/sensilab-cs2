@@ -41,6 +41,10 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    vermelhas. Depois de cada etapa a próxima vai para perto do seu melhor provável, e um teste só já chega à
    sugestão que antes pedia 3 testes seguidos. Só se a sugestão ficar decidida antes do fim (quase nunca: certeza
    total), o teste oferece terminar ali; o padrão é continuar, porque as rodadas que faltam afinam a faixa.
+   O resultado é escrito para quem nunca ouviu falar em sensi: diz o que é sensi, como colocar no jogo e, em
+   "Por que este número?", três passos (o que foi jogado, o que foi medido e a conclusão). O gráfico usa palavras
+   ("mira mais lenta / mais rápida", "melhor / pior") em vez de porcentagens, e as comparações rodada a rodada
+   ficam em "Ver detalhes do teste".
 5. **Sensi média**: com 2 ou mais testes, "Seus testes" mostra uma média ponderada das sensis recomendadas nos últimos
    10 testes. Os testes precisos e os de melhor desempenho pesam mais (passe o mouse num teste para ver o peso dele).
 
