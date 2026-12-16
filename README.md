@@ -109,9 +109,9 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
 - **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
   para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
   limitado pela velocidade da mão.
-- **Teste preciso (adaptativo, decisões 69 e 70)**: 7 etapas; cada uma joga sensi ÷ r e × r em volta de um centro.
+- **Teste preciso (adaptativo, decisões 69, 70 e 71)**: 7 etapas; cada uma joga sensi ÷ r e × r em volta de um centro.
   A 1ª, com r = 2,4, em volta do melhor provável dos testes anteriores (ou da sensi atual); as seguintes em volta do
-  pico da curva refeita com as rodadas já jogadas, com r maior quando o pico ainda é incerto (1,5 a 2,6). A pontuação usa só o tempo de movimento (sem a reação). No fim, a sugestão anda
+  pico da curva refeita com as rodadas já jogadas, com r maior quando o pico ainda é incerto (1,5 a 2,6). A pontuação usa o tempo de movimento: desconta uma reação fixa de 250 ms, porque a reação detectada em cada bola atrasa mais em sensi baixa e entortava a curva. No fim, a sugestão anda
   da sensi atual na direção do pico, numa fração igual à certeza de que a sensi atual está fora da faixa boa
   (mudanças menores que 3% viram "mantenha"). É o caminho para quem tem o ótimo fora do comum, porque mede o
   desempenho direto e não depende da faixa de 20–80 cm/360.

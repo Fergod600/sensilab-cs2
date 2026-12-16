@@ -534,14 +534,42 @@ export interface PontoAlvo {
   pontos: number;
 }
 
+/**
+ * Como os erros pesam nos pontos de comparação (mutável só para a bateria de testes):
+ * - 'alvo': cada bola perde pelos próprios cliques errados (1 erro = −25% naquela bola);
+ * - 'rodada': todas as bolas da rodada perdem pela taxa de erro da rodada (como `pontosPorAlvo`);
+ * - 'rodada+puladas': como 'rodada', com as bolas não acertadas contando como erro (como o throughput com erros da
+ *   ISO 9241-9).
+ */
+export const PONTUACAO_CURVA = {
+  modo: 'alvo' as 'alvo' | 'rodada' | 'rodada+puladas',
+  /**
+   * 'medida' = desconta a reação detectada em cada bola; 'fixa' = desconta sempre `reacaoFixaMs` (decisão 71). A
+   * detecção do início do movimento atrasa mais em sensi baixa (nos robôs humanos, +11 ms em 15 cm/360 e +47 ms em
+   * 80 cm/360): o tempo de movimento medido encolhia justamente ali e puxava a sugestão para sensis mais baixas. Com
+   * uma reação fixa o viés some (a reação não depende da sensi) e só entra um pouco de ruído.
+   */
+  reacao: 'fixa' as 'medida' | 'fixa',
+  reacaoFixaMs: 250,
+};
+
 /** O mesmo que `pontosComparacao`, guardando o id de cada alvo. */
 export function pontosComparacaoIds(alvos: readonly MetricasAlvo[]): PontoAlvo[] {
-  const v = semAquecimento(alvos).filter((a) => a.acertou && a.tempoMs > 0);
+  const usados = semAquecimento(alvos);
+  const v = usados.filter((a) => a.acertou && a.tempoMs > 0);
   if (!v.length) return [];
   const reacaoTipica = mediana(v.map((a) => a.reacaoMs).filter((x): x is number => x !== null));
+  const modo = PONTUACAO_CURVA.modo;
+  let fatorRodada = 1;
+  if (modo !== 'alvo') {
+    const erros =
+      usados.reduce((s, a) => s + a.cliquesErrados, 0) + (modo === 'rodada+puladas' ? usados.length - v.length : 0);
+    fatorRodada = 1 - (0.5 * erros) / (erros + v.length);
+  }
   return v.map((a) => {
-    const movMs = Math.max(MOV_MIN_MS, a.tempoMs - (a.reacaoMs ?? reacaoTipica));
-    const penal = 1 - (0.5 * a.cliquesErrados) / (a.cliquesErrados + 1);
+    const reacao = PONTUACAO_CURVA.reacao === 'fixa' ? PONTUACAO_CURVA.reacaoFixaMs : (a.reacaoMs ?? reacaoTipica);
+    const movMs = Math.max(MOV_MIN_MS, a.tempoMs - reacao);
+    const penal = modo === 'alvo' ? 1 - (0.5 * a.cliquesErrados) / (a.cliquesErrados + 1) : fatorRodada;
     return { id: a.id, pontos: (a.dificuldade / (movMs / 1000)) * penal };
   });
 }

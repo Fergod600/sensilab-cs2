@@ -416,3 +416,47 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     - **App**: `PRECISO_ETAPAS` = 7. O HUD mostra "Rodada X de 14". Os botões mostram "~3 min". Os 3 mapas são
       embaralhados e trocam a cada 4 rodadas (`mapaDaRodada`). O convite para outro teste preciso deixou de ser o botão
       principal.
+
+71. **Pontuação do teste preciso com reação fixa; 14 rodadas continuam necessárias.**
+    - **Pergunta**: dá para reduzir as 14 rodadas sem perder precisão? E a lógica ainda pode melhorar?
+    - **Medida mais firme** (`sim/sequencial.sim.ts`, `N_ROBOS=30`: 30 robôs × 4 inícios = 120 testes por população):
+      o teste de N rodadas é o começo do de 14, então a diferença é medida no mesmo teste (pareada, com erro-padrão).
+      Também passou a medir a faixa depois de cada etapa: largura, se contém o ótimo verdadeiro e a pior perda dentro
+      dela. A largura não muda com o número de rodadas (o teto de ±15% da decisão 68 manda nela).
+    - **Candidatas de pontuação** (`scripts/limite-curva.ts`, grade ideal de 7 sensis em volta do ótimo):
+      - penalidade de erro pela taxa da rodada, e a mesma contando as bolas puladas como erro: não melhoraram (a
+        população humana piorou de 0,4% para 0,6% em 14 rodadas). Descartadas;
+      - só para diagnóstico, a reação verdadeira do robô no lugar da detectada: na população humana a perda com 56
+        rodadas caiu de 0,5% para 0,3%. O erro estava na reação.
+    - **Por quê** (`scripts/vies-reacao.ts`): a detecção do início do movimento atrasa mais em sensi baixa. Nos
+      robôs humanos, a reação medida passa da verdadeira em 11 ms a 15 cm/360 e em 47 ms a 80 cm/360 (de 1,7% para
+      8,1% do tempo de movimento). O tempo de movimento ficava menor justamente nas sensis baixas, e a curva puxava a
+      sugestão para lá.
+    - **Mudança** (`PONTUACAO_CURVA`, `src/analysis/suggest.ts`): os pontos de comparação descontam uma reação fixa de
+      250 ms em todas as bolas, em vez da detectada. A reação não depende da sensi, então descontar um valor fixo não
+      entorta a curva. Descontar 0 ou 150 ms ficou pior que 250.
+      Diferença de perda por teste, reação fixa − detectada, nos mesmos 120 testes de 14 rodadas:
+
+      | população | Δ perda (pontos) |
+      |---|---|
+      | estreita | −0,02 ± 0,04 |
+      | larga | −0,21 ± 0,09 |
+      | ótimo lento | +0,04 ± 0,06 |
+      | humana | −0,25 ± 0,06 |
+
+      Melhora na larga e na humana, empata nas outras duas. Nos testes reais do autor (`scripts/faixa-real.ts`) a
+      sugestão final não muda (1,25) e o pico passa de 1,29 para 1,36.
+    - `CURVA_VERSAO` sobe para 2: os pontos guardados nos testes antigos usavam a reação detectada, então esses testes
+      saem da curva pessoal (o histórico continua aparecendo).
+    - **Número de rodadas**, com a pontuação nova (perda da sugestão, média e p90; % das faixas que contêm o ótimo):
+
+      | rodadas | estreita | larga | ótimo lento | humana |
+      |---|---|---|---|---|
+      | 10 | 0,57 / 1,60 / 37% | 0,84 / 1,89 / 36% | 0,97 / 2,36 / 15% | 0,75 / 2,27 / 57% |
+      | 12 | 0,57 / 1,37 / 40% | 0,80 / 2,14 / 39% | 0,91 / 2,18 / 15% | 0,76 / 2,05 / 57% |
+      | 14 | 0,52 / 1,20 / 40% | 0,78 / 1,95 / 42% | 0,86 / 2,08 / 18% | 0,79 / 1,93 / 63% |
+
+      A regra combinada era reduzir só se nada piorasse: média até +0,05 ponto, p90 até +0,1 ponto e cobertura do
+      ótimo até −2 pontos. Com 12 rodadas, o p90 piora 0,17 ponto na estreita e 0,12 na humana, e a faixa contém o
+      ótimo 6 pontos menos vezes na humana. **Ficam as 14 rodadas.**
+    - O fim antecipado continua raro: 0–3% dos testes, e nesses a sugestão final é a mesma.

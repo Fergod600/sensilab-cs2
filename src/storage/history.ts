@@ -57,7 +57,7 @@ export interface RodadaCurva {
 }
 
 /** Versão do cálculo dos pontos em `rodadas`. Suba quando `pontosComparacao` mudar de escala. */
-export const CURVA_VERSAO = 1;
+export const CURVA_VERSAO = 2;
 
 /**
  * Versão atual do cálculo de `pontuacaoRodada`. Suba quando a escala mudar.

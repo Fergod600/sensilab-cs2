@@ -15,6 +15,7 @@ import {
   testeT,
   testeTPareado,
   pontosComparacaoIds,
+  PONTUACAO_CURVA,
   iniciarRefino,
   pontuacaoRodada,
   refinoConcluido,
@@ -230,6 +231,19 @@ describe('estudo da NVIDIA aplicado', () => {
     const comErro = pontosComparacao(alvos.map((a, i) => (i === 5 ? { ...a, cliquesErrados: 1 } : a)));
     expect(comErro[3]!).toBeCloseTo(base0[3]! * 0.75, 10); // id 5 é o 4º depois do aquecimento
     expect(comErro[0]!).toBe(base0[0]!);
+  });
+
+  it('comparação do teste preciso desconta uma reação fixa, não a detectada (decisão 71)', () => {
+    const alvos = lote(PERFEITO);
+    const p = pontosComparacaoIds(alvos);
+    const usados = semAquecimento(alvos);
+    // a mesma bola com a reação detectada bem maior: com a reação fixa os pontos não mudam
+    const outra = pontosComparacaoIds(alvos.map((a) => (a.id === usados[0]!.id ? { ...a, reacaoMs: (a.reacaoMs ?? 0) + 80 } : a)));
+    expect(outra[0]!.pontos).toBe(p[0]!.pontos);
+    const a = usados[0]!;
+    const mov = Math.max(80, a.tempoMs - PONTUACAO_CURVA.reacaoFixaMs); // 80 ms = MOV_MIN_MS
+    expect(PONTUACAO_CURVA.reacao).toBe('fixa');
+    expect(p[0]!.pontos).toBeCloseTo(a.dificuldade / (mov / 1000), 6);
   });
 
   it('teste t: sinal e tamanho', () => {
