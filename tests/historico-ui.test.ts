@@ -25,7 +25,7 @@ const item = (id: string, data: Date, tipo: 'rodada' | 'refino', antes: number, 
 });
 /** só o que o histórico usa da curva: a faixa boa (1.01–1.63 a 800 DPI) e a firmeza */
 const curva = (confianca: CurvaPessoal['confianca']): CurvaPessoal =>
-  ({ plato: [calcCm360(1.63, 800, CS2.yaw), calcCm360(1.01, 800, CS2.yaw)], confianca }) as CurvaPessoal;
+  ({ faixa: [calcCm360(1.63, 800, CS2.yaw), calcCm360(1.01, 800, CS2.yaw)], confianca }) as CurvaPessoal;
 
 const H = [
   item('a', new Date(2026, 11, 15, 14, 6), 'refino', 1.3, 1.3),

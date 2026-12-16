@@ -311,3 +311,66 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       estreita 3,0% → 2,8% (p90 8,0 → 6,6%), larga 3,9% → 4,0% (p90 8,8 → 8,6%), ótimo lento 5,5% → 5,6%
       (p90 14,1 → 13,6%), humana 5,5% → 5,3% (no platô 38 → 44%). Ou seja, praticamente igual na média, com o pior
       caso um pouco melhor em 3 de 4 populações: a troca vale pelo teste mais curto e fácil, sem perder precisão.
+68. **Faixa de sensi: platô contínuo, curva em U e teto de ±15%.**
+    - **Erro corrigido**: o platô era `[menor, maior]` de todos os pontos a ≥ 97% do pico. Quando o ajuste saía em U
+      (pontas melhores que o meio, o que é ruído: os estudos mostram U invertido), os pontos bons ficavam nas duas
+      pontas e a faixa cobria todo o trecho testado, inclusive o meio que rendeu ~92%. Agora o platô é o trecho
+      contínuo em volta do pico.
+    - **Curva em U ou plana (b2 ≥ 0)**: o ajuste é refeito como reta em log (o melhor fica na ponta que rendeu mais) e a
+      confiança fica 'baixa' ("Em formação"), porque a forma não diz onde está o pico.
+    - **Teto de ±15% de sensi em volta do pico** (`CURVA_FAIXA_TETO`, campo `faixa` da curva, usado na tela, na
+      sugestão e no histórico; o `plato` de 97% continua para as decisões da curva). Estudo na bateria de testes
+      (`sim/faixa.sim.ts`, 4 populações × 56 curvas, depois de 1 e de 2 testes precisos), comparando o platô de 97%,
+      98%, 99%, o platô ∩ intervalo do pico e o trecho com ≥ 50%/70% das curvas sorteadas no platô, cada um com teto de
+      ±15%, ±10%, ±7% e sem teto:
+      - nenhuma regra contém o ótimo de verdade em 90% dos casos: mesmo o platô sem teto fica em 30–77%. O que
+        limita é o erro do pico (0,7–1,0 log2 nos robôs), não a largura da faixa;
+      - o platô de 97% sem teto tinha 50–100% de largura média (maior ÷ menor sensi); com ±15% cai para 20–30%, e a
+        pior perda dentro da faixa fica igual ou menor (população humana: 9–11% → 8–9%);
+      - depois do teto, as regras mais finas (98%, 99%, incerteza) não ganham do platô de 97%.
+    - O texto deixou de prometer "a menos de 3% do seu melhor" (nos robôs a pior perda real dentro da faixa é 3–11%):
+      agora diz que é onde a pessoa rendeu melhor e que dentro dela a diferença é pequena.
+    - A sugestão não muda: `sim/validacao.sim.ts` igual à decisão 67 (2,8%, 4,0%, 5,6%) e `sim/curva-pessoal.sim.ts`
+      com a curva 1,8%, 2,2% e 4,1%.
+69. **Teste preciso adaptativo e sugestão por passo parcial.**
+    - **Problema**: um teste preciso quase sempre terminava em "mantenha" ou "Em formação". O teste t de cada etapa
+      (|t| ≥ 1,5 com ~14 pares) empata num platô; a curva só decidia com 95% de certeza; ela tinha 3 parâmetros livres
+      para 6 rodadas (a curvatura saía em U por ruído); e cada teste recomeçava do zero em volta da sensi atual.
+    - **Prévia de forma na curva** (`CURVA_PREVIA`, `src/analysis/curva.ts`): pseudo-observações no ajuste por
+      mínimos quadrados ponderados (equivale a um ajuste bayesiano). Curvatura b2 = −0,15 ± 0,08 (curvas verdadeiras
+      dos robôs em ±1 log2 do ótimo: p50 −0,04 a −0,17, humana −0,17; curvas reais do autor −0,13 a −0,38) e pico em
+      40 cm/360 ± 1 log2 (faixa de 20–80 da NVIDIA), que só pesa quando os dados não dizem nada. Graus de liberdade do
+      t passam a R − 2. A prévia sozinha não mudou o fluxo antigo (que só usava a curva com 95% de certeza); ela é o
+      que deixa a curva do meio do teste confiável.
+    - **Teste preciso adaptativo** (`src/analysis/preciso.ts`): mesmas 3 etapas de 2 rodadas (~1min20), cada par
+      no mesmo roteiro. A 1ª etapa joga em volta do pico dos testes anteriores (ou da sensi atual); depois de cada
+      etapa a curva é refeita com as rodadas do teste e o histórico (`curvaPessoal(..., { minimos: false })`: basta 2
+      rodadas em 2 sensis) e a próxima etapa joga a pico ÷ r e pico × r. O teste t continua guardado para a tela e o
+      feedback, mas não decide mais. Sem raw input, vale o fluxo antigo.
+    - **Sugestão por passo parcial** (`fecharPreciso`): sugestão = atual × (pico ÷ atual)^w, com w = probabilidade de
+      a sensi atual estar fora do platô (`probForaDoPlato`; fora do trecho testado, w = 1). Mudança menor que 3%
+      (`PRECISO_MUDANCA_MIN`) vira "mantenha". Desfechos novos: 'passo' (anda uma parte), 'curva' (w ≥ 0,95) e
+      'empate' (mantém), com textos que mostram o melhor provável e o tamanho do passo.
+    - **Alvos fora da rodada aparados** (`CURVA_ROBUSTA`): cada ln(pontos) fica dentro de mediana ± 3 MAD da rodada.
+    - **Medido na bateria** (`sim/sequencial.sim.ts`: teste rápido e 3 precisos seguidos, aceitando a sugestão;
+      perda média depois de cada teste, antes → depois):
+      | População | Rápido | Preciso 1 | Preciso 2 | Preciso 3 |
+      |---|---|---|---|---|
+      | estreita | 2,2 | 2,5 → 2,3 | 2,5 → 2,4 | 2,4 → 2,4 |
+      | larga | 3,4 | 3,6 → 3,1 | 3,6 → 2,9 | 3,4 → 2,9 |
+      | ótimo lento | 6,1 | 4,4 → 3,0 | 3,8 → 2,8 | 3,1 → 2,7 |
+      | humana | 4,2 | 4,8 → 3,9 | 4,5 → 3,6 | 4,3 → 3,6 |
+      - "Vai e volta" (a direção da sugestão trocando entre testes) caiu de 33–67% para 0% no 3º teste; "piorou" no
+        3º teste, de 15–25% para 4–9%.
+      - `sim/validacao.sim.ts` (rápido × 1 + preciso): 2,8 / 4,0 / 5,6% → 2,4 / 2,5 / 2,8%, p90 do ótimo lento
+        13,6 → 6,6%.
+      - Variantes medidas e descartadas: passo inteiro até o pico (w = 1: vai e volta 50–65%), w = √p, escolha pelo
+        desempenho esperado (média das curvas sorteadas; parecida, mais idas e voltas), prévia mais forte (b2 ± 0,04),
+        razões 1,3 / 1,4 / 1,5→1,3 (1,6 fixo foi o melhor no conjunto: pontos dos dois lados do pico medem melhor
+        onde ele está) e corte de 2 MAD.
+      - Limite: a estimativa do ótimo pelos sinais de uma rodada (teste rápido) erra ~0,5 log2 entre pessoas e só
+        ~0,13 dentro da mesma pessoa (`scripts/erro-sinais.ts`): o erro é um viés de cada pessoa, que só o teste
+        preciso corrige.
+    - **Dados reais** (autor, 5 testes, `scripts/faixa-real.ts`): o 1º teste já sugere 1,30 → 1,42 (pico 1,63,
+      certeza 0,39) e o 2º 1,19 → 1,46; do 3º em diante o pico fica em 1,29 e a sugestão é "mantenha" (faixa
+      1,12–1,48). Os passos parciais ficaram dentro da faixa final; o passo inteiro teria ido a 1,63–1,70, fora dela.

@@ -311,7 +311,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
     origem = 'curva';
     limitou = false;
     // cm/360 maior = sensi menor
-    faixa = [naFaixaDoJogo(sensFromCm360(curva.plato[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.plato[0], dpi, jogo.yaw))];
+    faixa = [naFaixaDoJogo(sensFromCm360(curva.faixa[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.faixa[0], dpi, jogo.yaw))];
     if (e.rawInput) confianca = 'alta';
   }
   // compara com a sensi atual já arredondada: arredondar não é "mudar"
@@ -391,8 +391,8 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
     const sensDe = (cm: number): string => fmt(sensFromCm360(cm, s.dpi, jogo.yaw), jogo.sensi.casas);
     const base =
       `Sua curva pessoal (${c.alvos} alvos de ${c.testes} testes, entre ${Math.round(c.testado[0])} e ${Math.round(c.testado[1])} cm/360): ` +
-      `o melhor desempenho foi perto de ${Math.round(c.picoCm)} cm/360 (sensi ${sensDe(c.picoCm)}), e entre ` +
-      `${Math.round(c.plato[0])} e ${Math.round(c.plato[1])} cm/360 (sensi ${sensDe(c.plato[1])} a ${sensDe(c.plato[0])}) fica a menos de 3% dele.`;
+      `o melhor desempenho foi perto de ${Math.round(c.picoCm)} cm/360 (sensi ${sensDe(c.picoCm)}), e a sua faixa de sensi vai de ` +
+      `${sensDe(c.faixa[1])} a ${sensDe(c.faixa[0])} (${Math.round(c.faixa[0])} a ${Math.round(c.faixa[1])} cm/360).`;
     if (s.origem === 'curva') linhas.push(`${base} Ela decide a sugestão, porque mede o seu desempenho direto em várias sensis.`);
     else {
       linhas.push(
@@ -590,6 +590,8 @@ export interface EtapaRefino {
 }
 
 export interface EstadoRefino {
+  /** sensi da pessoa antes do teste (teste preciso adaptativo, preciso.ts): de onde parte o passo da sugestão */
+  inicial?: number;
   centro: number;
   delta: number;
   etapa: number;
@@ -658,6 +660,7 @@ export function registrarEtapa(
     (t !== undefined && Math.abs(t) < tMin);
   const escolhida = empate ? e.centro : pontosBaixa > pontosAlta ? baixa : alta;
   return {
+    ...e,
     centro: arredondarSens(escolhida, casas),
     delta: e.delta / 2,
     etapa: e.etapa + 1,
@@ -677,13 +680,18 @@ export type DesfechoRefino =
   /** todas empataram: as sensis renderam parecido, a pessoa já está numa faixa boa */
   | 'empate'
   /** a curva pessoal (este teste + os anteriores) tinha certeza de que o resultado estava fora do platô */
-  | 'curva';
+  | 'curva'
+  /** teste adaptativo (preciso.ts): passo parcial na direção do melhor provável, do tamanho da certeza */
+  | 'passo';
 
 export interface FimRefino {
   sens: number;
   desfecho: DesfechoRefino;
   /** todas as comparações penderam para o mesmo lado, sem nenhuma passar no teste (só no empate) */
   tendencia: 'baixa' | 'alta' | null;
+  /** teste adaptativo: sensi do melhor provável (pico da curva) e certeza de que a sensi anterior estava fora do platô */
+  pico?: number;
+  certeza?: number;
 }
 
 /**

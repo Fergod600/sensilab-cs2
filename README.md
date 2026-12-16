@@ -37,8 +37,9 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
    cálculo e era difícil de seguir no navegador; veja a decisão 67.)
 3. **Resultado**: a sensi para colocar no jogo, com o comando `sensitivity X` pronto para copiar, uma frase com o
    motivo e o seu **tempo de reação**, medido nos próprios flicks e comparado com a média das pessoas (273 ms).
-4. **Teste preciso (~1min20)**: 6 rodadas comparando uma sensi menor e outra maior, no estilo PSA. Cada rodada tem
-   14 bolas vermelhas.
+4. **Teste preciso (~1min20)**: 3 etapas de 2 rodadas (uma sensi menor e outra maior), cada rodada com 14 bolas
+   vermelhas. Depois de cada etapa a próxima vai para perto do seu melhor provável, e o teste já termina com uma
+   sugestão: o passo é pequeno quando ainda há dúvida e cresce a cada teste feito em sequência.
 5. **Sensi média**: com 2 ou mais testes, "Seus testes" mostra uma média ponderada das sensis recomendadas nos últimos
    10 testes. Os testes precisos e os de melhor desempenho pesam mais (passe o mouse num teste para ver o peso dele).
 
@@ -107,14 +108,19 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
 - **Faixa ótima de 20–80 cm/360** (estudo da NVIDIA, IEEE Transactions on Games 2023): a sugestão nunca leva a sensi
   para fora dela. Do mesmo estudo: o número de correções cresce sempre com a sensi, e sensi baixa aparece como giro
   limitado pela velocidade da mão.
-- **Teste preciso**: compara sensi ÷ 1,5 e × 1,5, depois passos menores; a pontuação usa só o tempo de movimento
-  (sem a reação). As duas sensis jogam os mesmos alvos e cada alvo é comparado com ele mesmo (teste t pareado);
-  a etapa só troca de sensi se a diferença passar no teste, senão mantém a atual. É o caminho para quem tem o
-  ótimo fora do comum, porque mede o desempenho direto e não depende da faixa de 20–80 cm/360.
+- **Teste preciso (adaptativo, decisão 69)**: cada etapa joga sensi ÷ 1,6 e × 1,6 em volta de um centro; a 1ª, em
+  volta do melhor provável dos testes anteriores (ou da sensi atual), e as seguintes em volta do pico da curva
+  refeita com as rodadas já jogadas. A pontuação usa só o tempo de movimento (sem a reação). No fim, a sugestão anda
+  da sensi atual na direção do pico, numa fração igual à certeza de que a sensi atual está fora da faixa boa
+  (mudanças menores que 3% viram "mantenha"). É o caminho para quem tem o ótimo fora do comum, porque mede o
+  desempenho direto e não depende da faixa de 20–80 cm/360.
 - **Curva pessoal**: cada teste guarda os pontos de cada alvo, e o app junta os testes recentes numa curva de
-  desempenho × cm/360 do próprio jogador, mostrada no resultado com o pico e a faixa boa (≥ 97% do melhor). Um teste
-  preciso já basta para ela aparecer. Ela só muda a sugestão quando tem 95% de certeza de que a sensi atual está
-  fora (ou dentro) da faixa boa; senão, vale o teste. Detalhes em `docs/decisoes.md` (66).
+  desempenho × cm/360 do próprio jogador, mostrada no resultado com a faixa de sensi: o trecho contínuo a ≥ 97%
+  do melhor em volta do pico, com no máximo ±15% de sensi (decisão 68). Um teste preciso já basta para ela aparecer.
+  A curva parte de uma forma conhecida (a curvatura típica e um pico perto de 40 cm/360, que só pesam quando os
+  dados não dizem nada), então 6 rodadas medem onde fica o pico em vez da forma inteira, e alvos muito fora da
+  rodada (uma distração) são aparados. No teste rápido ela só muda a sugestão com 95% de certeza. Detalhes em
+  `docs/decisoes.md` (66, 68, 69).
 - Referência dos pros de CS2: metade central entre **43–59 cm/360** (CSDB, 818 pros, dez/2026), mostrada só como
   comparação. Pesos e limiares estão em [`docs/decisoes.md`](docs/decisoes.md) e em `src/analysis/suggest.ts`.
 

@@ -17,6 +17,10 @@
  * O ajuste é feito por rodada (ver `ajustarPorRodada`) e a incerteza vem de sortear curvas compatíveis com os dados
  * (normal multivariada × fator t): é ela que diz se a curva já pode decidir a sugestão (`recomendacaoDaCurva`).
  *
+ * Os estudos mostram um U invertido (cai dos dois lados do pico). Se o ajuste sai em U (b2 ≥ 0), é ruído: a curva é
+ * refeita como reta em log (o melhor fica na ponta que rendeu mais) e a confiança fica 'baixa', porque a forma não
+ * diz onde está o pico.
+ *
  * A curva só vale dentro do que foi testado: o pico nunca é extrapolado. Se o melhor está na ponta testada,
  * `noLimite` avisa que o ótimo pode estar além, e o teste preciso a partir dali mede o próximo trecho.
  */
@@ -34,10 +38,27 @@ export const CURVA_MIN_NIVEIS = 3;
 export const CURVA_MIN_AMPLITUDE = 0.5;
 /** Platô pessoal: cm/360 com desempenho ≥ 97% do pico (o mesmo critério do simulador). */
 export const CURVA_PLATO = 0.97;
+/**
+ * Meia-largura máxima da faixa de sensi mostrada (fração de sensi em volta do pico). Nos robôs (bateria de testes,
+ * sim/faixa.sim.ts) o platô de 97% sem teto tinha 50–100% de largura e não continha o ótimo de verdade com mais
+ * frequência que o cortado: o que limita é o erro do pico, não a largura. Com ±15% a faixa cai para 20–30% e a pior
+ * perda dentro dela fica igual ou menor.
+ */
+export const CURVA_FAIXA_TETO = 0.15;
 /** Largura máxima (log2) do intervalo p10–p90 do pico para confiança alta e média. */
 export const CURVA_IC_ALTA = 0.6;
 export const CURVA_IC_MEDIA = 1.2;
 const REAMOSTRAS = 400;
+/**
+ * O que já se sabe antes de medir (decisão 69), como pseudo-observações no ajuste (equivale a um ajuste bayesiano):
+ * - b2: curvatura de ln(pontos) × log2(cm/360). Nas curvas verdadeiras dos robôs (bateria, scripts/curvatura.ts),
+ *   ±1 log2 do ótimo: −0,04 a −0,19 (população feita de uma pessoa real: −0,17); nas curvas reais do autor, −0,13 a
+ *   −0,38. Com a forma conhecida, 6 rodadas só precisam achar ONDE está o pico, e a curva não sai mais em U.
+ * - pico: 40 cm/360 com desvio de 1 log2 (a faixa de 20–80 cm em que os estudos acham o ótimo). Só pesa quando os
+ *   dados não dizem nada.
+ * Desvio Infinity = sem essa informação. Mutável só para os experimentos da bateria de testes.
+ */
+export const CURVA_PREVIA = { b2: -0.15, b2Dp: 0.08, picoCm: 40, picoDp: 1 };
 /** Rodadas mínimas: a curva tem 3 parâmetros e a incerteza vem da diferença entre rodadas. */
 export const CURVA_MIN_RODADAS = 5;
 
@@ -51,8 +72,10 @@ export interface NivelCurva {
 export interface CurvaPessoal {
   /** cm/360 de melhor desempenho (dentro do que foi testado) */
   picoCm: number;
-  /** cm/360 com desempenho ≥ 97% do pico, dentro do que foi testado */
+  /** cm/360 com desempenho ≥ 97% do pico: trecho contínuo em volta dele, dentro do que foi testado */
   plato: [number, number];
+  /** faixa de sensi mostrada e sugerida (cm/360): o platô cortado em ±CURVA_FAIXA_TETO de sensi em volta do pico */
+  faixa: [number, number];
   /** menor e maior cm/360 testados */
   testado: [number, number];
   /** o melhor ficou na ponta do que foi testado: 'cm-baixo' = sensi mais alta pode ser melhor; 'cm-alto' = mais baixa */
@@ -72,6 +95,11 @@ export interface CurvaPessoal {
    * platô.
    */
   foraDoPlato: { cm: number; p: number }[];
+  /**
+   * Em cada cm/360 do trecho testado, o desempenho esperado relativo ao melhor (0–1), na média das curvas sorteadas:
+   * já desconta a incerteza de onde está o pico. O máximo dele é a sensi que mais rende "em média" com o que se sabe.
+   */
+  esperado: { cm: number; rel: number }[];
   /** desvio-padrão (em log) do ruído entre rodadas e do ruído de um alvo, estimados no ajuste */
   ruido: { entreRodadas: number; porAlvo: number };
 }
@@ -105,8 +133,15 @@ interface Ponto {
   rodada: number;
 }
 
-/** Curva pessoal de uma lista de testes (cada um com suas rodadas). Null sem dados suficientes. */
-export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): CurvaPessoal | null {
+/**
+ * Curva pessoal de uma lista de testes (cada um com suas rodadas). Null sem dados suficientes.
+ * `minimos: false` = só para o teste preciso escolher onde jogar a próxima etapa: basta ter 2 rodadas em 2 sensis
+ * (a prévia completa o resto). Não é mostrada nem decide a sugestão.
+ */
+export function curvaPessoal(
+  testes: readonly (readonly RodadaCurva[])[],
+  opcoes: { minimos?: boolean } = {},
+): CurvaPessoal | null {
   const rodadas = testes.slice(0, CURVA_MAX_TESTES).flat().filter((r) => r.cm > 0 && r.alvos.length);
   const pts: Ponto[] = [];
   rodadas.forEach((r, k) => {
@@ -116,10 +151,16 @@ export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): Curva
   const lo = Math.min(...xs);
   const hi = Math.max(...xs);
   const niveis = agruparNiveis(rodadas);
-  if (pts.length < CURVA_MIN_ALVOS || niveis.length < CURVA_MIN_NIVEIS || hi - lo < CURVA_MIN_AMPLITUDE) return null;
-
-  if (rodadas.length < CURVA_MIN_RODADAS) return null;
-  const ajuste = ajustarPorRodada(pts, rodadas.length);
+  if (opcoes.minimos === false) {
+    if (rodadas.length < 2 || niveis.length < 2 || pts.length < 10) return null;
+  } else {
+    if (pts.length < CURVA_MIN_ALVOS || niveis.length < CURVA_MIN_NIVEIS || hi - lo < CURVA_MIN_AMPLITUDE) return null;
+    if (rodadas.length < CURVA_MIN_RODADAS) return null;
+  }
+  let ajuste = ajustarPorRodada(pts, rodadas.length, false, CURVA_PREVIA);
+  // em U ou plana: sem forma de pico, ajusta uma reta (b2 = 0)
+  const semForma = ajuste.cu[2]! >= 0;
+  if (semForma) ajuste = ajustarPorRodada(pts, rodadas.length, true);
   const coef = ajuste.coef;
   const { pico, noLimite } = picoDaCurva(coef, lo, hi);
 
@@ -131,6 +172,7 @@ export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): Curva
   const picos: number[] = [];
   const gradeFora = Array.from({ length: 41 }, (_, i) => lo + ((hi - lo) * i) / 40);
   const contaFora = gradeFora.map(() => 0);
+  const somaRel = gradeFora.map(() => 0);
   const lnPlato = Math.log(CURVA_PLATO);
   for (let b = 0; b < REAMOSTRAS; b++) {
     const z = [normal(), normal(), normal()];
@@ -148,18 +190,15 @@ export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): Curva
     const topoB = quad(cb, pb);
     gradeFora.forEach((x, i) => {
       if (quad(cb, x) - topoB < lnPlato) contaFora[i]!++;
+      somaRel[i]! += Math.exp(quad(cb, x) - topoB);
     });
   }
   picos.sort((a, b) => a - b);
   const q = (f: number): number => picos[Math.floor(f * (picos.length - 1))] ?? pico;
   const largura = q(0.9) - q(0.1);
-  const confianca = largura <= CURVA_IC_ALTA ? 'alta' : largura <= CURVA_IC_MEDIA ? 'media' : 'baixa';
+  const confianca = semForma ? 'baixa' : largura <= CURVA_IC_ALTA ? 'alta' : largura <= CURVA_IC_MEDIA ? 'media' : 'baixa';
 
-  // platô na grade do trecho testado
-  const topo = quad(coef, pico);
-  const grade = Array.from({ length: 101 }, (_, i) => lo + ((hi - lo) * i) / 100).filter(
-    (x) => quad(coef, x) - topo >= lnPlato,
-  );
+  const plato = trechoEmVolta(lo, hi, pico, (x) => quad(coef, x) - quad(coef, pico) >= lnPlato);
 
   // desempenho medido em cada nível, tirando o efeito do tipo de alvo, relativo ao pico ajustado
   const niveisRel = niveis.map((n) => {
@@ -170,7 +209,8 @@ export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): Curva
 
   return {
     picoCm: 2 ** pico,
-    plato: [2 ** Math.min(...grade), 2 ** Math.max(...grade)],
+    plato: [2 ** plato[0], 2 ** plato[1]],
+    faixa: [Math.max(2 ** plato[0], 2 ** pico / (1 + CURVA_FAIXA_TETO)), Math.min(2 ** plato[1], 2 ** pico * (1 + CURVA_FAIXA_TETO))],
     testado: [2 ** lo, 2 ** hi],
     noLimite,
     intervalo: [2 ** q(0.1), 2 ** q(0.9)],
@@ -182,7 +222,23 @@ export function curvaPessoal(testes: readonly (readonly RodadaCurva[])[]): Curva
     coef,
     ruido: { entreRodadas: Math.sqrt(ajuste.tau2), porAlvo: Math.sqrt(ajuste.s2w) },
     foraDoPlato: gradeFora.map((x, i) => ({ cm: 2 ** x, p: picos.length ? contaFora[i]! / picos.length : 0 })),
+    esperado: gradeFora.map((x, i) => ({ cm: 2 ** x, rel: picos.length ? somaRel[i]! / picos.length : 1 })),
   };
+}
+
+/**
+ * Trecho contínuo de [lo, hi] (grade de 101 pontos, em log2) em volta de `centro` onde `dentro` vale: anda do centro
+ * para cada lado e para no primeiro ponto de fora. Nunca junta dois pedaços separados por um trecho de fora.
+ */
+function trechoEmVolta(lo: number, hi: number, centro: number, dentro: (x: number) => boolean): [number, number] {
+  const N = 100;
+  const x = (i: number): number => lo + ((hi - lo) * i) / N;
+  const ic = Math.max(0, Math.min(N, Math.round(((centro - lo) / Math.max(hi - lo, 1e-9)) * N)));
+  let a = ic;
+  let b = ic;
+  while (a > 0 && dentro(x(a - 1))) a--;
+  while (b < N && dentro(x(b + 1))) b++;
+  return [Math.min(x(a), centro), Math.max(x(b), centro)];
 }
 
 function quad(c: readonly number[], x: number): number {
@@ -220,10 +276,15 @@ function agruparNiveis(rodadas: readonly RodadaCurva[]): { cm: number }[] {
  *    rodadas é estimada pelo que sobra dos resíduos (método dos momentos).
  * Retorna os coeficientes em x (para `quad`), os coeficientes e a covariância em u (para sortear curvas) e os
  * graus de liberdade (rodadas − 3).
+ * `reta` = sem o termo u² (b2 = 0, por uma penalidade enorme nele): usado quando a parábola sai em U.
+ * `previa` = o que se sabe antes (CURVA_PREVIA): b2 ~ N(b2, b2Dp²) e pico ~ N(log2 picoCm, picoDp²). O pico vira
+ * uma informação sobre c1 (inclinação no centro u = 0): c1 = −2·b2·(pico − xm), com desvio 2·|b2|·picoDp.
  */
 function ajustarPorRodada(
   pts: readonly Ponto[],
   nRodadas: number,
+  reta = false,
+  previa?: typeof CURVA_PREVIA,
 ): { coef: number[]; cu: number[]; cov: number[][]; xm: number; gl: number; tau2: number; s2w: number } {
   const grupos = Array.from({ length: nRodadas }, (_, k) => pts.filter((p) => p.rodada === k)).filter((g) => g.length);
   // 1. efeito micro dentro das rodadas
@@ -238,9 +299,9 @@ function ajustarPorRodada(
     }
   }
   const b3 = sxx > 0 ? sxy / sxx : 0;
-  // médias por rodada e variância dentro das rodadas
+  // médias por rodada e variância dentro das rodadas (com os alvos muito fora da rodada cortados, CURVA_ROBUSTA)
   const rod = grupos.map((g) => {
-    const ys = g.map((p) => p.y - b3 * p.micro);
+    const ys = cortar(g.map((p) => p.y - b3 * p.micro), CURVA_ROBUSTA.corte);
     const m = ys.reduce((a, b) => a + b, 0) / ys.length;
     return { x: g[0]!.x, n: g.length, m, ss: ys.reduce((a, y) => a + (y - m) ** 2, 0) };
   });
@@ -248,13 +309,25 @@ function ajustarPorRodada(
   const s2w = rod.reduce((a, r) => a + r.ss, 0) / Math.max(1, totalN - rod.length);
   const xm = rod.reduce((a, r) => a + r.x, 0) / rod.length;
   const X = rod.map((r) => [1, r.x - xm, (r.x - xm) ** 2]);
-  const gl = Math.max(1, rod.length - 3);
+  // com a prévia, a forma já vem de fora: sobram 2 parâmetros só dos dados
+  const gl = previa && Number.isFinite(previa.b2Dp) ? Math.max(2, rod.length - 2) : Math.max(1, rod.length - 3);
+  const pseudo: { i: number; media: number; prec: number }[] = [];
+  if (previa && !reta) {
+    if (Number.isFinite(previa.b2Dp)) pseudo.push({ i: 2, media: previa.b2, prec: 1 / previa.b2Dp ** 2 });
+    if (Number.isFinite(previa.picoDp)) {
+      const sd = 2 * Math.abs(previa.b2) * previa.picoDp;
+      pseudo.push({ i: 1, media: -2 * previa.b2 * (Math.log2(previa.picoCm) - xm), prec: 1 / sd ** 2 });
+    }
+  }
 
   const wls = (w: number[]): { c: number[]; inv: number[][]; e: number[] } => {
     const A = [0, 1, 2].map((i) => [0, 1, 2].map((k) => X.reduce((s, r, j) => s + w[j]! * r[i]! * r[k]!, 0)));
     for (let i = 0; i < 3; i++) A[i]![i]! += 1e-9;
+    if (reta) A[2]![2]! += 1e12;
+    for (const p of pseudo) A[p.i]![p.i]! += p.prec;
     const inv = inversa3(A);
     const bv = [0, 1, 2].map((i) => X.reduce((s, r, j) => s + w[j]! * r[i]! * rod[j]!.m, 0));
+    for (const p of pseudo) bv[p.i]! += p.prec * p.media;
     const c = [0, 1, 2].map((i) => inv[i]![0]! * bv[0]! + inv[i]![1]! * bv[1]! + inv[i]![2]! * bv[2]!);
     const e = rod.map((r, j) => r.m - (c[0]! + c[1]! * X[j]![1]! + c[2]! * X[j]![2]!));
     return { c, inv, e };
@@ -272,6 +345,22 @@ function ajustarPorRodada(
   const escala = Math.max(1, q / gl);
   const cov = fit.inv.map((l) => l.map((v) => v * escala));
   return { coef: deU(fit.c, xm, b3), cu: fit.c, cov, xm, gl, tau2, s2w };
+}
+
+/**
+ * Corte dos alvos muito fora da rodada: cada ln(pontos) fica dentro de mediana ± corte × desvio robusto (MAD) da
+ * própria rodada. Infinity = sem corte. Mutável só para os experimentos da bateria de testes.
+ */
+export const CURVA_ROBUSTA = { corte: 3 };
+
+function cortar(ys: number[], k: number): number[] {
+  if (!Number.isFinite(k) || ys.length < 5) return ys;
+  const o = [...ys].sort((a, b) => a - b);
+  const med = (v: number[]): number => (v[(v.length - 1) >> 1]! + v[v.length >> 1]!) / 2;
+  const m = med(o);
+  const mad = 1.4826 * med(o.map((y) => Math.abs(y - m)).sort((a, b) => a - b));
+  if (mad <= 0) return ys;
+  return ys.map((y) => Math.min(m + k * mad, Math.max(m - k * mad, y)));
 }
 
 /** Coeficientes em u = x − xm para x: [b0, b1, b2, b3]. */

@@ -3,8 +3,6 @@ import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
 import { CURVA_MAX_TESTES, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
-  fecharRefino,
-  iniciarRefino,
   pontosComparacaoIds,
   pontuacaoRodada,
   refinoConcluido,
@@ -16,12 +14,13 @@ import {
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
 import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
+import { fecharPreciso, iniciarPreciso, registrarEtapaPreciso } from './analysis/preciso';
 import { mapaDaRodada, precarregarMapas, sortearMapa, sortearMapasPreciso, type Mapa } from './aim/mapas';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
 import { JOGOS, type GameProfile } from './core/games';
-import { calcCm360 } from './core/sensitivity';
+import { calcCm360, sensFromCm360 } from './core/sensitivity';
 import {
   adicionarHistorico,
   lerConfig,
@@ -355,7 +354,8 @@ interface ProgressoRefino {
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
-  let estado = prog?.estado ?? iniciarRefino(sensInicial);
+  // teste adaptativo: a 1ª etapa joga em volta do melhor provável dos testes anteriores (decisão 69)
+  let estado = prog?.estado ?? iniciarPreciso(sensInicial, rodadasDoHistorico(lerHistorico(), jogo.id), cfg.dpi, jogo);
   let tudoRaw = prog?.tudoRaw ?? true;
   const reacoes: number[] = [...(prog?.reacoes ?? [])];
   const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
@@ -414,22 +414,28 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     }
     const pBaixa = ordem[0] === baixa ? pontos[0]! : pontos[1]!;
     const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
-    estado = registrarEtapa(estado, c, pBaixa, pAlta);
+    // com raw input, a próxima etapa vai para o pico da curva (rodadas deste teste + anteriores); sem, o teste t decide
+    estado = tudoRaw
+      ? registrarEtapaPreciso(estado, pBaixa, pAlta, rodadasCurva, rodadasDoHistorico(lerHistorico(), jogo.id), cfg.dpi, jogo)
+      : registrarEtapa(estado, c, pBaixa, pAlta);
   }
 
   // as 6 rodadas juntas (com os testes anteriores) na curva pessoal: se ela tiver certeza, decide
   const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
-  const fim = fecharRefino(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
+  const fim = fecharPreciso(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
   const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
   const cm1 = calcCm360(fim.sens, cfg.dpi, jogo.yaw);
-  const d = estado.delta * 2;
   adicionarHistorico({
     tipo: 'refino',
     jogoId: jogo.id,
     dpi: cfg.dpi,
     sensAtual: sensInicial,
     sensRecomendada: fim.sens,
-    faixa: [fim.sens * (1 - d), fim.sens * (1 + d)],
+    // faixa da curva (cm/360 maior = sensi menor); sem curva, ±15% em volta da sugestão
+    faixa:
+      tudoRaw && curvaFim
+        ? [sensFromCm360(curvaFim.faixa[1], cfg.dpi, jogo.yaw), sensFromCm360(curvaFim.faixa[0], cfg.dpi, jogo.yaw)]
+        : [fim.sens / 1.15, fim.sens * 1.15],
     cm360Atual: cm0,
     cm360Recomendado: cm1,
     direcao: fim.sens < sensInicial ? 'reduzir' : fim.sens > sensInicial ? 'aumentar' : 'manter',

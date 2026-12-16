@@ -101,12 +101,12 @@ export function telaResultadoRefino(
   const proximo = firme
     ? `Sua faixa de sensi já está firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
        para acompanhar.`
-    : `Cada teste preciso entra na sua faixa de sensi. Mais um, começando em <strong>${v}</strong>, deixa a faixa mais
-       firme e a sugestão mais segura.`;
+    : `Cada teste preciso entra na sua faixa de sensi. Mais um, com <strong>${v}</strong>, joga em volta do seu melhor
+       provável e deixa a sugestão mais certeira.`;
   raiz.innerHTML = `
     <div class="coluna">
       ${blocoNoJogo(jogo, fim.sens, sensInicial, dpi)}
-      <p class="motivo">${motivoRefino(fim, e.historico.length, v)}</p>
+      <p class="motivo">${motivoRefino(fim, e.historico.length, v, c)}</p>
       ${blocoReacao(reacao, historico)}
       ${rawInput ? '' : '<p class="aviso">Neste navegador o teste fica menos preciso. Use Chrome ou Edge.</p>'}
       ${blocoComparacoes(e.historico, c)}
@@ -127,7 +127,18 @@ export function telaResultadoRefino(
  * Por que o teste preciso ficou nesta sensi, sem afirmar o que não aconteceu: quando todas as comparações empatam,
  * a sensi final nem foi jogada, então não dá para dizer que ela "foi a melhor".
  */
-export function motivoRefino(fim: FimRefino, comparacoes: number, v: string): string {
+export function motivoRefino(fim: FimRefino, comparacoes: number, v: string, casas = 2): string {
+  const rodadas = comparacoes * 2;
+  if (fim.desfecho === 'passo' && fim.pico !== undefined)
+    return `Juntando as ${rodadas} rodadas com os seus testes anteriores, o seu melhor provável está perto de
+      <strong>${sensJogo(fim.pico, casas)}</strong>. Como ainda há incerteza, a sugestão anda só uma parte do caminho:
+      <strong>${v}</strong>. O próximo teste preciso joga em volta do seu melhor provável e deixa a sugestão mais certeira.`;
+  if (fim.desfecho === 'curva' && fim.pico !== undefined)
+    return `Juntando as ${rodadas} rodadas com os seus testes anteriores, ficou claro que você rende melhor perto de
+      <strong>${v}</strong>.`;
+  if (fim.desfecho === 'empate' && fim.pico !== undefined)
+    return `A sua sensi já está na faixa em que você rende melhor (o melhor provável fica perto de
+      ${sensJogo(fim.pico, casas)}, e a diferença é pequena). Pode manter <strong>${v}</strong>.`;
   if (fim.desfecho === 'curva')
     return `Cada comparação sozinha não bastou para decidir. Juntando as ${comparacoes * 2} rodadas com os seus testes
       anteriores, a sua faixa de sensi mostra que você rende melhor perto de <strong>${v}</strong>.`;
@@ -157,15 +168,15 @@ export function blocoCurva(jogo: GameProfile, c: CurvaPessoal | null, dpi: numbe
   const incerta = c.confianca === 'baixa';
   const firme = c.confianca === 'alta';
   const cmAgora = calcCm360(sensAgora, dpi, jogo.yaw);
-  const dentro = cmAgora >= c.plato[0] && cmAgora <= c.plato[1];
+  const dentro = cmAgora >= c.faixa[0] && cmAgora <= c.faixa[1];
   // cm/360 maior = sensi menor: a ponta baixa da faixa vem do maior cm/360
-  const faixa = `${sensDe(c.plato[1])} – ${sensDe(c.plato[0])}`;
+  const faixa = `${sensDe(c.faixa[1])} – ${sensDe(c.faixa[0])}`;
   let texto: string;
   if (incerta) {
     texto = `Por enquanto, o seu melhor pode estar entre a sensi ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}.
       O teste preciso joga várias sensis de uma vez e deixa a faixa firme.`;
   } else {
-    texto = 'Em qualquer sensi dessa faixa você rende a menos de 3% do seu melhor.';
+    texto = 'É onde você rendeu melhor nos seus testes. Dentro dela a diferença entre uma sensi e outra é pequena.';
     if (!firme) texto += ' Ela ainda pode se mover um pouco: cada teste preciso a deixa mais firme.';
     else if (dentro) texto += ` A sua ${agora} está dentro dela.`;
     else texto += ` A sua ${agora} ficou fora: você rende melhor perto de <strong>${sensDe(c.picoCm)}</strong>.`;
@@ -229,7 +240,7 @@ function graficoCurva(
     .map((n) => `<circle class="cp-nivel" cx="${f(X(n.cm))}" cy="${f(Y(n.rel))}" r="${f(2.5 + Math.sqrt(n.alvos) / 2)}"><title>Sensi ${sensDe(n.cm)}: ${Math.round(n.rel * 100)}% do seu melhor (${n.alvos} alvos, ${Math.round(n.cm)} cm/360)</title></circle>`)
     .join('');
   // rótulos do eixo x: as pontas da faixa boa primeiro, depois as pontas do que foi testado, sem encavalar
-  const candidatos = [...(mostrarFaixa ? [c.plato[1], c.plato[0]] : []), c.testado[1], c.testado[0]];
+  const candidatos = [...(mostrarFaixa ? [c.faixa[1], c.faixa[0]] : []), c.testado[1], c.testado[0]];
   const usados: number[] = [];
   const rotulos = candidatos
     .filter((cm) => {
@@ -246,8 +257,8 @@ function graficoCurva(
     ? `<line class="cp-agora" x1="${f(xa)}" x2="${f(xa)}" y1="${m.t}" y2="${base}" />
        <text class="cp-voce" x="${f(Math.min(Math.max(xa, m.e + 28), L - m.d - 28))}" y="${m.t - 7}" text-anchor="middle">você · ${agora}</text>`
     : '';
-  const xp0 = X(c.plato[1]);
-  const xp1 = X(c.plato[0]);
+  const xp0 = X(c.faixa[1]);
+  const xp1 = X(c.faixa[0]);
   const faixa = mostrarFaixa
     ? `<rect class="cp-plato" x="${f(xp0)}" y="${m.t}" width="${f(xp1 - xp0)}" height="${base - m.t}" />
        ${xp1 - xp0 > 90 ? `<text class="cp-plato-txt" x="${f((xp0 + xp1) / 2)}" y="${A - 6}" text-anchor="middle">faixa boa</text>` : ''}`
@@ -372,7 +383,7 @@ export function blocoHistorico(
   const doJogo = h.filter((i) => i.jogoId === jogo.id);
   const itens = doJogo.slice(0, 8);
   if (!itens.length) return '';
-  const faixa = curva && curva.confianca !== 'baixa' ? curva.plato : null;
+  const faixa = curva && curva.confianca !== 'baixa' ? curva.faixa : null;
   const naFaixa = (i: ItemHistorico): boolean | null =>
     faixa ? i.cm360Recomendado >= faixa[0] && i.cm360Recomendado <= faixa[1] : null;
   const dentro = itens.filter((i) => naFaixa(i)).length;

@@ -6,6 +6,7 @@ import {
   rodadaParaCurva,
   rodadasDoHistorico,
   CURVA_MIN_RODADAS,
+  CURVA_FAIXA_TETO,
 } from '../src/analysis/curva';
 import {
   CURVA_P_MANTER,
@@ -61,6 +62,29 @@ describe('curva pessoal', () => {
     expect(c.confianca).toBe('alta');
     expect(relativoCurva(c, c.picoCm)).toBeCloseTo(1, 5);
     expect(relativoCurva(c, 80)).toBeLessThan(0.85);
+  });
+
+  it('a faixa fica em volta do pico, dentro do platô e com no máximo ±15% de sensi', () => {
+    for (const [pico, k] of [[40, 0.25], [40, 0.08], [30, 0.12], [60, 0.05]] as const) {
+      const c = curvaPessoal(rodadas(pico, NIVEIS, k))!;
+      expect(c.faixa[0]).toBeLessThanOrEqual(c.picoCm);
+      expect(c.faixa[1]).toBeGreaterThanOrEqual(c.picoCm);
+      expect(c.faixa[0]).toBeGreaterThanOrEqual(c.plato[0] - 1e-9);
+      expect(c.faixa[1]).toBeLessThanOrEqual(c.plato[1] + 1e-9);
+      expect(c.faixa[1] / c.picoCm).toBeLessThanOrEqual(1 + CURVA_FAIXA_TETO + 1e-9);
+      expect(c.picoCm / c.faixa[0]).toBeLessThanOrEqual(1 + CURVA_FAIXA_TETO + 1e-9);
+    }
+  });
+
+  it('curva em U (melhor nas duas pontas, pior no meio): sem forma de pico, faixa numa ponta só', () => {
+    // como no teste real que mostrou a faixa 0.83–1.88: as pontas renderam mais que o meio
+    const c = curvaPessoal(rodadas(40, NIVEIS, -0.15).map((t, k) => (k ? t : t.map((r) => (r.cm === 80 ? { ...r, alvos: r.alvos.map(([p, m]): [number, 0 | 1] => [p * 1.08, m]) } : r)))))!;
+    expect(c.confianca).toBe('baixa');
+    expect(c.noLimite).not.toBeNull();
+    // a faixa encosta na ponta que rendeu mais (80 cm), não cobre o trecho testado todo
+    expect(c.faixa[1]).toBeCloseTo(80, 5);
+    expect(c.faixa[0]).toBeGreaterThan(60);
+    expect(c.faixa[1] / c.faixa[0]).toBeLessThanOrEqual((1 + CURVA_FAIXA_TETO) ** 2 + 1e-9);
   });
 
   it('o tipo de alvo não muda o pico, mesmo com mais micros num lado', () => {
