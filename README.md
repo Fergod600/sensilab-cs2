@@ -117,7 +117,9 @@ Regras baseadas em estudos (detalhes em [`docs/pesquisa.md`](docs/pesquisa.md), 
   desempenho direto e não depende da faixa de 20–80 cm/360.
 - **Curva pessoal**: cada teste guarda os pontos de cada alvo, e o app junta os testes recentes numa curva de
   desempenho × cm/360 do próprio jogador, mostrada no resultado com a faixa de sensi: o trecho contínuo a ≥ 97%
-  do melhor em volta do pico, com no máximo ±15% de sensi (decisão 68). Um teste preciso já basta para ela aparecer.
+  do melhor em volta do pico, com no máximo ±15% de sensi (decisão 68). A sensi sugerida sempre fica dentro dela: a
+  janela de ±15% desliza dentro desse trecho até conter a sugestão (decisão 72). Um teste preciso já basta para ela
+  aparecer.
   A curva parte de uma forma conhecida (a curvatura típica e um pico perto de 40 cm/360, que só pesam quando os
   dados não dizem nada), então 6 rodadas medem onde fica o pico em vez da forma inteira, e alvos muito fora da
   rodada (uma distração) são aparados. No teste rápido ela só muda a sugestão com 95% de certeza. Detalhes em

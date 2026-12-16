@@ -10,7 +10,7 @@
 import type { GameProfile } from '../core/games/types';
 import { arredondarSens, calcCm360, sensFromCm360 } from '../core/sensitivity';
 import type { RodadaCurva } from '../storage/history';
-import { curvaPessoal, type CurvaPessoal } from './curva';
+import { curvaPessoal, noPlatoDaCurva, type CurvaPessoal } from './curva';
 import {
   fecharRefino,
   probForaDoPlato,
@@ -115,6 +115,11 @@ export function fecharPreciso(e: EstadoRefino, curva: CurvaPessoal | null, dpi: 
     const atual = dentroDoTestado ? relEsperado(curva, cm) : 0;
     sens = melhor.rel - atual >= PRECISO_PASSO.ganhoMin ? naFaixa(passoParcial(inicial, sensFromCm360(melhor.cm, dpi, jogo.yaw), 1, casas)) : naFaixa(inicial);
   }
+  // decisão 72: a sugestão fica no platô da curva (senão ela cairia fora da faixa mostrada). O passo parcial pode
+  // parar antes do platô; aí ele vai até a ponta mais perto.
+  const cmSug = calcCm360(sens, dpi, jogo.yaw);
+  const cmNoPlato = noPlatoDaCurva(curva, cmSug);
+  if (cmNoPlato !== cmSug) sens = naFaixa(passoParcial(inicial, sensFromCm360(cmNoPlato, dpi, jogo.yaw), 1, casas));
   const desfecho = sens === naFaixa(inicial) ? 'empate' : w >= 0.95 ? 'curva' : 'passo';
   return { sens, desfecho, tendencia: null, pico, certeza: p };
 }

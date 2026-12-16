@@ -28,7 +28,7 @@
 import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
 import type { GameProfile } from '../core/games/types';
 import type { MetricasAlvo, MetricasTracking } from './metrics';
-import type { CurvaPessoal } from './curva';
+import { comSugestao, noPlatoDaCurva, type CurvaPessoal } from './curva';
 
 /**
  * Alvos do começo da rodada que ficam fora da análise (adaptação à sensi). O estudo da NVIDIA descartou metade das
@@ -302,7 +302,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   let faixa: [number, number] = [naFaixaDoJogo(rec * (1 - meia)), naFaixaDoJogo(rec * (1 + meia))];
 
   // curva pessoal: o desempenho medido em vários testes pesa mais que os sinais de uma rodada
-  const curva = e.curva ?? null;
+  let curva = e.curva ?? null;
   const pelaCurva = recomendacaoDaCurva(curva, cm360Atual);
   let origem: OrigemSugestao = 'teste';
   let limitou = limitado.limitou;
@@ -313,6 +313,15 @@ export function sugerir(e: EntradaSugestao): Sugestao {
     // cm/360 maior = sensi menor
     faixa = [naFaixaDoJogo(sensFromCm360(curva.faixa[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.faixa[0], dpi, jogo.yaw))];
     if (e.rawInput) confianca = 'alta';
+  }
+  // decisão 72: com a faixa da curva na tela (confiança média ou alta), a sugestão fica dentro dela. Uma sugestão dos
+  // sinais da rodada fora do platô anda até a ponta dele, e a faixa mostrada desliza para conter a sugestão.
+  if (curva && curva.confianca !== 'baixa') {
+    const cmRec = calcCm360(rec, dpi, jogo.yaw);
+    const cmNoPlato = noPlatoDaCurva(curva, cmRec);
+    if (cmNoPlato !== cmRec) rec = naFaixaDoJogo(sensFromCm360(cmNoPlato, dpi, jogo.yaw));
+    curva = comSugestao(curva, calcCm360(rec, dpi, jogo.yaw));
+    if (pelaCurva) faixa = [naFaixaDoJogo(sensFromCm360(curva.faixa[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.faixa[0], dpi, jogo.yaw))];
   }
   // compara com a sensi atual já arredondada: arredondar não é "mudar"
   const atualArred = arredondarSens(sens, casas);

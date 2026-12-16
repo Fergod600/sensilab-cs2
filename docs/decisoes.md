@@ -460,3 +460,23 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       ótimo até −2 pontos. Com 12 rodadas, o p90 piora 0,17 ponto na estreita e 0,12 na humana, e a faixa contém o
       ótimo 6 pontos menos vezes na humana. **Ficam as 14 rodadas.**
     - O fim antecipado continua raro: 0–3% dos testes, e nesses a sugestão final é a mesma.
+
+72. **A sensi sugerida sempre fica dentro da faixa mostrada.**
+    - **Problema** (teste real do autor, 16/12): a sugestão foi manter 1,25, mas a faixa mostrada era 0,93–1,23 e o
+      texto dizia "A sua 1,25 ficou fora". O pico da curva era 1,07 e o platô de 97%, sem corte, ia de 0,81 a 1,40:
+      a 1,25 rendia 99,1% do pico e estava no platô em 99,5% das curvas sorteadas, então manter estava certo. Quem a
+      deixou de fora foi o corte de ±15% em volta do pico (decisão 68), que não olhava a sugestão.
+    - **Na bateria de testes** (`sim/sequencial.sim.ts`, modo longo, 120 testes de 14 rodadas por população), a
+      sugestão final ficava fora da faixa mostrada em 46% dos testes (estreita), 48% (larga), 35% (ótimo lento) e
+      30% (humana).
+    - **Mudança** (`faixaComSugestao` e `noPlatoDaCurva`, `src/analysis/curva.ts`):
+      - a janela de ±15% desliza o mínimo para conter a sugestão, sem sair do platô. A largura continua a mesma;
+      - uma sugestão fora do platô anda até a ponta mais perto dele (no teste preciso, o passo parcial pode parar
+        antes do platô; no rápido, a sugestão dos sinais da rodada quando a curva já tem confiança média ou alta).
+        Se essa mudança ficar abaixo de 3%, vale "mantenha", e a faixa se estende até a sensi mantida.
+    - **Efeito medido**: a sugestão fora da faixa caiu para 0%. A sugestão do teste preciso não mudou em nenhum dos
+      480 testes, porque o passo parcial já parava dentro do platô; a faixa contém o ótimo verdadeiro com a mesma
+      frequência (diferença de até 2 pontos, dentro do ruído) e a pior perda dentro dela varia até 0,03 ponto. Na
+      sequência de testes da bateria (rápido e depois precisos), nada mudou, porque nela o rápido roda antes de haver
+      uma curva.
+    - No caso real, a faixa passou a 0,95–1,25 e o texto diz que a 1,25 está dentro dela.

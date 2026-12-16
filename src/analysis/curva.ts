@@ -74,7 +74,10 @@ export interface CurvaPessoal {
   picoCm: number;
   /** cm/360 com desempenho ≥ 97% do pico: trecho contínuo em volta dele, dentro do que foi testado */
   plato: [number, number];
-  /** faixa de sensi mostrada e sugerida (cm/360): o platô cortado em ±CURVA_FAIXA_TETO de sensi em volta do pico */
+  /**
+   * faixa de sensi (cm/360): o platô cortado em ±CURVA_FAIXA_TETO de sensi em volta do pico. Na tela, use
+   * `faixaComSugestao`, que desliza essa janela para conter a sensi sugerida (decisão 72).
+   */
   faixa: [number, number];
   /** menor e maior cm/360 testados */
   testado: [number, number];
@@ -105,6 +108,45 @@ export interface CurvaPessoal {
 }
 
 /** Desempenho relativo ao pico (0–1) num cm/360 qualquer, pela curva ajustada. */
+/**
+ * A sugestão sempre fica dentro da faixa mostrada (decisão 72). Mutável só para a bateria de testes:
+ * - ativo: a faixa (o platô cortado em ±CURVA_FAIXA_TETO) desliza para conter a sensi sugerida, e uma sugestão fora
+ *   do platô anda até a ponta dele.
+ */
+export const SUGESTAO_NA_FAIXA = { ativo: true };
+
+/**
+ * Faixa mostrada que contém a sensi sugerida (cm/360). A faixa de `curvaPessoal` é o platô (≥ 97% do pico) cortado em
+ * ±15% de sensi em volta do pico. Uma sugestão dentro do platô, mas fora desse corte (ex.: a sensi atual mantida
+ * porque rende 99% do pico), ficava fora da faixa e a tela dizia "ficou fora". Aqui a janela de ±15% desliza o
+ * mínimo para conter a sugestão, sem sair do platô. Se a sugestão estiver fora do platô (só se ela ficou a menos de
+ * 3% da sensi anterior, ver `noPlatoDaCurva`), a faixa se estende até ela.
+ */
+export function faixaComSugestao(c: CurvaPessoal, cmSug: number): [number, number] {
+  if (!SUGESTAO_NA_FAIXA.ativo) return c.faixa;
+  const r = Math.log2(1 + CURVA_FAIXA_TETO);
+  const p = Math.log2(c.picoCm);
+  const s = Math.log2(cmSug);
+  let lo = p - r;
+  let hi = p + r;
+  if (s > hi) [lo, hi] = [s - 2 * r, s];
+  else if (s < lo) [lo, hi] = [s, s + 2 * r];
+  lo = Math.max(lo, Math.log2(c.plato[0]));
+  hi = Math.min(hi, Math.log2(c.plato[1]));
+  return [2 ** Math.min(lo, s), 2 ** Math.max(hi, s)];
+}
+
+/** A curva com a faixa ajustada à sugestão (para mostrar no resultado e no histórico). */
+export function comSugestao(c: CurvaPessoal, cmSug: number): CurvaPessoal {
+  return { ...c, faixa: faixaComSugestao(c, cmSug) };
+}
+
+/** cm/360 da sugestão levado para dentro do platô (a ponta mais perto), se estiver fora dele. */
+export function noPlatoDaCurva(c: CurvaPessoal, cmSug: number): number {
+  if (!SUGESTAO_NA_FAIXA.ativo) return cmSug;
+  return Math.min(c.plato[1], Math.max(c.plato[0], cmSug));
+}
+
 export function relativoCurva(c: CurvaPessoal, cm: number): number {
   return Math.exp(quad(c.coef, Math.log2(cm)) - quad(c.coef, Math.log2(c.picoCm)));
 }

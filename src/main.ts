@@ -1,7 +1,7 @@
 /** SensiLab CS2 — fluxo principal: Configuração → Teste → Resultado (e modo Refinar). */
 import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
-import { CURVA_MAX_TESTES, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
+import { CURVA_MAX_TESTES, comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
   pontosComparacaoIds,
   pontuacaoRodada,
@@ -445,6 +445,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   const fim = fecharPreciso(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
   const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
   const cm1 = calcCm360(fim.sens, cfg.dpi, jogo.yaw);
+  // decisão 72: a faixa contém a sugestão
+  const faixaFim = tudoRaw && curvaFim ? faixaComSugestao(curvaFim, cm1) : null;
   adicionarHistorico({
     tipo: 'refino',
     jogoId: jogo.id,
@@ -453,8 +455,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     sensRecomendada: fim.sens,
     // faixa da curva (cm/360 maior = sensi menor); sem curva, ±15% em volta da sugestão
     faixa:
-      tudoRaw && curvaFim
-        ? [sensFromCm360(curvaFim.faixa[1], cfg.dpi, jogo.yaw), sensFromCm360(curvaFim.faixa[0], cfg.dpi, jogo.yaw)]
+      faixaFim
+        ? [sensFromCm360(faixaFim[1], cfg.dpi, jogo.yaw), sensFromCm360(faixaFim[0], cfg.dpi, jogo.yaw)]
         : [fim.sens / 1.15, fim.sens * 1.15],
     cm360Atual: cm0,
     cm360Recomendado: cm1,
@@ -467,7 +469,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     rodadas: rodadasCurva,
     curvaVersao: CURVA_VERSAO,
   });
-  const curva = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
+  const curvaHist = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
+  const curva = curvaHist ? comSugestao(curvaHist, cm1) : null;
   const acoesRefino = {
     ...acoesPadrao(jogo, fim.sens, sensInicial),
     baixarDados: () =>
