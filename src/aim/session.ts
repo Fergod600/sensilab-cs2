@@ -215,6 +215,7 @@ export class RodadaMira {
       a.tAcerto = t;
       a.amostras.push({ t, yaw: this.yaw, pitch: this.pitch });
       tocarAcerto();
+      this.cena.efeitoAcerto();
       this.proximoAlvo(t);
     } else {
       a.cliquesErrados++;
