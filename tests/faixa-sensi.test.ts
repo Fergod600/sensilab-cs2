@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { curvaPessoal, type CurvaPessoal } from '../src/analysis/curva';
 import { CS2 } from '../src/core/games';
-import { sensFromCm360 } from '../src/core/sensitivity';
+import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
 import type { RodadaCurva } from '../src/storage/history';
-import { blocoCurva, conclusaoRefino, porQueRefino } from '../src/ui/resultado';
+import { blocoCurva, conclusaoRefino, dentroComoMostrado, porQueRefino } from '../src/ui/resultado';
 
 /** Curva sintética com pico em 40 cm/360 (≈ sensi 1.30 a 800 DPI), ruído fixo. */
 function curva40(): CurvaPessoal {
@@ -142,5 +142,14 @@ describe('resultado que junta testes anteriores', () => {
     const html = porQueRefino(fim, etapas, sens(7), c(1), 800, CS2);
     expect(html).not.toContain('Junto com este');
     expect(html).toContain('que todas as que você jogou:');
+  });
+});
+
+describe('dentro da faixa como a tela mostra', () => {
+  it('1.25 conta como dentro de uma faixa mostrada como 0.94 – 1.25, mesmo com a ponta exata em 1.2549', () => {
+    const faixa: [number, number] = [calcCm360(1.2549, 800, CS2.yaw), calcCm360(0.94, 800, CS2.yaw)];
+    expect(dentroComoMostrado(1.25, faixa, 800, CS2)).toBe(true);
+    expect(dentroComoMostrado(1.26, faixa, 800, CS2)).toBe(false);
+    expect(dentroComoMostrado(0.93, faixa, 800, CS2)).toBe(false);
   });
 });

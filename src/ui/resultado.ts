@@ -104,7 +104,7 @@ export function telaResultadoRefino(
        para acompanhar.`
     : `Jogue alguns dias com <strong>${v}</strong> e refaça o teste preciso depois: cada teste entra na sua faixa de
        sensi e deixa a sugestão mais firme.`;
-  const comparacoes = blocoComparacoes(e.historico, c);
+  const comparacoes = blocoComparacoes(e.historico, c, fim.sens);
   raiz.innerHTML = `
     <div class="coluna">
       ${blocoNoJogo(jogo, fim.sens, sensInicial, dpi)}
@@ -267,7 +267,7 @@ export function blocoCurva(
   const incerta = c.confianca === 'baixa' || solta;
   const firme = c.confianca === 'alta' && !solta;
   const cmAgora = calcCm360(sensAgora, dpi, jogo.yaw);
-  const dentro = cmAgora >= c.faixa[0] && cmAgora <= c.faixa[1];
+  const dentro = dentroComoMostrado(sensAgora, c.faixa, dpi, jogo);
   // cm/360 maior = sensi menor: a ponta baixa da faixa vem do maior cm/360
   const faixa = `${sensDe(c.faixa[1])} – ${sensDe(c.faixa[0])}`;
   let texto: string;
@@ -405,31 +405,57 @@ function blocoReacao(reacao: Estatisticas | null, historico: readonly ItemHistor
 }
 
 /**
- * "Como chegamos aqui": as comparações do teste preciso, uma por linha, com a sensi que ficou de cada uma.
- * Mostrar o caminho dá confiança no número final (o teste é cego enquanto roda).
+ * "Ver detalhes do teste": os pares de rodadas em palavras, com uma barra de quanto a pessoa rendeu em cada lado.
+ * Termina explicando por que a sugestão pode ser uma sensi que não foi jogada (ela sai da curva, entre as duas).
  */
-export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number): string {
+export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number, sugestao?: number): string {
   if (!etapas.length) return '';
+  const topo = Math.max(...etapas.flatMap((p) => [p.pontosBaixa, p.pontosAlta]), 1e-9);
+  const barra = (nome: string, sens: string, pontos: number, venceu: boolean): string => `
+    <div class="cmp-lado${venceu ? ' venceu' : ''}">
+      <span class="cmp-nome">${nome} <strong>${sens}</strong></span>
+      <span class="cmp-trilho"><span style="width:${Math.max(4, Math.round((pontos / topo) * 100))}%"></span></span>
+    </div>`;
   const linhas = etapas
     .map((p, i) => {
       const baixa = sensJogo(p.baixa, casas);
       const alta = sensJogo(p.alta, casas);
       const ficou = sensJogo(p.escolhida, casas);
       const venceu = ficou === baixa ? 'baixa' : ficou === alta ? 'alta' : null;
-      const resultado = venceu
-        ? `<strong>${ficou}</strong> foi melhor`
-        : 'nenhuma foi claramente melhor';
+      // diferença em % do lado melhor: as barras sozinhas quase não mostram 5–10%
+      const dif = Math.round((Math.abs(p.pontosBaixa - p.pontosAlta) / Math.max(p.pontosBaixa, p.pontosAlta, 1e-9)) * 100);
+      // o vencedor sai do teste t bola a bola: pode ganhar por menos de 1% na média, mas de forma constante
+      const quanto = dif >= 1 ? `rendeu ${dif}% mais` : 'por pouco, mas em quase todas as bolas';
+      const resultado =
+        venceu === 'baixa'
+          ? `a mais lenta foi melhor: ${quanto}`
+          : venceu === 'alta'
+            ? `a mais rápida foi melhor: ${quanto}`
+            : dif >= 1
+              ? `empate: só ${dif}% de diferença, pode ser acaso`
+              : 'empate: renderam igual';
       return `<li>
-        <span class="cmp-n">${i + 1}ª</span>
-        <span class="cmp-par"><span class="${venceu === 'baixa' ? 'venceu' : ''}">${baixa}</span> × <span class="${venceu === 'alta' ? 'venceu' : ''}">${alta}</span></span>
-        <span class="cmp-res">${resultado}</span>
+        <p class="cmp-titulo">Rodadas ${2 * i + 1} e ${2 * i + 2} <span class="cmp-res${venceu ? ' tem-vencedora' : ''}">${resultado}</span></p>
+        ${barra('Mais lenta', baixa, p.pontosBaixa, venceu === 'baixa')}
+        ${barra('Mais rápida', alta, p.pontosAlta, venceu === 'alta')}
       </li>`;
     })
     .join('');
+  const jogadas = new Set(etapas.flatMap((p) => [sensJogo(p.baixa, casas), sensJogo(p.alta, casas)]));
+  const v = sugestao === undefined ? null : sensJogo(sugestao, casas);
+  const fecho =
+    v && !jogadas.has(v)
+      ? `A sugestão (${v}) não aparece nos pares, e é de propósito: quando a mais lenta e a mais rápida rendem
+        parecido, o seu melhor fica entre as duas. Ela sai do gráfico "Sua melhor faixa", que junta todas as bolas.`
+      : 'A sugestão sai do gráfico "Sua melhor faixa", que junta todas as bolas de todos os pares.';
   return `<section class="comparacoes">
-    <p class="rotulo">Como chegamos aqui</p>
+    <p class="rotulo">Rodada a rodada</p>
+    <p class="sub cmp-intro">As rodadas vêm em pares: duas velocidades de mira, uma mais lenta e uma mais rápida, com as
+      mesmas bolas nos mesmos lugares. Assim a única diferença entre elas é a velocidade. A barra mostra quanto você
+      rendeu em cada uma: maior é melhor. Depois de cada par, o teste escolhe o próximo, um de cada lado de onde parece
+      estar o seu melhor.</p>
     <ol>${linhas}</ol>
-    <p class="sub">Em cada comparação, as duas sensis jogaram exatamente os mesmos alvos. A cada passo, elas ficam mais próximas.</p>
+    <p class="sub">${fecho}</p>
   </section>`;
 }
 
@@ -481,6 +507,17 @@ export function rotuloDia(d: Date, agora: Date = new Date()): string {
 }
 
 /**
+ * A sensi está dentro da faixa como a tela mostra os números (arredondados nas casas do jogo)? Comparar em cm/360
+ * exato marcava "fora" uma sugestão de 1.25 com a faixa mostrada como 0.94 – 1.25 (a ponta era 1.2549…).
+ */
+export function dentroComoMostrado(sens: number, faixa: readonly [number, number], dpi: number, jogo: GameProfile): boolean {
+  const r = (x: number): number => Number(x.toFixed(jogo.sensi.casas));
+  const lo = r(sensFromCm360(faixa[1], dpi, jogo.yaw));
+  const hi = r(sensFromCm360(faixa[0], dpi, jogo.yaw));
+  return r(sens) >= lo && r(sens) <= hi;
+}
+
+/**
  * "Seus testes": os últimos 8, agrupados por dia. Cada linha diz se a sugestão caiu dentro da faixa de sensi atual
  * (é o que mostra se a sensi está se firmando); o preciso tem destaque e o teste pouco confiável fica apagado.
  * Sem "sensi média": a faixa já responde onde a pessoa rende bem, e um terceiro número só competia com o do topo.
@@ -497,7 +534,7 @@ export function blocoHistorico(
   if (!itens.length) return '';
   const faixa = curva && curva.confianca !== 'baixa' ? curva.faixa : null;
   const naFaixa = (i: ItemHistorico): boolean | null =>
-    faixa ? i.cm360Recomendado >= faixa[0] && i.cm360Recomendado <= faixa[1] : null;
+    faixa ? dentroComoMostrado(i.sensRecomendada, faixa, i.dpi, jogo) : null;
   const dentro = itens.filter((i) => naFaixa(i)).length;
   let diaAnterior = '';
   const linhas = itens

@@ -2275,3 +2275,61 @@ kbd {
 .detalhes-teste .comparacoes {
   margin-top: 14px;
 }
+
+/* "Ver detalhes do teste": pares de rodadas com barras (substitui a lista "0.45 × 2.62") */
+.comparacoes .cmp-intro {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.comparacoes li {
+  display: block;
+  padding: 12px 2px;
+}
+.cmp-titulo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+.cmp-res {
+  color: var(--muted);
+}
+.cmp-res.tem-vencedora {
+  color: var(--text);
+  font-weight: 650;
+}
+.cmp-lado {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 10px;
+  align-items: center;
+  margin: 4px 0;
+}
+.cmp-nome {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cmp-nome strong {
+  color: var(--text-2);
+  font-weight: 650;
+}
+.cmp-trilho {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.cmp-trilho > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--muted);
+}
+.cmp-lado.venceu .cmp-nome strong {
+  color: var(--accent);
+}
+.cmp-lado.venceu .cmp-trilho > span {
+  background: var(--accent);
+}
