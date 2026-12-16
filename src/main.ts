@@ -138,6 +138,8 @@ function mostrarConfig(): void {
         },
       },
       motivoBloqueio(),
+      // 1ª visita (nada salvo ainda): a sensi começa vazia
+      lerConfig()?.sens !== undefined,
     ),
   );
 }

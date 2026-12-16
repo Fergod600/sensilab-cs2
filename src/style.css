@@ -2201,3 +2201,12 @@ kbd {
   will-change: transform, opacity;
   pointer-events: none;
 }
+
+/* tela de configuração: aviso de zoom do Windows com atalho para calibrar (sem mexer em display: o [hidden] manda) */
+.aviso-zoom {
+  margin-top: 0;
+  font-size: 0.88rem;
+}
+.aviso-zoom p {
+  margin: 0 0 6px;
+}

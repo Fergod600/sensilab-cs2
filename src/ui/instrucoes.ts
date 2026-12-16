@@ -19,7 +19,7 @@ const PREVIA_AMARELA = `
   </div>`;
 
 /**
- * Resolve true em "Entendi" e false em "Voltar" (ou Esc / clique fora).
+ * Resolve true em "Começar" e false em "Voltar" (ou Esc / clique fora).
  * As prévias das bolas aparecem sempre, abertas (sem recolher depois da primeira vez).
  * @param quandoAmarela frase com o momento exato da bola amarela (`quandoAmarela` em timeline.ts); null = sem bola amarela
  */
@@ -52,7 +52,7 @@ export function confirmarInstrucoes(
     <p class="popup-nota">${extra.nota ?? 'Esc sai do teste a qualquer momento.'}</p>
     <div class="popup-acoes">
       <button type="button" class="btn b-voltar">Voltar</button>
-      <button type="button" class="btn btn-prim b-entendi" autofocus>Entendi</button>
+      <button type="button" class="btn btn-prim b-entendi" autofocus>Começar</button>
     </div>`;
   document.body.append(dlg);
   return new Promise((resolve) => {

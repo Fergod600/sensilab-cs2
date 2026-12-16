@@ -4,8 +4,9 @@ import type { GameProfile, ModoTela } from '../core/games/types';
 import { JOGOS } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
-import { DURACAO_PRECISO, confirmarPreciso, confirmarRapido } from './preciso';
+import { DURACAO_PRECISO, MINUTOS_PRECISO, confirmarPreciso, confirmarRapido } from './preciso';
 import { esc, lerNumero, qs } from './fmt';
+import { erroDpi, erroSens, zoomParaAvisar } from './config-regras';
 
 interface OpcaoProporcao {
   id: string;
@@ -91,6 +92,8 @@ export function telaConfig(
   inicial: ConfigUsuario,
   cb: CallbacksConfig,
   bloqueio: string | null,
+  /** false na primeira visita: o campo da sensi começa vazio, para ninguém testar com o valor de exemplo */
+  sensConhecida = true,
 ): void {
   let cfg: ConfigUsuario = { ...inicial };
   const jogo = JOGOS.find((j) => j.id === cfg.jogoId) ?? JOGOS[0]!;
@@ -100,13 +103,14 @@ export function telaConfig(
     <div class="coluna">
       <section class="intro">
         <h1>Ache sua sensi ideal</h1>
-        <p>Faça um teste de mira rápido e descubra qual sensibilidade colocar no ${esc(jogo.nome)}.</p>
+        <p>Faça um teste de mira de ${MINUTOS_PRECISO} minutos e descubra qual sensibilidade colocar no ${esc(jogo.nome)}.</p>
       </section>
       <form class="painel" novalidate>
         ${bloqueio ? `<p class="aviso ruim aviso-topo">${esc(bloqueio)}</p>` : ''}
         <div class="campo">
           <label for="f-sens">Sua sensi atual</label>
-          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${cfg.sens.toFixed(jogo.sensi.casas)}"${jogo.id === 'cs2' ? ' aria-describedby="d-sens"' : ''} />
+          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${sensConhecida ? cfg.sens.toFixed(jogo.sensi.casas) : ''}" placeholder="ex.: ${CONFIG_PADRAO.sens.toFixed(jogo.sensi.casas)}" aria-describedby="e-sens${jogo.id === 'cs2' ? ' d-sens' : ''}" />
+          <span class="erro" id="e-sens" role="alert"></span>
           ${jogo.id === 'cs2' ? '<span class="dica" id="d-sens">No CS2: Configurações → Teclado/mouse → Sensibilidade, ou digite <code>sensitivity</code> no console.</span>' : ''}
         </div>
         <div class="campo">
@@ -115,8 +119,9 @@ export function telaConfig(
             ${DPI_COMUNS.map((d) => `<button type="button" data-dpi="${d}" aria-pressed="${d === cfg.dpi}">${d}</button>`).join('')}
             <button type="button" data-dpi="outro" aria-pressed="${!DPI_COMUNS.includes(cfg.dpi)}">Outro</button>
           </div>
-          <input id="f-dpi" inputmode="numeric" autocomplete="off" value="${cfg.dpi}" aria-label="Outro valor de DPI" ${DPI_COMUNS.includes(cfg.dpi) ? 'hidden' : ''} />
-          <span class="dica">Não muda durante o teste. Só a sensi é ajustada.</span>
+          <input id="f-dpi" inputmode="numeric" autocomplete="off" value="${cfg.dpi}" aria-label="Outro valor de DPI" aria-describedby="e-dpi d-dpi" ${DPI_COMUNS.includes(cfg.dpi) ? 'hidden' : ''} />
+          <span class="erro" id="e-dpi" role="alert"></span>
+          <span class="dica" id="d-dpi">Veja no programa do mouse (G HUB, Synapse…). Na dúvida, 800 é o mais comum.</span>
         </div>
         <div class="campo">
           <span class="rotulo-campo" id="l-tela">Tela no jogo</span>
@@ -124,10 +129,14 @@ export function telaConfig(
             <select id="f-prop" aria-label="Formato">
               ${PROPORCOES.map((p) => `<option value="${p.id}" ${p.id === prop.id ? 'selected' : ''}>${p.nome}</option>`).join('')}
             </select>
-            <select id="f-res" aria-label="Resolução"></select>
+            <select id="f-res" aria-label="Resolução" aria-describedby="d-tela"></select>
           </div>
+          <span class="dica" id="d-tela">A resolução configurada no ${esc(jogo.nome)}, não a do Windows.</span>
         </div>
-        <p class="erro" role="alert"></p>
+        <div class="aviso aviso-zoom" hidden>
+          <p class="aviso-zoom-txt"></p>
+          <button type="button" class="btn-link b-calibrar-ja">Calibrar agora</button>
+        </div>
         <div class="acoes acoes-col">
           <button type="button" class="btn btn-prim b-refinar" ${bloqueio ? 'disabled' : ''}>Teste preciso <span><em class="selo">Recomendado</em> ${DURACAO_PRECISO}</span></button>
           <button type="button" class="btn b-iniciar" ${bloqueio ? 'disabled' : ''}>Teste rápido <span>~20 s</span></button>
@@ -172,27 +181,31 @@ export function telaConfig(
       .join('');
     cfg = { ...cfg, largura: escolhida[0], altura: escolhida[1], modo: prop.modo };
   }
-  const erro = qs<HTMLElement>(raiz, '.erro');
+  const erroSensEl = qs<HTMLElement>(raiz, '#e-sens');
+  const erroDpiEl = qs<HTMLElement>(raiz, '#e-dpi');
+  /** o erro de um campo só aparece depois que a pessoa sai dele (não no meio da digitação) */
+  const tocado = { sens: false, dpi: false };
   const bIniciar = qs<HTMLButtonElement>(raiz, '.b-iniciar');
   const bRefinar = qs<HTMLButtonElement>(raiz, '.b-refinar');
 
-  function ler(): { ok: boolean; msg: string } {
+  function ler(): { ok: boolean } {
     const sens = lerNumero(fSens.value);
     const dpi = lerNumero(fDpi.value);
-    let msg = '';
-    const sensOk = sens >= jogo.sensi.min && sens <= jogo.sensi.max;
-    const dpiOk = Number.isFinite(dpi) && dpi >= 100 && dpi <= 32000;
-    fSens.setAttribute('aria-invalid', String(!sensOk));
-    fDpi.setAttribute('aria-invalid', String(!dpiOk));
-    if (!sensOk) msg = `Digite uma sensi entre ${jogo.sensi.min} e ${jogo.sensi.max}.`;
-    else if (!dpiOk) msg = 'Digite um DPI entre 100 e 32000.';
-    if (!msg) cfg = { ...cfg, sens, dpi };
-    return { ok: !msg, msg };
+    const eSens = erroSens(fSens.value, sens, jogo.sensi.min, jogo.sensi.max, jogo.nome);
+    const eDpi = erroDpi(fDpi.value, dpi);
+    const mostrar = (campo: HTMLInputElement, el: HTMLElement, msg: string, visivel: boolean): void => {
+      campo.setAttribute('aria-invalid', String(visivel && !!msg));
+      el.textContent = visivel ? msg : '';
+    };
+    mostrar(fSens, erroSensEl, eSens, tocado.sens);
+    mostrar(fDpi, erroDpiEl, eDpi, tocado.dpi);
+    const ok = !eSens && !eDpi;
+    if (ok) cfg = { ...cfg, sens, dpi };
+    return { ok };
   }
 
   function atualizar(): void {
-    const { ok, msg } = ler();
-    erro.textContent = msg;
+    const { ok } = ler();
     bIniciar.disabled = !ok || !!bloqueio;
     bRefinar.disabled = !ok || !!bloqueio;
     if (ok) cb.mudou(cfg);
@@ -211,6 +224,14 @@ export function telaConfig(
   });
   preencherResolucoes([cfg.largura, cfg.altura]);
   for (const el of [fSens, fDpi]) el.addEventListener('input', atualizar);
+  fSens.addEventListener('blur', () => {
+    tocado.sens = true;
+    atualizar();
+  });
+  fDpi.addEventListener('blur', () => {
+    tocado.dpi = true;
+    atualizar();
+  });
 
   const botoesDpi = Array.from(raiz.querySelectorAll<HTMLButtonElement>('.dpi-opcoes button'));
   for (const b of botoesDpi) {
@@ -242,9 +263,30 @@ export function telaConfig(
     });
   });
 
+  const avisoZoom = qs<HTMLElement>(raiz, '.aviso-zoom');
+  const detalhesCalib = qs<HTMLDetailsElement>(raiz, 'details.calib');
+  function mostrarAvisoZoom(): void {
+    const pct = zoomParaAvisar(window.devicePixelRatio || 1, /Windows/.test(navigator.userAgent), cfg.fatorCalibracao);
+    avisoZoom.hidden = pct === null;
+    if (pct !== null) {
+      qs<HTMLElement>(avisoZoom, '.aviso-zoom-txt').textContent =
+        `Sua tela está com zoom de ${pct}%. Com zoom, o navegador pode mudar a velocidade do mouse no teste. ` +
+        'Calibre uma vez antes de começar (leva uns 10 segundos).';
+    }
+  }
+  qs<HTMLButtonElement>(avisoZoom, '.b-calibrar-ja').addEventListener('click', () => {
+    detalhesCalib.open = true;
+    detalhesCalib.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    qs<HTMLElement>(detalhesCalib, '.calib-alvo').focus({ preventScroll: true });
+  });
+  mostrarAvisoZoom();
+
   configurarCalibracao(raiz, () => cfg, (f) => {
     cfg = { ...cfg, fatorCalibracao: f };
-    cb.mudou(cfg);
+    // com a sensi ainda vazia (1ª visita) não salva: senão a próxima visita mostraria o valor de exemplo como se
+    // fosse o dela. O fator fica em `cfg` e é salvo junto quando a sensi for digitada.
+    if (ler().ok) cb.mudou(cfg);
+    mostrarAvisoZoom();
   });
 
   atualizar();

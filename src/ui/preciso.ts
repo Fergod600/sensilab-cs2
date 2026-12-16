@@ -18,6 +18,9 @@ export const RODADAS_PRECISO = PRECISO_ETAPAS * 2;
 /** Duração do teste preciso inteiro, arredondada a 10 s, para os botões ("~3 min"). */
 export const DURACAO_PRECISO = `~${duracao(Math.round((RODADAS_PRECISO * SEGUNDOS_POR_RODADA) / 10) * 10)}`;
 
+/** Minutos do teste preciso, para os textos ("cerca de 3 minutos"). */
+export const MINUTOS_PRECISO = Math.round((RODADAS_PRECISO * SEGUNDOS_POR_RODADA) / 60);
+
 
 /**
  * Ritmo: a sugestão do teste rápido lê quanto a mira passa do alvo; quem joga devagar demais quase não passa e o
@@ -28,7 +31,7 @@ export const RITMO = '<strong>Jogue como numa partida:</strong> rápido, mas sem
 /** Rodapé do convite do teste rápido. */
 export const RODAPE_RAPIDO = 'Jogue como numa partida · Esc cancela';
 
-/** Pop-up do teste rápido. Resolve true em "Entendi". */
+/** Pop-up do teste rápido. Resolve true em "Começar". */
 export function confirmarRapido(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste rápido',
@@ -38,11 +41,11 @@ export function confirmarRapido(): Promise<boolean> {
   );
 }
 
-/** Pop-up do teste preciso. Resolve true em "Entendi". */
+/** Pop-up do teste preciso. Resolve true em "Começar". */
 export function confirmarPreciso(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste preciso',
-    `${RODADAS_PRECISO} rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de 3 minutos`,
+    `${RODADAS_PRECISO} rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de ${MINUTOS_PRECISO} minutos`,
     null,
     {
       aviso:

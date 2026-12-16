@@ -31,7 +31,7 @@ sistema). Em outros navegadores a app avisa e marca o resultado como de baixa co
 
 1. Na aba **Sensibilidade**, informe sua sensi atual, o DPI (400, 800, 1200, 1600 ou outro), o formato da tela e a
    resolução do jogo. O teste se ajusta a qualquer monitor: 16:9, 16:10, ultrawide, 4:3, 5:4.
-2. **Teste rápido (20 alvos)**: um pop-up explica as bolas (Entendi / Voltar); depois clique na tela para começar.
+2. **Teste rápido (20 alvos)**: um pop-up explica as bolas (Começar / Voltar); depois clique na tela para começar.
    São 20 bolas vermelhas (13 grandes e depois 7 menores; o tamanho só muda depois de um acerto): mire e clique.
    Cliques fora contam na precisão. Esc cancela. (A bola amarela de acompanhar saiu dos testes: não entrava no
    cálculo e era difícil de seguir no navegador; veja a decisão 67.)
