@@ -1,6 +1,7 @@
 /** Tela de resultado: o número para colocar no jogo, um motivo em uma frase e o histórico. */
 import type { EstadoRefino, EtapaRefino, FimRefino, Sugestao } from '../analysis/suggest';
 import { DURACAO_PRECISO } from './preciso';
+import { semRelacao } from '../analysis/preciso';
 import type { GameProfile } from '../core/games/types';
 import type { ItemHistorico } from '../storage/history';
 import { relativoCurva, type CurvaPessoal } from '../analysis/curva';
@@ -170,14 +171,16 @@ export function conclusaoRefino(
   const v = s(fim.sens);
   if (!curva || fim.pico === undefined) return motivoRefino(fim, comparacoes, v, casas);
   const antes = s(sensInicial);
-  const comFaixa = curva.confianca !== 'baixa';
+  const comFaixa = curva.confianca !== 'baixa' && !semRelacao(curva);
   const faixa = comFaixa
     ? `entre ${s(sensFromCm360(curva.faixa[1], dpi, jogo.yaw))} e ${s(sensFromCm360(curva.faixa[0], dpi, jogo.yaw))}`
     : null;
   if (v === antes)
     return faixa
       ? `Você foi melhor ${faixa}, e a sua ${v} já está nessa faixa. <strong>Pode manter ${v}.</strong>`
-      : `As velocidades perto da sua renderam parecido. <strong>Pode manter ${v}.</strong>`;
+      : `Nenhuma velocidade foi claramente melhor: o seu desempenho variou mais de uma rodada para outra do que entre
+        as velocidades. <strong>Pode manter ${v}.</strong> Se quiser confirmar, refaça o teste com calma, jogando
+        todas as rodadas do mesmo jeito.`;
   const lado = fim.sens < sensInicial ? 'mais lenta' : 'mais rápida';
   if (fim.desfecho === 'passo')
     return `Você foi melhor com a mira ${lado} que a sua ${antes}${faixa ? `, ${faixa}` : ''}. Como ainda há um pouco de
@@ -238,14 +241,19 @@ export function blocoCurva(
   const casas = jogo.sensi.casas;
   const sensDe = (cm: number): string => sensJogo(sensFromCm360(cm, dpi, jogo.yaw), casas);
   const agora = sensJogo(sensAgora, casas);
-  const incerta = c.confianca === 'baixa';
-  const firme = c.confianca === 'alta';
+  // sem relação entre sensi e desempenho (decisão 73), não há "melhor faixa" para mostrar
+  const solta = semRelacao(c);
+  const incerta = c.confianca === 'baixa' || solta;
+  const firme = c.confianca === 'alta' && !solta;
   const cmAgora = calcCm360(sensAgora, dpi, jogo.yaw);
   const dentro = cmAgora >= c.faixa[0] && cmAgora <= c.faixa[1];
   // cm/360 maior = sensi menor: a ponta baixa da faixa vem do maior cm/360
   const faixa = `${sensDe(c.faixa[1])} – ${sensDe(c.faixa[0])}`;
   let texto: string;
-  if (incerta) {
+  if (solta) {
+    texto = `Nenhuma velocidade se destacou: os pontos sobem e descem sem acompanhar a velocidade da mira. Por isso a
+      sugestão fica na sua ${agora}.`;
+  } else if (incerta) {
     texto = `Por enquanto, o seu melhor pode estar entre a sensi ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}.
       O teste preciso joga várias sensis de uma vez e deixa a faixa firme.`;
   } else {
@@ -265,9 +273,9 @@ export function blocoCurva(
     <div class="cp-topo">
       <div>
         <p class="rotulo">Sua melhor faixa</p>
-        <p class="cp-faixa">${incerta ? 'Em formação' : faixa}</p>
+        <p class="cp-faixa">${solta ? 'Sem faixa clara' : incerta ? 'Em formação' : faixa}</p>
       </div>
-      <span class="cp-firmeza cp-f-${c.confianca}">${FIRMEZA[c.confianca]}</span>
+      <span class="cp-firmeza cp-f-${solta ? 'baixa' : c.confianca}">${FIRMEZA[solta ? 'baixa' : c.confianca]}</span>
     </div>
     ${texto ? `<p class="sub">${texto}</p>` : ''}
     ${limite}

@@ -94,6 +94,20 @@ export function passoParcial(inicial: number, alvo: number, w: number, casas: nu
 }
 
 /**
+ * Sem relação entre sensi e desempenho, o teste mantém a sensi anterior (decisão 73). Com as rodadas reais do autor
+ * embaralhadas (desempenho sem relação com a sensi), a sugestão ia de 1.25 para 0.37 ou 2.31: o passo seguia o pico
+ * de uma curva feita de ruído. "Confiança baixa" não serve de critério: nos robôs, 9–21% das curvas finais têm
+ * confiança baixa e seguir o pico ainda acerta. O critério é o teste de permutação da curva (`pSemRelacao`).
+ * Mutável só para a bateria de testes (alfa = 1 desliga).
+ */
+export const PRECISO_SEM_RELACAO = { alfa: 0.2 };
+
+/** O desempenho não mostrou relação com a sensi (teste de permutação acima de `alfa`). */
+export function semRelacao(curva: CurvaPessoal): boolean {
+  return curva.pSemRelacao > PRECISO_SEM_RELACAO.alfa;
+}
+
+/**
  * Fecha o teste adaptativo: sugestão = passo parcial da sensi anterior até o pico da curva (este teste + os
  * anteriores), com w = probabilidade de a sensi anterior estar fora do platô. Sem curva (sem raw input), vale o
  * fechamento de antes.
@@ -104,6 +118,8 @@ export function fecharPreciso(e: EstadoRefino, curva: CurvaPessoal | null, dpi: 
   const casas = jogo.sensi.casas;
   const naFaixa = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
   const pico = naFaixa(sensFromCm360(curva.picoCm, dpi, jogo.yaw));
+  if (semRelacao(curva))
+    return { sens: naFaixa(inicial), desfecho: 'empate', tendencia: null, pico, certeza: 0 };
   const cm = calcCm360(inicial, dpi, jogo.yaw);
   // fora do trecho testado a curva não sabe o desempenho: trata como fora do platô
   const dentroDoTestado = cm >= curva.testado[0] * 0.97 && cm <= curva.testado[1] * 1.03;
@@ -146,7 +162,7 @@ export function sugestaoDecidida(
   jogo: GameProfile,
   anteriores: readonly number[] = [],
 ): boolean {
-  if (!curva || rodadas < PRECISO_DECISAO.minRodadas || fim.certeza === undefined) return false;
+  if (!curva || semRelacao(curva) || rodadas < PRECISO_DECISAO.minRodadas || fim.certeza === undefined) return false;
   const ultimas = anteriores.slice(-PRECISO_DECISAO.concordam);
   if (ultimas.length < PRECISO_DECISAO.concordam) return false;
   if (ultimas.some((a) => Math.abs(Math.log(fim.sens / a)) >= Math.log(1 + PRECISO_MUDANCA_MIN))) return false;

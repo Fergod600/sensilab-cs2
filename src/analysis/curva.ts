@@ -105,6 +105,12 @@ export interface CurvaPessoal {
   esperado: { cm: number; rel: number }[];
   /** desvio-padrão (em log) do ruído entre rodadas e do ruído de um alvo, estimados no ajuste */
   ruido: { entreRodadas: number; porAlvo: number };
+  /**
+   * Teste de permutação (decisão 73): fração das vezes em que, trocando ao acaso qual rodada foi jogada em qual sensi,
+   * a curva explica o desempenho tão bem quanto com as sensis de verdade. Perto de 0 = a sensi muda o desempenho;
+   * alto = o desempenho variou sem relação com a sensi (ruído), e a curva não deve mudar a sugestão.
+   */
+  pSemRelacao: number;
 }
 
 /** Desempenho relativo ao pico (0–1) num cm/360 qualquer, pela curva ajustada. */
@@ -263,9 +269,88 @@ export function curvaPessoal(
     niveis: niveisRel,
     coef,
     ruido: { entreRodadas: Math.sqrt(ajuste.tau2), porAlvo: Math.sqrt(ajuste.s2w) },
+    pSemRelacao: pSemRelacao(pts, rodadas.length, coef[3]!),
     foraDoPlato: gradeFora.map((x, i) => ({ cm: 2 ** x, p: picos.length ? contaFora[i]! / picos.length : 0 })),
     esperado: gradeFora.map((x, i) => ({ cm: 2 ** x, rel: picos.length ? somaRel[i]! / picos.length : 1 })),
   };
+}
+
+const PERMUTACOES = 199;
+
+/**
+ * Teste de permutação da relação entre sensi e desempenho: a média de cada rodada (sem o efeito do tipo de alvo)
+ * contra log2(cm/360), com reta + parábola (R²). Compara o R² real com o de 199 sorteios em que as sensis trocam de
+ * rodada. Não supõe nenhuma forma de ruído: só pergunta se o desempenho depende da sensi mais do que o acaso.
+ */
+export function pSemRelacao(pts: readonly Ponto[], nRodadas: number, efeitoMicro: number): number {
+  const soma = new Array<number>(nRodadas).fill(0);
+  const n = new Array<number>(nRodadas).fill(0);
+  const xr = new Array<number>(nRodadas).fill(0);
+  for (const p of pts) {
+    soma[p.rodada]! += p.y - efeitoMicro * p.micro;
+    n[p.rodada]!++;
+    xr[p.rodada] = p.x;
+  }
+  const idx = n.map((c, i) => (c ? i : -1)).filter((i) => i >= 0);
+  if (idx.length < 5) return 1;
+  const y = idx.map((i) => soma[i]! / n[i]!);
+  const x = idx.map((i) => xr[i]!);
+  const r2 = (xs: readonly number[]): number => {
+    // mínimos quadrados de y = a + b·x + c·x² (equações normais 3×3)
+    const m = xs.reduce((a, v) => a + v, 0) / xs.length;
+    const u = xs.map((v) => v - m);
+    const S = [0, 0, 0, 0, 0];
+    const T = [0, 0, 0];
+    u.forEach((v, i) => {
+      for (let k = 0; k < 5; k++) S[k]! += v ** k;
+      for (let k = 0; k < 3; k++) T[k]! += v ** k * y[i]!;
+    });
+    const A = [
+      [S[0]!, S[1]!, S[2]!],
+      [S[1]!, S[2]!, S[3]!],
+      [S[2]!, S[3]!, S[4]!],
+    ];
+    const c = resolver3(A, T);
+    if (!c) return 0;
+    const ym = y.reduce((a, v) => a + v, 0) / y.length;
+    let sse = 0;
+    let sst = 0;
+    u.forEach((v, i) => {
+      sse += (y[i]! - (c[0]! + c[1]! * v + c[2]! * v * v)) ** 2;
+      sst += (y[i]! - ym) ** 2;
+    });
+    return sst > 0 ? 1 - sse / sst : 0;
+  };
+  const real = r2(x);
+  let semente = 987654321;
+  const unif = (): number => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  let iguais = 0;
+  const xs = [...x];
+  for (let k = 0; k < PERMUTACOES; k++) {
+    for (let i = xs.length - 1; i > 0; i--) {
+      const j = Math.floor(unif() * (i + 1));
+      [xs[i], xs[j]] = [xs[j]!, xs[i]!];
+    }
+    if (r2(xs) >= real - 1e-12) iguais++;
+  }
+  return (iguais + 1) / (PERMUTACOES + 1);
+}
+
+/** Resolve A·c = b (3×3) por eliminação de Gauss com pivô; null se singular. */
+function resolver3(A: number[][], b: number[]): number[] | null {
+  const M = A.map((l, i) => [...l, b[i]!]);
+  for (let col = 0; col < 3; col++) {
+    let piv = col;
+    for (let r = col + 1; r < 3; r++) if (Math.abs(M[r]![col]!) > Math.abs(M[piv]![col]!)) piv = r;
+    if (Math.abs(M[piv]![col]!) < 1e-12) return null;
+    [M[col], M[piv]] = [M[piv]!, M[col]!];
+    for (let r = 0; r < 3; r++) {
+      if (r === col) continue;
+      const f = M[r]![col]! / M[col]![col]!;
+      for (let k = col; k < 4; k++) M[r]![k]! -= f * M[col]![k]!;
+    }
+  }
+  return [0, 1, 2].map((i) => M[i]![3]! / M[i]![i]!);
 }
 
 /**

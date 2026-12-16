@@ -480,3 +480,28 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       sequência de testes da bateria (rápido e depois precisos), nada mudou, porque nela o rápido roda antes de haver
       uma curva.
     - No caso real, a faixa passou a 0,95–1,25 e o texto diz que a 1,25 está dentro dela.
+
+73. **Quando o desempenho não acompanha a sensi, o teste preciso mantém a sensi atual.**
+    - **Problema**: o autor perguntou se o app sugere de verdade ou empurra um número. Com as 14 rodadas reais dele
+      (16/12), a sugestão não depende da sensi de partida (0,70 → 1,03; 1,60 → 1,10; 2,00 → 1,08; 1,25 e 1,00 se
+      mantêm) e não muda sem a prévia (`CURVA_PREVIA`). Mas, trocando ao acaso qual desempenho foi de qual sensi (20
+      vezes), a sugestão ainda saía de 1,25 para 0,37 ou 2,31: o passo seguia o pico de uma curva feita de ruído.
+    - **Mudança**: `pSemRelacao` (`src/analysis/curva.ts`) é um teste de permutação. A média de cada rodada (sem o
+      efeito do tipo de alvo) é comparada com a sensi por reta + parábola (R²), contra 199 sorteios em que as sensis
+      trocam de rodada. Se p > 0,2 (`PRECISO_SEM_RELACAO`, `src/analysis/preciso.ts`), o teste mantém a sensi
+      anterior, não oferece terminar antes e a tela diz "Nenhuma velocidade foi claramente melhor", sem faixa.
+      - "Confiança baixa" não serviu de critério: nos robôs ela aparece em parte das curvas finais e seguir o pico
+        ainda acerta (custava até +0,62 ponto de perda no ótimo lento).
+    - **Efeito**: no teste real do autor, p = 0,005 (o mínimo possível) e nada muda. Nos dados embaralhados, 17 de 20
+      mantêm 1,25 (antes, 5); os 3 que mudam são o acaso esperado com p < 0,2. Nos robôs (`sim/sequencial.sim.ts`,
+      modo longo, 120 testes por população), que sempre têm uma sensi melhor de verdade, o custo é pequeno:
+
+      | limite de p | estreita | larga | ótimo lento | humana | testes que mudam |
+      |---|---|---|---|---|---|
+      | 0,2 (escolhido) | +0,16 | +0,26 | +0,06 | +0,22 | 8–23% |
+      | 0,1 | +0,27 | +0,31 | +0,23 | +0,42 | 15–33% |
+      | 0,05 | +0,33 | +0,61 | +0,29 | +0,55 | 23–43% |
+
+      (perda média em pontos de desempenho, nova − antiga.) O ganho não aparece nos robôs, porque nenhum deles joga
+      sem relação com a sensi: ele é para a pessoa que joga de forma irregular, que antes podia receber uma sensi
+      muito longe da dela por acaso.

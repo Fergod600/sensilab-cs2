@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { curvaPessoal } from '../src/analysis/curva';
+import { PRECISO_SEM_RELACAO, fecharPreciso } from '../src/analysis/preciso';
 import { fecharRefino, type EstadoRefino, type EtapaRefino } from '../src/analysis/suggest';
 import { CS2 } from '../src/core/games';
 import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
 import type { RodadaCurva } from '../src/storage/history';
-import { motivoRefino } from '../src/ui/resultado';
+import { blocoCurva, conclusaoRefino, motivoRefino } from '../src/ui/resultado';
 
 const etapa = (baixa: number, alta: number, pb: number, pa: number, escolhida: number): EtapaRefino => ({
   baixa,
@@ -91,5 +92,59 @@ describe('texto do resultado do teste preciso', () => {
   });
   it('vitória mantém a frase de antes', () => {
     expect(motivoRefino({ sens: 1.1, desfecho: 'venceu', tendencia: null }, 3, '1.10')).toContain('mais rápido e com mais precisão');
+  });
+});
+
+describe('sem relação entre sensi e desempenho, o teste mantém a sensi (decisão 73)', () => {
+  // 14 rodadas de 0.36 a 3.00 (800 DPI); o desempenho de cada rodada varia ao acaso, sem depender da sensi
+  const sensis = Array.from({ length: 14 }, (_, i) => 0.36 * (3 / 0.36) ** (i / 13));
+  const rodada = (sens: number, nivel: number): RodadaCurva => ({
+    cm: calcCm360(sens, 800, CS2.yaw),
+    alvos: Array.from({ length: 12 }, (_, i): [number, 0 | 1] => [nivel * (1 + 0.04 * Math.sin(i * 2.3)), 0]),
+  });
+  // níveis sem padrão: uma permutação fixa de valores, com o melhor numa sensi da ponta
+  const niveis = [5.1, 6.4, 5.6, 6.1, 5.3, 6.6, 5.8, 5.2, 6.3, 5.5, 6.0, 5.4, 6.2, 6.8];
+  const estado = (inicial: number): EstadoRefino => ({
+    centro: inicial,
+    delta: 0.0625,
+    etapa: 7,
+    maxEtapas: 7,
+    historico: [],
+    inicial,
+  });
+
+  it('a curva sem padrão é reconhecida e a sugestão fica na sensi atual', () => {
+    const c = curvaPessoal([sensis.map((s, i) => rodada(s, niveis[i]!))]);
+    expect(c).not.toBeNull();
+    expect(c!.pSemRelacao).toBeGreaterThan(PRECISO_SEM_RELACAO.alfa);
+    const fim = fecharPreciso(estado(1.25), c, 800, CS2);
+    expect(fim.sens).toBe(1.25);
+    expect(fim.desfecho).toBe('empate');
+  });
+
+  it('com um pico claro a relação aparece e a sugestão segue a curva', () => {
+    const pico = (s: number): number => 6 * Math.exp(-0.25 * Math.log2(calcCm360(s, 800, CS2.yaw) / 40) ** 2);
+    const c = curvaPessoal([sensis.map((s, i) => rodada(s, pico(s) * (1 + 0.03 * Math.sin(i * 1.7))))]);
+    expect(c!.pSemRelacao).toBeLessThan(0.05);
+    const fim = fecharPreciso(estado(2.5), c, 800, CS2);
+    expect(fim.sens).toBeLessThan(2);
+  });
+
+  it('a tela diz que nenhuma velocidade se destacou, sem citar "melhor faixa"', () => {
+    const c = curvaPessoal([sensis.map((s, i) => rodada(s, niveis[i]!))])!;
+    const fim = fecharPreciso(estado(1.25), c, 800, CS2);
+    const txt = conclusaoRefino(fim, 7, 1.25, c, 800, CS2);
+    expect(txt).toContain('Nenhuma velocidade foi claramente melhor');
+    expect(txt).toContain('Pode manter 1.25');
+    expect(txt).not.toContain('foi melhor entre');
+    const bloco = blocoCurva(CS2, c, 800, 1.25, true);
+    expect(bloco).toContain('Sem faixa clara');
+    expect(bloco).not.toContain('sua melhor faixa<');
+    expect(bloco).not.toContain('Resultado firme');
+  });
+
+  it('o teste de permutação é estável (mesmo resultado em chamadas repetidas)', () => {
+    const r = sensis.map((s, i) => rodada(s, niveis[i]!));
+    expect(curvaPessoal([r])!.pSemRelacao).toBe(curvaPessoal([r])!.pSemRelacao);
   });
 });
