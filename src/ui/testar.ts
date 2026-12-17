@@ -37,12 +37,12 @@ export function avisoCalibrar(): Promise<'ignorar' | 'calibrar'> {
   dlg.className = 'popup';
   dlg.setAttribute('aria-labelledby', 'popup-titulo');
   dlg.innerHTML = `
-    <h2 id="popup-titulo">Calibre a sua sensi antes</h2>
-    <p class="popup-aviso">É recomendável fazer o teste de sensibilidade primeiro: ele mostra qual sensi usar, e ela já
+    <h2 id="popup-titulo">Descubra a sua sensi primeiro</h2>
+    <p class="popup-aviso">É recomendável fazer o teste de sensibilidade antes: ele mostra qual sensi usar, e ela já
       vem preenchida aqui para você treinar com ela.</p>
     <div class="popup-acoes">
       <button type="button" class="btn b-ignorar">Ignorar</button>
-      <button type="button" class="btn btn-prim b-calibrar" autofocus>Ir para o teste de sensibilidade</button>
+      <button type="button" class="btn btn-prim b-calibrar" autofocus>Fazer o teste de sensibilidade</button>
     </div>`;
   document.body.append(dlg);
   return new Promise((resolve) => {
