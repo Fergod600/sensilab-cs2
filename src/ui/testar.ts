@@ -263,13 +263,37 @@ function tabelaTestar(h: readonly ItemTestar[], casas: number): string {
   return `<section class="historico">
     <h2>Seus testes <small>sensi · precisão · reação</small></h2>
     <ul class="lista-hist lista-testar">${linhas}</ul>
-    <button type="button" class="btn-link b-limpar-testar">Apagar</button>
+    <div class="hist-rodape" data-total="${h.length}">
+      <button type="button" class="btn-perigo b-limpar-testar">Apagar histórico</button>
+    </div>
   </section>`;
 }
 
+/** Apagar pede confirmação, como o histórico da aba Sensibilidade (antes apagava no primeiro clique). */
 function ligarLimpar(el: HTMLElement, limpar: () => void): void {
-  el.querySelector('.b-limpar-testar')?.addEventListener('click', () => {
-    limpar();
-    el.querySelectorAll('.hist-testar').forEach((b) => (b.innerHTML = ''));
-  });
+  const rodape = el.querySelector<HTMLElement>('.hist-testar .hist-rodape');
+  if (!rodape) return;
+  const total = Number(rodape.dataset.total);
+  const antes = rodape.innerHTML;
+  const pedir = (): void => {
+    rodape.innerHTML = `<p class="hist-aviso" role="alert">Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} desta aba?
+        Não dá para desfazer. Os testes de sensibilidade ficam.</p>
+      <div class="hist-aviso-acoes">
+        <button type="button" class="btn-link b-limpar-nao">Cancelar</button>
+        <button type="button" class="btn-perigo forte b-limpar-sim">Apagar tudo</button>
+      </div>`;
+    rodape.querySelector<HTMLButtonElement>('.b-limpar-nao')!.focus();
+    rodape.querySelector('.b-limpar-nao')!.addEventListener('click', () => {
+      rodape.innerHTML = antes;
+      rodape.querySelector('.b-limpar-testar')?.addEventListener('click', pedir);
+      rodape.querySelector<HTMLButtonElement>('.b-limpar-testar')?.focus();
+    });
+    rodape.querySelector('.b-limpar-sim')!.addEventListener('click', () => {
+      limpar();
+      el.querySelectorAll('.hist-testar').forEach((b) => (b.innerHTML = ''));
+      // o botão sumiu com a lista: o foco volta para o botão principal da tela, em vez de cair no fim da página
+      el.querySelector<HTMLButtonElement>('.btn-prim')?.focus();
+    });
+  };
+  rodape.querySelector('.b-limpar-testar')!.addEventListener('click', pedir);
 }

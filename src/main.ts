@@ -134,7 +134,9 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
   }
   requestAnimationFrame(() => {
     const alvo = app.querySelector<HTMLElement>('#conteudo h1, #conteudo .no-jogo, #conteudo h2');
-    if (!alvo || document.querySelector('dialog[open]')) return;
+    // a própria tela já pôs o foco num campo (ex.: "Testar outra sensi" abre o campo da sensi): não tira de lá
+    const focoNaTela = document.activeElement instanceof HTMLInputElement && app.querySelector('#conteudo')?.contains(document.activeElement);
+    if (!alvo || focoNaTela || document.querySelector('dialog[open]')) return;
     alvo.tabIndex = -1;
     alvo.classList.add('foco-tela');
     alvo.focus({ preventScroll: true });

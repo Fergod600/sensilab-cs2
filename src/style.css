@@ -2431,3 +2431,8 @@ a.marca:hover {
 .comando span {
   background: color-mix(in oklch, var(--blue) 76%, var(--black));
 }
+/* revisão de UI/UX: "Apagar tudo" (confirmação dos históricos) com vermelho mais escuro: texto branco no AA (era 2,9:1) */
+.btn-perigo.forte {
+  background: color-mix(in oklch, var(--bad) 70%, var(--black));
+  border-color: color-mix(in oklch, var(--bad) 70%, var(--black));
+}
