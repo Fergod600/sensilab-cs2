@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../src/analysis/metrics';
+import { metricasAlvo, type MetricasAlvo } from '../src/analysis/metrics';
 import {
   CENTRO_CM,
   estimarLog2,
@@ -25,7 +25,7 @@ import {
 } from '../src/analysis/suggest';
 import { CS2 } from '../src/core/games';
 import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
-import { alvoSintetico, trackingSintetico, type Fase } from './helpers';
+import { alvoSintetico, type Fase } from './helpers';
 
 function lote(fases: Fase[], n = 10, ruido = 0): MetricasAlvo[] {
   return Array.from({ length: n }, (_, i) =>
@@ -59,7 +59,7 @@ const SENS_CENTRO = sensFromCm360(CENTRO_CM, 800, CS2.yaw);
 
 describe('sugerir', () => {
   it('muito overshoot → reduzir', () => {
-    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT) });
     expect(s.direcao).toBe('reduzir');
     expect(s.sensRecomendada).toBeLessThan(2);
     expect(s.cm360Recomendado).toBeGreaterThan(s.cm360Atual);
@@ -74,19 +74,19 @@ describe('sugerir', () => {
 
   it('muitos cliques fora ganham um aviso de pressa na explicação', () => {
     const alvos = lote(PERFEITO).map((a) => ({ ...a, cliquesErrados: 1 }));
-    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos, tracking: null });
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos });
     expect(s.explicacao.join(' ')).toMatch(/pressa/);
   });
 
   it('undershoot sozinho não muda a sensi (Elliott et al. 2004)', () => {
-    const a = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(UNDERSHOOT), tracking: null });
-    const b = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(PERFEITO), tracking: null });
+    const a = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(UNDERSHOOT) });
+    const b = sugerir({ ...base, sens: SENS_CENTRO, alvos: lote(PERFEITO) });
     expect(a.estimativa).toBeCloseTo(b.estimativa, 6);
   });
 
   it('rodada típica perto de 40 cm/360 (~1 overshoot a cada 4 alvos) → manter', () => {
     const alvos = lote(PERFEITO).map((a, i) => (i % 4 === 0 ? metricasAlvo(alvoSintetico(20 + i * 3, 1.5, OVERSHOOT, { id: i }))! : a));
-    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos, tracking: null });
+    const s = sugerir({ ...base, sens: SENS_CENTRO, alvos });
     expect(s.direcao).toBe('manter');
     expect(s.faixa[0]).toBeLessThan(s.sensRecomendada);
     expect(s.faixa[1]).toBeGreaterThan(s.sensRecomendada);
@@ -99,38 +99,30 @@ describe('sugerir', () => {
   });
 
   it('cm/360 da sugestão é consistente com a sensi recomendada', () => {
-    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT) });
     expect(s.cm360Recomendado).toBeCloseTo(calcCm360(s.sensRecomendada, 800, CS2.yaw), 10);
     expect(s.edpiRecomendado).toBeCloseTo(800 * s.sensRecomendada, 10);
   });
 
-  it('tracking não muda a sugestão (o atraso nas gravações era igual em qualquer sensi)', () => {
-    const trk = metricasTracking(trackingSintetico(-3), 1.2, 0);
-    const s = sugerir({ ...base, alvos: lote(PERFEITO), tracking: trk });
-    const s0 = sugerir({ ...base, alvos: lote(PERFEITO), tracking: null });
-    expect(s.estimativa).toBe(s0.estimativa);
-    expect(s.explicacao.join(' ')).toMatch(/atrasado/);
-  });
-
   it('sem raw input → confiança baixa e aviso', () => {
-    const s = sugerir({ ...base, rawInput: false, alvos: lote(OVERSHOOT), tracking: null });
+    const s = sugerir({ ...base, rawInput: false, alvos: lote(OVERSHOOT) });
     expect(s.confianca).toBe('baixa');
     expect(s.avisos.join(' ')).toMatch(/raw input/);
   });
 
   it('poucos alvos → confiança baixa', () => {
-    const s = sugerir({ ...base, alvos: lote(OVERSHOOT, 3), tracking: null });
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT, 3) });
     expect(s.confianca).toBe('baixa');
   });
 
   it('sem nenhum acerto não quebra', () => {
-    const s = sugerir({ ...base, alvos: [], tracking: null });
+    const s = sugerir({ ...base, alvos: [] });
     expect(s.direcao).toBe('manter');
     expect(s.explicacao.length).toBeGreaterThan(0);
   });
 
   it('explicação em português menciona a direção', () => {
-    const s = sugerir({ ...base, alvos: lote(OVERSHOOT), tracking: null });
+    const s = sugerir({ ...base, alvos: lote(OVERSHOOT) });
     expect(s.explicacao.join(' ')).toMatch(/reduzir/);
   });
 });
@@ -138,13 +130,13 @@ describe('sugerir', () => {
 describe('embasamento da pesquisa', () => {
   it('não aumenta a sensi para menos de 20 cm/360 (Boudaoud et al.)', () => {
     const sensRapida = sensFromCm360(21, 800, CS2.yaw);
-    const s = sugerir({ ...base, sens: sensRapida, alvos: loteMaoNoLimite(), tracking: null });
+    const s = sugerir({ ...base, sens: sensRapida, alvos: loteMaoNoLimite() });
     expect(s.cm360Recomendado).toBeGreaterThanOrEqual(FAIXA_OTIMA_CM[0] - 0.1);
   });
 
   it('não reduz a sensi para mais de 80 cm/360', () => {
     const sensLenta = sensFromCm360(78, 800, CS2.yaw);
-    const s = sugerir({ ...base, sens: sensLenta, alvos: lote(OVERSHOOT), tracking: null });
+    const s = sugerir({ ...base, sens: sensLenta, alvos: lote(OVERSHOOT) });
     expect(s.cm360Recomendado).toBeLessThanOrEqual(FAIXA_OTIMA_CM[1] + 0.3);
   });
 
@@ -183,12 +175,12 @@ describe('estudo da NVIDIA aplicado', () => {
     const lenta = sinaisRodada(lote(rapido), 150)!;
     expect(lenta.maoLimite).toBeGreaterThan(0.5);
     expect(sinaisRodada(lote(rapido), 40)!.maoLimite).toBe(0);
-    const s = sugerir({ ...base, sens: sensFromCm360(150, 800, CS2.yaw), alvos: lote(rapido), tracking: null });
+    const s = sugerir({ ...base, sens: sensFromCm360(150, 800, CS2.yaw), alvos: lote(rapido) });
     expect(s.direcao).toBe('aumentar');
     expect(s.explicacao.join(' ')).toMatch(/velocidade máxima/);
     // muito overshoot pediria reduzir, mas com a mão no limite a sugestão fica em manter
     const comOver = lote(rapido).map((a) => ({ ...a, overshoot: 1, overshootPct: 0.2 }));
-    const r = sugerir({ ...base, sens: sensFromCm360(70, 800, CS2.yaw), alvos: comOver, tracking: null });
+    const r = sugerir({ ...base, sens: sensFromCm360(70, 800, CS2.yaw), alvos: comOver });
     expect(r.sinais!.maoLimite).toBeGreaterThan(0);
     expect(r.direcao).not.toBe('reduzir');
   });
@@ -224,7 +216,7 @@ describe('estudo da NVIDIA aplicado', () => {
     expect(p[0]!).toBeGreaterThan(semDesconto * 1.6);
   });
 
-  it('comparação do teste preciso: tracking não entra; cliques fora pesam só no próprio alvo', () => {
+  it('comparação do teste preciso: cliques fora pesam só no próprio alvo', () => {
     const alvos = lote(PERFEITO);
     const base0 = pontosComparacao(alvos);
     expect(base0).toHaveLength(8);

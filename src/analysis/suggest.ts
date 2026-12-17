@@ -22,13 +22,13 @@
  * - Elliott et al. 2004: parar antes do alvo é estratégia, não sinal de sensi; o undershoot ficou de fora.
  * - Coeficientes ajustados com jogadores simulados (numa bateria de testes à parte, fora deste repositório) numa população e validados em
  *   outras (docs/decisoes.md, itens 58–64).
- * - Gravações reais (decisão 63): cliques fora, inclinação pico × distância e atraso no tracking se mostraram
- *   hábitos do jogador, iguais em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
+ * - Gravações reais (decisão 63): cliques fora e inclinação pico × distância se mostraram hábitos do jogador, iguais
+ *   em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
  */
 import { arredondarSens, calcCm360, calcEDPI, sensFromCm360, sensNoJogo } from '../core/sensitivity';
 import { clamp, media, mediana } from '../core/numeros';
 import type { GameProfile } from '../core/games/types';
-import type { MetricasAlvo, MetricasTracking } from './metrics';
+import type { MetricasAlvo } from './metrics';
 import { comSugestao, noPlatoDaCurva, semRelacao, type CurvaPessoal } from './curva';
 
 /**
@@ -108,8 +108,6 @@ export interface Resumo {
   eficienciaMedia: number;
   tempoMedioMs: number;
   inversoesPorSeg: number;
-  trackingNoAlvo: number | null;
-  trackingVies: number | null;
   /** cliques fora das bolas vermelhas */
   cliquesErrados: number;
   /** acertos / (acertos + cliques errados), 0–1 */
@@ -242,7 +240,7 @@ export function calcConfianca(alvos: readonly MetricasAlvo[], rawInput: boolean)
 
 const MEIA_FAIXA: Record<Confianca, number> = { alta: 0.05, media: 0.08, baixa: 0.12 };
 
-export function resumir(alvos: readonly MetricasAlvo[], trk: MetricasTracking | null): Resumo {
+export function resumir(alvos: readonly MetricasAlvo[]): Resumo {
   const v = alvos.filter((a) => a.acertou);
   const erros = alvos.reduce((s, a) => s + a.cliquesErrados, 0);
   return {
@@ -256,8 +254,6 @@ export function resumir(alvos: readonly MetricasAlvo[], trk: MetricasTracking | 
     eficienciaMedia: media(v.map((a) => a.eficiencia)),
     tempoMedioMs: media(v.map((a) => a.tempoMs)),
     inversoesPorSeg: media(v.map((a) => a.inversoesPorSeg)),
-    trackingNoAlvo: trk ? trk.noAlvo : null,
-    trackingVies: trk ? trk.vies : null,
     cliquesErrados: erros,
     precisao: v.length + erros > 0 ? v.length / (v.length + erros) : 0,
   };
@@ -269,7 +265,6 @@ export interface EntradaSugestao {
   dpi: number;
   rawInput: boolean;
   alvos: readonly MetricasAlvo[];
-  tracking: MetricasTracking | null;
   /**
    * Curva pessoal dos testes recentes, já com este teste (`curvaPessoal`). Ela decide a sensi quando tem certeza
    * (`recomendacaoDaCurva`); senão, vale a regra deste teste e a curva só aparece na explicação.
@@ -320,7 +315,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   // compara com a sensi atual já arredondada: arredondar não é "mudar"
   const atualArred = arredondarSens(sens, casas);
   const direcao: Direcao = rec < atualArred ? 'reduzir' : rec > atualArred ? 'aumentar' : 'manter';
-  const resumo = resumir(e.alvos, e.tracking);
+  const resumo = resumir(e.alvos);
   const cm360Recomendado = calcCm360(rec, dpi, jogo.yaw);
 
   const s: Sugestao = {
@@ -426,14 +421,6 @@ function explicar(s: Sugestao, jogo: GameProfile): string[] {
   } else {
     linhas.push('Nenhum alvo foi acertado, então a análise de flicks ficou sem dados.');
   }
-  if (r.trackingNoAlvo !== null && r.trackingVies !== null) {
-    const lado = r.trackingVies > 0.3 ? 'adiantado' : r.trackingVies < -0.3 ? 'atrasado' : 'bem centralizado';
-    linhas.push(
-      `No tracking você ficou ${pct(r.trackingNoAlvo)} do tempo no alvo e tendeu a ficar ${lado}` +
-        (lado === 'bem centralizado' ? '.' : ` (~${fmt(Math.abs(r.trackingVies), 1)}°).`) +
-        (lado === 'atrasado' ? ' Ficar um pouco atrás nas viradas é comum e não muda a sugestão.' : ''),
-    );
-  }
   const mud = Math.round(Math.abs(s.sensRecomendada / s.sensAtual - 1) * 100);
   if (s.direcao === 'reduzir') {
     linhas.push(
@@ -522,9 +509,7 @@ export function pontosPorAlvo(alvos: readonly MetricasAlvo[]): number[] {
 
 /**
  * Pontos por alvo para COMPARAR duas sensis no teste preciso: throughput de cada alvo × a penalidade dos cliques
- * fora daquele próprio alvo (1 − 0,5 · erros ÷ (erros + 1)). Sem o tracking: a nota do tracking é uma só para a
- * rodada inteira, então multiplicar todos os alvos por ela criava uma diferença sem variância, e o teste t a tratava
- * como certeza (nas gravações reais o tempo no alvo variou de 5% a 67% entre rodadas na mesma sensi).
+ * fora daquele próprio alvo (1 − 0,5 · erros ÷ (erros + 1)).
  * A escala é a mesma de `pontosPorAlvo`, mas só serve para comparar rodadas entre si.
  */
 export function pontosComparacao(alvos: readonly MetricasAlvo[]): number[] {

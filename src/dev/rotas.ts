@@ -58,7 +58,7 @@ export function abrirRotaDev(c: ContextoDev): boolean {
     );
   } else if (h === '#popup') {
     c.mostrarConfig();
-    void import('../ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '20 bolas vermelhas, cerca de 20 segundos', null));
+    void import('../ui/instrucoes').then((m) => m.confirmarInstrucoes('Teste rápido', '20 bolas vermelhas, cerca de 20 segundos'));
   } else {
     return false;
   }

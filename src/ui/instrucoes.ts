@@ -13,40 +13,22 @@ const PREVIA_VERMELHA = `
     <span class="pv-mira pv-mira-verm"></span>
   </div>`;
 
-const PREVIA_AMARELA = `
-  <div class="previa" style="background-image:url('${fundoUrl}')" aria-hidden="true">
-    <span class="pv-bola pv-amar"></span>
-    <span class="pv-mira pv-mira-amar"></span>
-  </div>`;
-
 /**
  * Resolve true em "Começar" e false em "Voltar" (ou Esc / clique fora).
- * As prévias das bolas aparecem sempre, abertas (sem recolher depois da primeira vez).
- * @param quandoAmarela frase com o momento exato da bola amarela (`quandoAmarela` em timeline.ts); null = sem bola amarela
+ * A prévia da bola aparece sempre, aberta (sem recolher depois da primeira vez).
  */
-export function confirmarInstrucoes(
-  titulo: string,
-  duracao: string,
-  quandoAmarela: string | null,
-  extra: { aviso?: string; nota?: string } = {},
-): Promise<boolean> {
-  const comAmarela = quandoAmarela !== null;
+export function confirmarInstrucoes(titulo: string, duracao: string, extra: { aviso?: string; nota?: string } = {}): Promise<boolean> {
   return abrirPopup(
     `
     <h2 id="popup-titulo">${titulo}</h2>
     <p class="popup-dur">${duracao}</p>
     ${extra.aviso ? `<p class="popup-aviso">${extra.aviso}</p>` : ''}
-    <div class="previas${comAmarela ? '' : ' uma'}">
+    <div class="previas">
       <figure>
         ${PREVIA_VERMELHA}
         <figcaption><strong>Bola vermelha</strong>Leve a mira até ela e clique. Ela some e outra aparece. Depois de alguns
         acertos as bolas ficam menores. Clique errado conta contra a sua precisão.</figcaption>
       </figure>
-      ${comAmarela ? `<figure>
-        ${PREVIA_AMARELA}
-        <figcaption><strong>Bola amarela</strong>Não clique: só mantenha a mira em cima dela enquanto ela anda de um
-        lado para o outro.<span class="popup-quando">${quandoAmarela}</span></figcaption>
-      </figure>` : ''}
     </div>
     <p class="popup-nota">${extra.nota ?? 'Esc sai do teste a qualquer momento.'}</p>
     <div class="popup-acoes">

@@ -23,7 +23,7 @@ export class QuadroMira {
   private fx = 1;
   private fy = 1;
   /** último alvo desenhado, para redesenhar quando a janela muda de tamanho */
-  private ultimoAlvo: [number, number, number, 'amarelo' | undefined] | null = null;
+  private ultimoAlvo: [number, number, number] | null = null;
   /** metade do campo de visão (graus): limites da mira e dos alvos */
   readonly meioH: number;
   readonly meioV: number;
@@ -91,13 +91,12 @@ export class QuadroMira {
    * Desenha o alvo como círculo, no ponto em que ele apareceria no jogo. O raio é o do centro da tela
    * (na borda o jogo esticaria o círculo para os lados; aqui ele fica redondo).
    */
-  mostrarAlvo(yaw: number, pitch: number, raio: number, cor?: 'amarelo'): void {
-    this.ultimoAlvo = [yaw, pitch, raio, cor];
+  mostrarAlvo(yaw: number, pitch: number, raio: number): void {
+    this.ultimoAlvo = [yaw, pitch, raio];
     const r = this.fy * Math.tan(raio * RAD);
     const s = this.alvo.style;
     s.width = s.height = `${2 * r}px`;
     s.transform = `translate3d(${this.x(yaw) - r}px, ${this.y(pitch) - r}px, 0)`;
-    this.alvo.classList.toggle('amarelo', cor === 'amarelo');
     this.alvo.hidden = false;
   }
 

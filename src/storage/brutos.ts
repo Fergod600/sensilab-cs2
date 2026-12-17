@@ -1,5 +1,5 @@
 /**
- * Dados brutos de um teste (trajetória da mira, alvos, tracking de cada rodada), para o jogador baixar e enviar como
+ * Dados brutos de um teste (trajetória da mira e alvos de cada rodada), para o jogador baixar e enviar como
  * feedback. Ficam só na memória enquanto o resultado está na tela: nada é enviado sozinho para lugar nenhum.
  * O formato é o mesmo da gravação de desenvolvimento ({ versao, rodadas }), para os scripts de análise lerem os dois.
  */
@@ -65,14 +65,6 @@ export function compactar(reg: RegistroRodada): RegistroRodada {
       ...a,
       amostras: a.amostras.map((s) => ({ t: r2(s.t), yaw: r4(s.yaw), pitch: r4(s.pitch) })),
       ...(a.errosClique ? { errosClique: a.errosClique.map((s) => ({ t: r2(s.t), yaw: r4(s.yaw), pitch: r4(s.pitch) })) } : {}),
-    })),
-    tracking: reg.tracking.map((f) => ({
-      ...f,
-      t: r2(f.t),
-      yaw: r4(f.yaw),
-      pitch: r4(f.pitch),
-      alvoYaw: r4(f.alvoYaw),
-      alvoPitch: r4(f.alvoPitch),
     })),
   };
 }

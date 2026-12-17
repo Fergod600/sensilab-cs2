@@ -2,14 +2,14 @@
  * Apenas em desenvolvimento (`npm run dev`, abrir com #demo): mostra a tela de resultado com dados sintéticos,
  * para revisar o layout sem precisar jogar o teste. Não entra no build de produção.
  */
-import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../analysis/metrics';
+import { metricasAlvo, type MetricasAlvo } from '../analysis/metrics';
 import { sugerir } from '../analysis/suggest';
 import { estatisticas } from '../reaction/reacao';
 import { CS2 } from '../core/games';
 import { telaResultado, type AcoesResultado } from '../ui/resultado';
 import { calcCm360 as cm360 } from '../core/sensitivity';
 import { lerConfig, lerHistorico, type ItemHistorico } from '../storage/history';
-import { alvoSintetico, trackingSintetico } from '../../tests/helpers';
+import { alvoSintetico } from '../../tests/helpers';
 
 export function mostrarDemo(el: HTMLElement): void {
   const alvos: MetricasAlvo[] = [];
@@ -41,8 +41,7 @@ export function mostrarDemo(el: HTMLElement): void {
   }
   const naoAcertado = { ...alvos[alvos.length - 1]!, acertou: false, overshoot: 0, overshootPct: 0 };
   alvos.push(naoAcertado);
-  const trk = metricasTracking(trackingSintetico(0.8), 1.2, 0);
-  const s = sugerir({ jogo: CS2, sens: 1.6, dpi: 800, rawInput: true, alvos, tracking: trk });
+  const s = sugerir({ jogo: CS2, sens: 1.6, dpi: 800, rawInput: true, alvos });
   const nada = (): void => undefined;
   telaResultado(
     el,
@@ -73,17 +72,7 @@ export async function mostrarCena(
     `<div class="mira-hud"><span class="hud-bloco">Flicks</span><span class="hud-tempo">12,4</span><span class="hud-rotulo">${w}×${h} ${modo} · janela ${window.innerWidth}×${window.innerHeight}</span></div>`,
   );
   const q = new QuadroMira(palco, p, modo === 'esticado', sortearMapa().url);
-  if (location.hash.includes('aviso')) {
-    // tela de preparo da bola amarela
-    palco.insertAdjacentHTML(
-      'beforeend',
-      '<div class="mira-centro"><span class="mira-aviso"><strong>Agora siga a bola amarela</strong>Coloque a mira em cima dela e acompanhe quando ela andar. Não clique.<b>4</b></span></div>',
-    );
-    q.mostrarAlvo(-20, 0, 1.2, 'amarelo');
-    q.posicionarMira(-5, -8);
-    return;
-  }
-  // alvo encostado na borda direita e um amarelo à esquerda
+  // alvo encostado na borda direita
   q.mostrarAlvo(p.hfov / 2 - 1.5, 0, 1.5);
   q.posicionarMira(-20, 5);
   window.addEventListener('resize', () => {

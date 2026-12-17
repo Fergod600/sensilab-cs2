@@ -2,8 +2,8 @@
  * Métricas do teste de mira (funções puras).
  * Ângulos em graus, tempo em ms, velocidades em °/s.
  */
-import { anguloEntre, wrap180 } from '../core/fov';
-import type { AlvoRegistro, Amostra, FrameTracking } from '../aim/types';
+import { wrap180 } from '../core/fov';
+import type { AlvoRegistro, Amostra } from '../aim/types';
 import { CONFIG_REACAO, detectarReacao } from '../reaction/reacao';
 
 const RAD = Math.PI / 180;
@@ -223,59 +223,5 @@ export function metricasAlvo(alvo: AlvoRegistro): MetricasAlvo | null {
     fimPrincipalMs: (pts[iFim]?.t ?? ultimo.t) - alvo.tInicio,
     erroFimPrincipal: projFim - D,
     erroLateral: pFim ? -pFim.x * uy + pFim.y * ux : 0,
-  };
-}
-
-export interface MetricasTracking {
-  /** Fração do tempo com a mira dentro do alvo (0..1). */
-  noAlvo: number;
-  /** Erro angular médio (°). */
-  erroMedio: number;
-  /** Erro horizontal médio na direção do movimento do alvo (°): + adiantado, − atrasado. */
-  vies: number;
-  /** Cruzamentos do erro por segundo (oscilação em torno do alvo). */
-  cruzamentosPorSeg: number;
-  frames: number;
-}
-
-/** Ignora o primeiro 0,5 s e 0,3 s depois de cada virada (tempo de reação). */
-export const TRACKING_IGNORAR_INICIO = 500;
-export const TRACKING_IGNORAR_VIRADA = 300;
-
-export function metricasTracking(
-  frames: readonly FrameTracking[],
-  raio: number,
-  inicio: number,
-): MetricasTracking | null {
-  const validos = frames.filter(
-    (f) =>
-      f.t - inicio >= TRACKING_IGNORAR_INICIO &&
-      f.t - inicio - f.tUltimaVirada >= TRACKING_IGNORAR_VIRADA,
-  );
-  if (validos.length < 10) return null;
-  let noAlvo = 0;
-  let somaErro = 0;
-  let somaVies = 0;
-  let cruz = 0;
-  let sinalAnt = 0;
-  for (const f of validos) {
-    const ang = anguloEntre(f.yaw, f.pitch, f.alvoYaw, f.alvoPitch);
-    if (ang <= raio) noAlvo++;
-    somaErro += ang;
-    const ex = wrap180(f.yaw - f.alvoYaw) * Math.cos(f.alvoPitch * RAD);
-    somaVies += ex * Math.sign(f.alvoVelYaw);
-    const s = Math.sign(ex);
-    if (s !== 0) {
-      if (sinalAnt !== 0 && s !== sinalAnt) cruz++;
-      sinalAnt = s;
-    }
-  }
-  const durS = (validos[validos.length - 1]!.t - validos[0]!.t) / 1000;
-  return {
-    noAlvo: noAlvo / validos.length,
-    erroMedio: somaErro / validos.length,
-    vies: somaVies / validos.length,
-    cruzamentosPorSeg: durS > 0 ? cruz / durS : 0,
-    frames: validos.length,
   };
 }

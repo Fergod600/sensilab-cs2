@@ -312,6 +312,10 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       estreita 3,0% → 2,8% (p90 8,0 → 6,6%), larga 3,9% → 4,0% (p90 8,8 → 8,6%), ótimo lento 5,5% → 5,6%
       (p90 14,1 → 13,6%), humana 5,5% → 5,3% (no platô 38 → 44%). Ou seja, praticamente igual na média, com o pior
       caso um pouco melhor em 3 de 4 populações: a troca vale pelo teste mais curto e fácil, sem perder precisão.
+    - *(Dez/2026: o motor da bola amarela também saiu, porque nenhum experimento a usou. As rodadas gravadas e os
+      arquivos de feedback deixam de ter `tracking`, `raioTracking` e `inicioTracking`; arquivos antigos continuam
+      legíveis, esses campos só são ignorados. Para voltar a testá-la, o código está no histórico do git, antes da
+      revisão de 17/12.)*
 68. **Faixa de sensi: platô contínuo, curva em U e teto de ±15%.**
     - **Erro corrigido**: o platô era `[menor, maior]` de todos os pontos a ≥ 97% do pico. Quando o ajuste saía em U
       (pontas melhores que o meio, o que é ruído: os estudos mostram U invertido), os pontos bons ficavam nas duas

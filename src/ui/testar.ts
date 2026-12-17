@@ -163,7 +163,7 @@ export function telaTestar(el: HTMLElement, d: DadosTestar, cb: CallbacksTestar)
       fSens.focus();
       return;
     }
-    void confirmarInstrucoes('Testar sensi', `${BOLAS_TESTAR} bolas vermelhas com a sensi ${v(sens)}, cerca de 30 segundos`, null, {
+    void confirmarInstrucoes('Testar sensi', `${BOLAS_TESTAR} bolas vermelhas com a sensi ${v(sens)}, cerca de 30 segundos`, {
       aviso: '<strong>Jogue como numa partida:</strong> rápido, mas sem chutar. No fim aparecem a sua precisão e o seu tempo de reação.',
     }).then((ok) => {
       if (ok) cb.comecar(sens);

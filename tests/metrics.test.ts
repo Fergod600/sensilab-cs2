@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contarArranques, indiceDificuldade, metricasAlvo, metricasTracking, reamostrar } from '../src/analysis/metrics';
-import { alvoSintetico, trackingSintetico } from './helpers';
+import { contarArranques, indiceDificuldade, metricasAlvo, reamostrar } from '../src/analysis/metrics';
+import { alvoSintetico } from './helpers';
 
 describe('reamostrar', () => {
   it('mantém a posição entre eventos e termina no último ponto', () => {
@@ -94,23 +94,6 @@ describe('metricasAlvo', () => {
       alvoSintetico(10, 0.6, [{ ate: 1, dur: 200, pausa: 300 }], { ruido: 0.4 }),
     )!;
     expect(tremido.inversoesPorSeg).toBeGreaterThan(limpo.inversoesPorSeg + 5);
-  });
-});
-
-describe('metricasTracking', () => {
-  it('atrasado 1° → viés −1, 100% no alvo com raio 1.2', () => {
-    const m = metricasTracking(trackingSintetico(-1), 1.2, 0)!;
-    expect(m.vies).toBeCloseTo(-1, 6);
-    expect(m.noAlvo).toBe(1);
-  });
-  it('adiantado 2° → viés +2, fora do alvo', () => {
-    const m = metricasTracking(trackingSintetico(2), 1.2, 0)!;
-    expect(m.vies).toBeCloseTo(2, 6);
-    expect(m.noAlvo).toBe(0);
-  });
-  it('ignora o início do bloco', () => {
-    const frames = trackingSintetico(0, 400);
-    expect(metricasTracking(frames, 1.2, 0)).toBeNull();
   });
 });
 

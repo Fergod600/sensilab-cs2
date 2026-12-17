@@ -1,4 +1,4 @@
-import type { AlvoRegistro, Amostra, FrameTracking } from '../src/aim/types';
+import type { AlvoRegistro, Amostra } from '../src/aim/types';
 
 /** Fase de movimento: ir até `ate` × D em `dur` ms (perfil mínimo-jerk), depois parar `pausa` ms. */
 export interface Fase {
@@ -53,22 +53,4 @@ export function alvoSintetico(
     amostras,
     cliquesErrados: 0,
   };
-}
-
-/** Tracking sintético: alvo a 30°/s, mira com atraso/adiantamento constante (°). */
-export function trackingSintetico(offset: number, durMs = 4000): FrameTracking[] {
-  const frames: FrameTracking[] = [];
-  for (let t = 0; t <= durMs; t += 8) {
-    const alvoYaw = (30 * t) / 1000;
-    frames.push({
-      t,
-      yaw: alvoYaw + offset,
-      pitch: 0,
-      alvoYaw,
-      alvoPitch: 0,
-      alvoVelYaw: 30,
-      tUltimaVirada: 0,
-    });
-  }
-  return frames;
 }

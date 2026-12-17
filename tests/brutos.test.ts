@@ -8,9 +8,6 @@ const reg = {
   rawInput: true,
   duracaoMs: 1234.5678,
   alvos: [{ amostras: [{ t: 12.3456, yaw: 1.234567, pitch: -0.987654 }] }],
-  tracking: [{ t: 1.23456, yaw: 0.123456, pitch: 0.654321, alvoYaw: 0.111111, alvoPitch: 0.222222 }],
-  raioTracking: 1,
-  inicioTracking: 0,
 } as unknown as RegistroRodada;
 const meta = { jogoId: 'cs2', titulo: 'Teste rápido · sensi 1.30', preset: { id: 1, nome: 'x', seed: 7 }, config: { dpi: 800 } };
 
@@ -20,7 +17,6 @@ describe('dados brutos do feedback', () => {
     expect(r.quando).toBe('2026-12-15T17:00:00.000Z');
     expect(r.titulo).toBe('Teste rápido · sensi 1.30');
     expect(r.registro.alvos[0]!.amostras[0]).toEqual({ t: 12.35, yaw: 1.2346, pitch: -0.9877 });
-    expect(r.registro.tracking[0]!.alvoYaw).toBe(0.1111);
   });
 
   it('guarda onde caíram os cliques errados', () => {

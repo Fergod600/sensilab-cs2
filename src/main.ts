@@ -1,6 +1,6 @@
 /** SensiLab CS2: fluxo principal (configuração → teste rápido ou preciso → resultado) e a aba Testar sensi. */
 import './style.css';
-import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
+import { metricasAlvo, type MetricasAlvo } from './analysis/metrics';
 import { comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
   pontosComparacaoIds,
@@ -296,10 +296,8 @@ async function fecharPalco(): Promise<void> {
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
 }
 
-function analisar(reg: RegistroRodada): { alvos: MetricasAlvo[]; trk: ReturnType<typeof metricasTracking> } {
-  const alvos = reg.alvos.map(metricasAlvo).filter((m): m is MetricasAlvo => m !== null);
-  const trk = metricasTracking(reg.tracking, reg.raioTracking, reg.inicioTracking);
-  return { alvos, trk };
+function analisar(reg: RegistroRodada): MetricasAlvo[] {
+  return reg.alvos.map(metricasAlvo).filter((m): m is MetricasAlvo => m !== null);
 }
 
 /**
@@ -369,12 +367,12 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
     brutos,
   });
   if (!reg) return telaCancelada(() => void rodadaSimples(jogo, sens));
-  const { alvos, trk } = analisar(reg);
+  const alvos = analisar(reg);
   // curva pessoal com este teste e os anteriores (só rodadas com raw input entram)
   const rodadaAtual = rodadaParaCurva(alvos, calcCm360(sens, cfg.dpi, jogo.yaw));
   const anteriores = rodadasDoHistorico(lerHistorico(), jogo.id);
   const curva = curvaPessoal(reg.rawInput ? [[rodadaAtual], ...anteriores] : anteriores);
-  const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, tracking: trk, curva });
+  const s = sugerir({ jogo, sens, dpi: cfg.dpi, rawInput: reg.rawInput, alvos, curva });
   const reacao = estatisticas(reacoesDosFlicks(reg.alvos));
   adicionarHistorico({
     tipo: 'rodada',
@@ -542,7 +540,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       }
       tudoRaw &&= reg.rawInput;
       reacoes.push(...reacoesDosFlicks(reg.alvos));
-      const { alvos } = analisar(reg);
+      const alvos = analisar(reg);
       pontos.push(pontosComparacaoIds(alvos));
       rodadasCurva.push(rodadaParaCurva(alvos, calcCm360(sens, cfg.dpi, jogo.yaw)));
       todosPontos.push(pontuacaoRodada(alvos));

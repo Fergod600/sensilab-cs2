@@ -1,5 +1,5 @@
 /**
- * Só em desenvolvimento (npm run dev): guarda os dados brutos de cada rodada (trajetória da mira, alvos, tracking)
+ * Só em desenvolvimento (npm run dev): guarda os dados brutos de cada rodada (trajetória da mira e alvos)
  * para análise fora do app. Fica salvo no IndexedDB do navegador, então recarregar a página não apaga.
  * Um botão no canto baixa tudo num JSON; outro limpa. No build de produção este módulo não entra.
  */

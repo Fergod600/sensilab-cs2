@@ -186,7 +186,7 @@ describe('sugerir com a curva', () => {
   it('curva com certeza decide a sensi e a explicação diz isso', () => {
     const c = curvaPessoal(rodadas(40, NIVEIS, 0.4))!;
     const sens = sensFromCm360(80, 800, CS2.yaw);
-    const s = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, tracking: null, curva: c });
+    const s = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, curva: c });
     expect(s.origem).toBe('curva');
     expect(s.direcao).toBe('aumentar');
     expect(Math.abs(Math.log2(s.cm360Recomendado / 40))).toBeLessThan(0.2);
@@ -199,18 +199,18 @@ describe('sugerir com a curva', () => {
   it('no platô com certeza: mantém, mesmo que a regra quisesse mudar', () => {
     const c = curvaPessoal(rodadas(40, NIVEIS, 0.4))!;
     const sens = sensFromCm360(40, 800, CS2.yaw);
-    const s = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, tracking: null, curva: c });
+    const s = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, curva: c });
     expect(s.origem).toBe('curva');
     expect(s.direcao).toBe('manter');
   });
 
   it('sem curva, ou sem certeza, vale a regra do teste', () => {
     const sens = sensFromCm360(80, 800, CS2.yaw);
-    const sem = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, tracking: null });
+    const sem = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos });
     expect(sem.origem).toBe('teste');
     expect(sem.curva).toBeNull();
     const c = curvaPessoal(rodadas(40, [20, 28, 40], 0.4))!;
-    const fora = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, tracking: null, curva: c });
+    const fora = sugerir({ jogo: CS2, sens, dpi: 800, rawInput: true, alvos, curva: c });
     expect(fora.origem).toBe('teste');
     expect(fora.sensRecomendada).toBe(sem.sensRecomendada);
   });

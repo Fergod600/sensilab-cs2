@@ -1,7 +1,6 @@
 /**
  * Uma rodada do teste num quadro 2D, por ALVOS (não por tempo):
- * contagem → bolas vermelhas (grandes, depois pequenas; o tamanho só muda entre um acerto e o próximo alvo)
- * → aviso de 5 s com a bola amarela parada → bola amarela andando (tracking).
+ * contagem → bolas vermelhas (grandes, depois pequenas; o tamanho só muda entre um acerto e o próximo alvo).
  * Converte movementX/Y em rotação exatamente como o jogo: graus = counts × sensi × m_yaw.
  */
 import { anguloEntre } from '../core/fov';
@@ -11,18 +10,8 @@ import { countsParaGraus } from '../core/sensitivity';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from './input';
 import { QuadroMira } from './quadro';
 import { tocarAcerto, tocarErro } from './som';
-import {
-  BLOCOS,
-  PRESETS,
-  Roteiro,
-  SEQ_COMPLETA,
-  TIMEOUT_ALVO_MS,
-  proximoTipo,
-  type PresetTreino,
-  type Sequencia,
-  type TrajetoriaTracking,
-} from './timeline';
-import type { AlvoRegistro, FrameTracking, RegistroRodada } from './types';
+import { PRESETS, Roteiro, SEQ_COMPLETA, TIMEOUT_ALVO_MS, proximoTipo, type PresetTreino, type Sequencia } from './timeline';
+import type { AlvoRegistro, RegistroRodada } from './types';
 
 export const CONTAGEM_MS = 3000;
 /** Quanto o "Pronto!" fica na tela no fim da rodada, antes do resultado (ou da próxima rodada). */
@@ -37,7 +26,7 @@ export interface OpcoesRodada {
   seed: number;
   /** Texto curto mostrado no HUD (ex.: "Sensi 1.25"). */
   rotulo?: string;
-  /** Quantos alvos de cada tipo e se tem bola amarela (padrão: teste rápido). */
+  /** Quantos alvos de cada tipo (padrão: teste rápido). */
   sequencia?: Sequencia;
   /** Contagem regressiva depois do clique (padrão 3 s). */
   contagemMs?: number;
@@ -62,7 +51,7 @@ export class RodadaCancelada extends Error {
   }
 }
 
-type Fase = 'contagem' | 'alvos' | 'preparo' | 'tracking' | 'fim';
+type Fase = 'contagem' | 'alvos' | 'fim';
 
 /** O que um robô de desenvolvimento enxerga e pode fazer numa rodada (src/dev/robo.ts). */
 export interface ApiRobo {
@@ -99,10 +88,6 @@ export class RodadaMira {
   private alvoAtual: AlvoRegistro | null = null;
   private alvos: AlvoRegistro[] = [];
   private erros = 0;
-  private tracking: FrameTracking[] = [];
-  private trajetoria: TrajetoriaTracking | null = null;
-  private tPreparoFim = 0;
-  private tTracking = 0;
   private readonly roteiro: Roteiro;
   private readonly seq: Sequencia;
   private readonly total: number;
@@ -267,7 +252,6 @@ export class RodadaMira {
   };
 
   private onClique = (e: MouseEvent): void => {
-    // só as bolas vermelhas aceitam clique; na amarela o clique é ignorado
     if (e.button !== 0 || this.fase !== 'alvos' || !this.alvoAtual) return;
     const t = performance.now() - this.t0;
     const a = this.alvoAtual;
@@ -297,7 +281,7 @@ export class RodadaMira {
     }
   }
 
-  /** Fecha o alvo atual (acertado ou pulado) e mostra o próximo; acabou → aviso da bola amarela (ou fim). */
+  /** Fecha o alvo atual (acertado ou pulado) e mostra o próximo; acabaram os alvos → fim da rodada. */
   private proximoAlvo(t: number): void {
     this.alvoAtual = null;
     this.cena.esconderAlvo();
@@ -306,17 +290,8 @@ export class RodadaMira {
       this.criarAlvo(tipo, t);
       return;
     }
-    if (this.seq.trackingMs <= 0) {
-      this.fase = 'fim';
-      this.encerrar(null);
-      return;
-    }
-    // aviso com contagem: a bola amarela já aparece parada onde vai começar, para o jogador pôr a mira nela
-    this.fase = 'preparo';
-    this.trajetoria = this.roteiro.trajetoriaTracking(null, 0, this.seq.trackingMs);
-    const p0 = this.trajetoria.em(0);
-    this.cena.mostrarAlvo(p0.yaw, p0.pitch, BLOCOS.tracking.raio, 'amarelo');
-    this.tPreparoFim = t + this.seq.preparoMs;
+    this.fase = 'fim';
+    this.encerrar(null);
   }
 
   private criarAlvo(tipo: 'flick' | 'micro', t: number): void {
@@ -366,53 +341,6 @@ export class RodadaMira {
         break;
       }
 
-      case 'preparo': {
-        const falta = this.tPreparoFim - t;
-        if (falta > 0) {
-          texto(this.hudBloco, 'Bola amarela');
-          texto(this.hudTempo, '');
-          // aviso com fração (1,5 s no teste preciso) mostra décimos, para bater com o que o pop-up promete
-          const n =
-            this.seq.preparoMs % 1000 === 0
-              ? String(Math.ceil(falta / 1000))
-              : (Math.ceil(falta / 100) / 10).toFixed(1).replace('.', ',');
-          if (this.hudCentro.dataset.n !== n) {
-            this.hudCentro.dataset.n = n;
-            this.hudCentro.innerHTML = `<span class="mira-aviso"><strong>Agora siga a bola amarela</strong>
-              Coloque a mira em cima dela e acompanhe quando ela andar. Não clique.<b>${n}</b></span>`;
-          }
-          break;
-        }
-        this.fase = 'tracking';
-        this.tTracking = t;
-        delete this.hudCentro.dataset.n;
-        this.hudCentro.textContent = '';
-        break;
-      }
-
-      case 'tracking': {
-        const tl = t - this.tTracking;
-        if (tl >= this.seq.trackingMs || !this.trajetoria) {
-          this.fase = 'fim';
-          this.encerrar(null);
-          return;
-        }
-        const p = this.trajetoria.em(tl);
-        this.cena.mostrarAlvo(p.yaw, p.pitch, BLOCOS.tracking.raio, 'amarelo');
-        this.tracking.push({
-          t,
-          yaw: this.yaw,
-          pitch: this.pitch,
-          alvoYaw: p.yaw,
-          alvoPitch: p.pitch,
-          alvoVelYaw: p.velYaw,
-          tUltimaVirada: p.tUltimaVirada,
-        });
-        texto(this.hudBloco, 'Siga a bola amarela');
-        texto(this.hudTempo, ((this.seq.trackingMs - tl) / 1000).toFixed(1).replace('.', ','));
-        break;
-      }
-
       case 'fim':
         return;
     }
@@ -439,9 +367,6 @@ export class RodadaMira {
       rawInput: this.raw,
       duracaoMs: performance.now() - this.t0,
       alvos: this.alvos,
-      tracking: this.tracking,
-      raioTracking: BLOCOS.tracking.raio,
-      inicioTracking: this.tTracking,
     };
     this.cena.esconderAlvo();
     this.hudCentro.innerHTML = '<span class="mira-pronto">Pronto!</span>';

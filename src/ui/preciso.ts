@@ -37,7 +37,6 @@ export function confirmarRapido(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste rápido',
     `${SEQ_COMPLETA.flicks + SEQ_COMPLETA.micros} bolas vermelhas, cerca de 20 segundos`,
-    null,
     { aviso: `${RITMO} Ir devagar demais, ou com pressa demais, muda a sugestão.` },
   );
 }
@@ -47,7 +46,6 @@ export function confirmarPreciso(): Promise<boolean> {
   return confirmarInstrucoes(
     'Teste preciso',
     `${RODADAS_PRECISO} rodadas de ${SEQ_CURTA.flicks + SEQ_CURTA.micros} bolas vermelhas, cerca de ${MINUTOS_PRECISO} minutos`,
-    null,
     {
       aviso:
         '<strong>A sensi muda a cada rodada, de propósito, e fica escondida.</strong> O teste compara pares de sensis ' +

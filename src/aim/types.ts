@@ -27,24 +27,9 @@ export interface AlvoRegistro {
   errosClique?: Amostra[];
 }
 
-export interface FrameTracking {
-  t: number;
-  yaw: number;
-  pitch: number;
-  alvoYaw: number;
-  alvoPitch: number;
-  /** Velocidade horizontal do alvo (°/s, com sinal). */
-  alvoVelYaw: number;
-  /** Momento da última mudança de direção do alvo. */
-  tUltimaVirada: number;
-}
-
 export interface RegistroRodada {
   sens: number;
   rawInput: boolean;
   duracaoMs: number;
   alvos: AlvoRegistro[];
-  tracking: FrameTracking[];
-  raioTracking: number;
-  inicioTracking: number;
 }

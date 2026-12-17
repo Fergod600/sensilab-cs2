@@ -151,7 +151,7 @@ describe('sem relação entre sensi e desempenho, o teste mantém a sensi (decis
     const pico = (s: number): number => 6 * Math.exp(-0.25 * Math.log2(calcCm360(s, 800, CS2.yaw) / 40) ** 2);
     const c = curvaPessoal([sensis.map((s, i) => rodada(s, pico(s) * (1 + 0.03 * Math.sin(i * 1.7))))])!;
     const rapido = (curva: typeof c) =>
-      sugerir({ jogo: CS2, sens: 2.5, dpi: 800, rawInput: true, alvos: [], tracking: null, curva });
+      sugerir({ jogo: CS2, sens: 2.5, dpi: 800, rawInput: true, alvos: [], curva });
     // com relação: a curva tira o jogador de 2.50 (fora do platô)
     const comRelacao = rapido({ ...c, confianca: 'alta', pSemRelacao: 0.01 });
     expect(comRelacao.sensRecomendada).toBeLessThan(2.5);
