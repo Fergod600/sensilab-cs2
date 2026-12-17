@@ -103,7 +103,9 @@ export function telaResultadoRefino(
 ): void {
   const c = jogo.sensi.casas;
   const v = sensJogo(fim.sens, c);
-  const firme = curva?.confianca === 'alta';
+  // "firme" só com faixa clara: sem relação entre sensi e desempenho (decisão 73) o quadro diz "Sem faixa clara" e o
+  // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois (vídeo de 17/12)
+  const firme = curva?.confianca === 'alta' && !semRelacao(curva);
   const proximo = firme
     ? `Resultado firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
        para acompanhar.`
@@ -157,7 +159,7 @@ export function porQueRefino(
   passos.push(
     'Em cada rodada medimos quanto tempo você levou para acertar cada bola e quantas vezes errou o clique.' +
       (anteriores > 0
-        ? ` Junto com este, entram ${anteriores === 1 ? 'o seu teste preciso anterior' : `os seus ${anteriores} testes anteriores`}.`
+        ? ` Junto com este, ${anteriores === 1 ? 'entra o seu teste preciso anterior' : `entram os seus ${anteriores} testes anteriores`}.`
         : ''),
   );
   passos.push(conclusaoRefino(fim, etapas.length, sensInicial, curva, dpi, jogo));

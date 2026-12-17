@@ -135,7 +135,7 @@ describe('resultado que junta testes anteriores', () => {
     const html = porQueRefino(fim, etapas, sens(7), c(3), 800, CS2);
     expect(html).toContain('Junto com este, entram os seus 2 testes anteriores.');
     expect(html).toContain('que todas as que você já jogou nos seus testes');
-    expect(porQueRefino(fim, etapas, sens(7), c(2), 800, CS2)).toContain('o seu teste preciso anterior');
+    expect(porQueRefino(fim, etapas, sens(7), c(2), 800, CS2)).toContain('Junto com este, entra o seu teste preciso anterior.');
   });
 
   it('com um teste só, nada disso aparece', () => {
