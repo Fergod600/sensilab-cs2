@@ -478,6 +478,8 @@ interface ProgressoRefino {
   mapas: Mapa[];
   /** sugestão que sairia ao fim de cada etapa (para ver se as últimas concordam) */
   sugestoes: number[];
+  /** a tela "Sua sugestão já está decidida" já apareceu (ela aparece uma vez só, mesmo depois de pausar e continuar) */
+  perguntou: boolean;
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
@@ -489,7 +491,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   const rodadasCurva: RodadaCurva[] = [...(prog?.rodadasCurva ?? [])];
   const brutos: RodadaBruta[] = [...(prog?.brutos ?? [])];
   const sugestoes: number[] = [...(prog?.sugestoes ?? [])];
-  let perguntou = false;
+  let perguntou = prog?.perguntou ?? false;
   const mapas = prog?.mapas ?? sortearMapasPreciso();
   precarregarMapas(mapas);
   const c = jogo.sensi.casas;
@@ -505,6 +507,7 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
       brutos: [...brutos],
       mapas,
       sugestoes: [...sugestoes],
+      perguntou,
     };
     const { baixa, alta } = sensDaEtapa(estado, c);
     // alterna a ordem a cada etapa para equilibrar o efeito de aquecimento
