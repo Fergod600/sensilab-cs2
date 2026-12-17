@@ -104,7 +104,7 @@ export function telaResultadoRefino(
   const c = jogo.sensi.casas;
   const v = sensJogo(fim.sens, c);
   // "firme" só com faixa clara: sem relação entre sensi e desempenho (decisão 73) o quadro diz "Sem faixa clara" e o
-  // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois (vídeo de 17/12)
+  // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois
   const firme = curva?.confianca === 'alta' && !semRelacao(curva);
   const proximo = firme
     ? `Resultado firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
@@ -441,7 +441,7 @@ export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number, 
         else rapidas++;
         etiqueta = `a ${lado} foi melhor`;
         // a ordem alterna (main.ts, refinar): nas duplas 1, 3, 5… a mais lenta vem primeiro. A 2ª rodada joga bolas já
-        // vistas e rende um pouco mais (~6% nos testes reais do autor, revisão de 17/12)
+        // vistas e rende um pouco mais (~6% nos testes reais do autor; decisão 75)
         const lentaPrimeiro = i % 2 === 0;
         const venceuDepois = (venceu === 'baixa') !== lentaPrimeiro;
         const ordem = venceuDepois

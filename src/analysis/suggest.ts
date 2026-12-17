@@ -25,7 +25,8 @@
  * - Gravações reais (decisão 63): cliques fora, inclinação pico × distância e atraso no tracking se mostraram
  *   hábitos do jogador, iguais em qualquer sensi, e saíram da estimativa. Continuam no resumo e na explicação.
  */
-import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
+import { arredondarSens, calcCm360, calcEDPI, sensFromCm360, sensNoJogo } from '../core/sensitivity';
+import { clamp, media, mediana } from '../core/numeros';
 import type { GameProfile } from '../core/games/types';
 import type { MetricasAlvo, MetricasTracking } from './metrics';
 import { comSugestao, noPlatoDaCurva, semRelacao, type CurvaPessoal } from './curva';
@@ -169,17 +170,8 @@ export function recomendacaoDaCurva(c: CurvaPessoal | null, cmAtual: number): { 
   return null;
 }
 
-const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
-const media = (v: readonly number[]): number => (v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0);
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 const fmt = (v: number, casas = 2): string => v.toFixed(casas).replace('.', ',');
-
-function mediana(v: readonly number[]): number {
-  if (!v.length) return 0;
-  const o = [...v].sort((a, b) => a - b);
-  const m = Math.floor(o.length / 2);
-  return o.length % 2 ? o[m]! : (o[m - 1]! + o[m]!) / 2;
-}
 
 /** Tira os primeiros alvos da rodada (adaptação), se sobrarem pelo menos 6. */
 export function semAquecimento<T extends { id: number }>(alvos: readonly T[]): T[] {
@@ -295,7 +287,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   if (sinais && sinais.maoLimite > 0 && fatorBruto < 1) fatorBruto = 1;
   let confianca = calcConfianca(e.alvos, e.rawInput);
   const casas = jogo.sensi.casas;
-  const naFaixaDoJogo = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
+  const naFaixaDoJogo = (v: number): number => sensNoJogo(v, jogo);
   const limitado = limitarFaixaOtima(sens, fatorBruto, dpi, jogo.yaw);
   let rec = naFaixaDoJogo(limitado.sens);
   const meia = MEIA_FAIXA[confianca];
@@ -744,8 +736,7 @@ export function fecharRefino(
   dpi: number,
   jogo: GameProfile,
 ): FimRefino {
-  const casas = jogo.sensi.casas;
-  const naFaixa = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
+  const naFaixa = (v: number): number => sensNoJogo(v, jogo);
   const pelaCurva = recomendacaoDaCurva(curva, calcCm360(e.centro, dpi, jogo.yaw));
   if (pelaCurva && !pelaCurva.noPlato) {
     const sens = naFaixa(sensFromCm360(pelaCurva.cm, dpi, jogo.yaw));

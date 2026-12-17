@@ -4,7 +4,7 @@
  */
 import type { AlvoRegistro } from '../aim/types';
 import type { GameProfile } from '../core/games/types';
-import { sensFromCm360 } from '../core/sensitivity';
+import { sensFromCm360, sensNoJogo } from '../core/sensitivity';
 import { estatisticas, reacoesDosFlicks } from '../reaction/reacao';
 import type { ItemHistorico, ItemTestar } from '../storage/history';
 
@@ -58,8 +58,7 @@ export function sensParaTestar(
   const item = historico.find((i) => i.jogoId === jogo.id);
   if (!item) return { sens: cfg.sens, origem: 'config' };
   const bruta = item.dpi === cfg.dpi ? item.sensRecomendada : sensFromCm360(item.cm360Recomendado, cfg.dpi, jogo.yaw);
-  const f = 10 ** jogo.sensi.casas;
-  const sens = Math.min(jogo.sensi.max, Math.max(jogo.sensi.min, Math.round(bruta * f) / f));
+  const sens = sensNoJogo(bruta, jogo);
   return { sens, origem: 'teste', data: item.data, tipo: item.tipo };
 }
 

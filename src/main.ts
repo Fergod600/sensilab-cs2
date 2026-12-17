@@ -628,51 +628,29 @@ if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.pintar());
 // __auditar() no console: contraste, nomes acessíveis e rolagem horizontal da tela aberta
 if (import.meta.env.DEV) void import('./dev/auditoria');
 
-if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
-  // #cena, #cena-esticado ou #cena?r=1280x960&m=esticado|bordas|nativo
-  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
-  const r = q.get('r')?.split('x').map(Number) as [number, number] | undefined;
-  const m = (q.get('m') ?? (location.hash.startsWith('#cena-esticado') ? 'esticado' : 'nativo')) as 'nativo' | 'esticado' | 'bordas';
-  void import('./dev/demo').then((d) => d.mostrarCena(palco, m, r));
-} else if (import.meta.env.DEV && location.hash === '#demo') {
-  void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
-} else if (import.meta.env.DEV && location.hash === '#testar-demo') {
-  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoTestar(el, ctrlTela.signal), 'testar'));
-} else if (import.meta.env.DEV && location.hash === '#simular-1.1') {
-  // como se tivesse acabado um teste preciso que saiu 1.10 (grava no histórico do localhost; #simular-desfazer volta)
-  void import('./dev/demo').then((d) => {
-    d.gravarSimulacao();
-    cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
-    history.replaceState(null, '', location.pathname + location.search);
-    casca((el) => void d.mostrarDemoPreciso(el, 'simular', acoesPadrao(JOGOS.find((j) => j.id === cfg.jogoId)!, d.SENS_SIMULADA, cfg.sens)));
+/** Tela de abertura: a aba do endereço (#testar; #reacao é o endereço da antiga aba Reação) ou a configuração. */
+function abrirInicial(): void {
+  if (location.hash === '#testar' || location.hash === '#reacao') void mostrarTestar();
+  else mostrarConfig();
+}
+
+if (import.meta.env.DEV) {
+  // endereços de desenvolvimento (#demo, #cena, #ultimo-preciso…) abrem uma tela direto, sem jogar
+  void import('./dev/rotas').then((m) => {
+    const jogoAtual = (): GameProfile => JOGOS.find((j) => j.id === cfg.jogoId)!;
+    const aberta = m.abrirRotaDev({
+      palco,
+      casca,
+      sinalTela: () => ctrlTela.signal,
+      mostrarConfig,
+      recarregarConfig: () => {
+        cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
+      },
+      sensAtual: () => cfg.sens,
+      acoesPadrao: (rec, ini) => acoesPadrao(jogoAtual(), rec, ini),
+    });
+    if (!aberta) abrirInicial();
   });
-} else if (import.meta.env.DEV && location.hash === '#simular-desfazer') {
-  void import('./dev/demo').then((d) => {
-    const voltou = d.desfazerSimulacao();
-    cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
-    history.replaceState(null, '', location.pathname + location.search);
-    mostrarConfig();
-    console.info(voltou ? 'Simulação desfeita: histórico e configuração de antes de volta.' : 'Não havia simulação para desfazer.');
-  });
-} else if (import.meta.env.DEV && location.hash.startsWith('#resultado-preciso')) {
-  const variante = location.hash.split('-').at(-1) ?? 'manter';
-  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoPreciso(el, variante)));
-} else if (import.meta.env.DEV && location.hash === '#ultimo-preciso') {
-  // a tela de resultado do último teste preciso jogado neste navegador, com "Ver detalhes" aberto
-  const jogo = JOGOS.find((j) => j.id === cfg.jogoId)!;
-  void import('./dev/ultimo').then((m) =>
-    casca((el) => void m.mostrarUltimoPreciso(el, (rec, ini) => acoesPadrao(jogo, rec, ini)), 'sensi', { titulo: 'Resultado' }),
-  );
-} else if (import.meta.env.DEV && location.hash === '#popup') {
-  mostrarConfig();
-  void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes(
-      'Teste rápido',
-      '20 bolas vermelhas, cerca de 20 segundos',
-      null,
-    ));
-} else if (location.hash === '#testar' || location.hash === '#reacao') {
-  // #reacao: endereço da antiga aba Reação, que virou "Testar sensi"
-  void mostrarTestar();
 } else {
-  mostrarConfig();
+  abrirInicial();
 }

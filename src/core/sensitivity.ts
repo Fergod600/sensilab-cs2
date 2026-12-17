@@ -1,3 +1,4 @@
+import type { GameProfile } from './games/types';
 /**
  * Conversões de sensibilidade — funções puras.
  * Fórmulas (ver docs/pesquisa.md):
@@ -75,6 +76,12 @@ export function fatorCalibracao(cmMovidos: number, dpi: number, countsRecebidos:
 export function sensComZoom(sens: number, zoomRatio: number, fovZoom: number, fovNormal: number): number {
   assertPositivo('zoom ratio', zoomRatio);
   return sens * zoomRatio * (fovZoom / fovNormal);
+}
+
+/** Sensi arredondada às casas do jogo e dentro dos limites que ele aceita. */
+export function sensNoJogo(sens: number, jogo: Pick<GameProfile, 'sensi'>): number {
+  const { casas, min, max } = jogo.sensi;
+  return Math.min(max, Math.max(min, arredondarSens(sens, casas)));
 }
 
 /** Arredonda a sensi para as casas decimais do jogo. */

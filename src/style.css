@@ -12,7 +12,6 @@
   --white: oklch(0.97 0.005 250);
 
   /* derivados (tudo sai das quatro cores) */
-  --bg: var(--black);
   --surface: color-mix(in oklch, var(--black) 78%, transparent);
   --surface-solid: oklch(0.16 0.014 262);
   --raised: color-mix(in oklch, var(--white) 7%, var(--black));
@@ -26,7 +25,6 @@
   --accent-ink: oklch(0.18 0.03 80);
   --accent-soft: color-mix(in oklch, var(--yellow) 14%, transparent);
   --blue-soft: color-mix(in oklch, var(--blue) 22%, transparent);
-  --blue-text: oklch(0.8 0.09 250);
 
   /* painel do formulário: mais claro que o fundo para se destacar da foto */
   --panel: oklch(0.28 0.024 258 / 0.55);
@@ -39,19 +37,17 @@
 
   /* mira do teste: ciano claro, distinto das bolas vermelha e amarela */
   --mira: oklch(0.88 0.12 205);
+  /* bolas do teste e fundo do quadro antes do mapa carregar: cores do jogo, fora da paleta da interface */
+  --bola-vermelha: #ff3b30;
+  --bola-amarela: #ffd23f;
+  --fundo-quadro: #2a2620;
 
-  /* polaridade do gráfico: passou = amarelo, faltou = azul */
-  --over: var(--yellow);
-  --under: var(--blue);
-  --neutral: color-mix(in oklch, var(--white) 25%, var(--black));
 
   /* estados */
   --warn: var(--yellow);
   --bad: oklch(0.68 0.19 25);
 
   --font: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-  --font-display: var(--font);
-  --font-body: var(--font);
   --r-sm: 3px;
   --r-md: 6px;
   --chanfro: 12px;
@@ -91,11 +87,17 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  transform: translate3d(0, calc(var(--rolagem-px, 0) * var(--rolagem-fator, 0.55) * -1px), 0);
+  will-change: transform;
 }
 body::before {
   /* a foto como ela é, só escurecida; ancorada no canto inferior esquerdo */
   background: url('./assets/fundo-app.webp') left bottom / cover no-repeat;
   filter: saturate(0.85) brightness(0.62) contrast(1.05);
+  /* só a foto ganha a borda em degradê: a camada escura de cima continua inteira e segue cobrindo a marca d'água */
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  opacity: calc(1 - var(--rolagem, 0) * 0.6);
 }
 body::after {
   background:
@@ -417,7 +419,7 @@ details.calib ol {
 .quadro {
   position: relative;
   overflow: hidden;
-  background-color: #2a2620;
+  background-color: var(--fundo-quadro);
   background-position: center;
   background-size: cover;
   contain: strict;
@@ -427,7 +429,7 @@ details.calib ol {
   left: 0;
   top: 0;
   border-radius: 50%;
-  background: #ff3b30;
+  background: var(--bola-vermelha);
   box-shadow:
     0 0 0 2px rgb(255 255 255 / 0.9),
     0 0 10px rgb(0 0 0 / 0.5);
@@ -435,7 +437,7 @@ details.calib ol {
   pointer-events: none;
 }
 .quadro-alvo.amarelo {
-  background: #ffd23f;
+  background: var(--bola-amarela);
   box-shadow:
     0 0 0 2px rgb(20 20 20 / 0.85),
     0 0 10px rgb(0 0 0 / 0.5);
@@ -462,7 +464,6 @@ details.calib ol {
 }
 .mira-hud {
   position: absolute;
-  top: 18px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -473,6 +474,13 @@ details.calib ol {
   color: var(--text);
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
+  /* abaixo do aviso de tela cheia do Chrome (~45–95 px do topo nos primeiros segundos), com fundo escuro: o texto
+     sumia no céu claro do mapa */
+  top: 104px;
+  padding: 8px 20px;
+  border-radius: var(--r-md);
+  background: color-mix(in oklch, var(--black) 55%, transparent);
+  backdrop-filter: blur(4px);
 }
 .hud-tempo {
   font-size: clamp(1.4rem, 3.4vh, 3rem);
@@ -548,7 +556,7 @@ details.calib ol {
   max-width: min(640px, 90vw);
   padding: 20px 30px;
   background: color-mix(in oklch, var(--black) 86%, transparent);
-  border: 1px solid #ffd23f;
+  border: 1px solid var(--bola-amarela);
   border-radius: var(--r-sm);
   font-size: clamp(1rem, 2.2vh, 1.5rem);
   font-weight: 500;
@@ -561,7 +569,7 @@ details.calib ol {
   font-size: clamp(1.4rem, 3.4vh, 2.4rem);
   font-weight: 800;
   font-stretch: 118%;
-  color: #ffd23f;
+  color: var(--bola-amarela);
 }
 .mira-aviso b {
   font-size: clamp(2.4rem, 7vh, 5rem);
@@ -570,9 +578,11 @@ details.calib ol {
   line-height: 1;
   color: var(--text);
 }
-/* o aviso fica mais alto para não cobrir a bola amarela (que aparece na altura do centro) */
+/* o aviso da bola amarela fica logo abaixo do HUD (que cresce com a altura da tela), acima da bola, que aparece na
+   altura do centro */
 .mira-centro:has(.mira-aviso) {
-  top: 24%;
+  top: calc(130px + 6.5vh);
+  transform: translate(-50%, 0);
 }
 
 /* ---------- DPI: escolha = azul ---------- */
@@ -608,9 +618,10 @@ details.calib ol {
   color: var(--text);
   background: color-mix(in oklch, var(--white) 6%, transparent);
 }
+/* DPI e "Sugerida" escolhidos: azul escuro, para o texto branco passar no contraste AA */
 .dpi-opcoes button[aria-pressed='true'] {
-  background: var(--blue);
   color: var(--white);
+  background: color-mix(in oklch, var(--blue) 76%, var(--black));
 }
 .dpi-opcoes button:focus-visible {
   outline-offset: -3px;
@@ -772,13 +783,14 @@ details.detalhes[open] > summary {
   font-family: 'Cascadia Mono', Consolas, monospace;
   font-size: 0.98rem;
 }
+/* "Copiar": o mesmo azul escuro do DPI escolhido (texto branco no AA) */
 .comando span {
   font-weight: 700;
   font-size: 0.88rem;
-  background: var(--blue);
   color: var(--white);
   border-radius: 2px;
   padding: 5px 11px;
+  background: color-mix(in oklch, var(--blue) 76%, var(--black));
 }
 .motivo {
   text-align: center;
@@ -834,41 +846,7 @@ details.detalhes[open] > summary {
   color: var(--muted);
   margin-left: 8px;
 }
-/* sensi média do histórico (os melhores testes pesam mais) */
-.sensi-media {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-  margin-bottom: 12px;
-  background: color-mix(in oklch, var(--blue) 12%, var(--surface));
-  backdrop-filter: blur(16px);
-  border: 1px solid color-mix(in oklch, var(--blue) 45%, transparent);
-  border-radius: var(--r-md);
-}
-.sensi-media .rotulo {
-  margin: 0 0 4px;
-  color: var(--text);
-  font-weight: 700;
-  font-stretch: 110%;
-}
-.sensi-media .sub {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-.sensi-media .comando {
-  margin: 0 0 0 auto;
-  flex-shrink: 0;
-}
-.sensi-media .comando code {
-  font-family: var(--font);
-  font-weight: 850;
-  font-stretch: 125%;
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
-}
+/* lista do histórico */
 .lista-hist {
   list-style: none;
   margin: 0 0 10px;
@@ -896,11 +874,6 @@ details.detalhes[open] > summary {
   min-width: 5ch;
   text-align: right;
   color: var(--text-2);
-}
-.nota-media {
-  text-align: center;
-  color: var(--text-2);
-  margin-top: 14px;
 }
 .coluna + details.calib,
 .coluna details.calib {
@@ -984,70 +957,7 @@ details.detalhes[open] > summary {
   color: var(--muted);
 }
 
-/* ---------- teste de reação ---------- */
-.arena {
-  max-width: 960px;
-  margin: 0 auto;
-  position: relative;
-  height: clamp(360px, 62vh, 640px);
-  background:
-    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
-    var(--surface);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-  outline: none;
-}
-.arena.rodando {
-  cursor: crosshair;
-  background-color: #2a2620;
-  background-position: center;
-  background-size: cover;
-}
-.arena-inicio {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  text-align: center;
-  background: color-mix(in oklch, var(--black) 55%, transparent);
-}
-.arena-inicio p {
-  color: var(--text-2);
-  max-width: 40ch;
-}
-.arena-hud {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-weight: 650;
-  font-stretch: 110%;
-  color: var(--muted);
-  pointer-events: none;
-}
-.hud-msg {
-  color: var(--yellow);
-}
-.alvo-reacao {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 14%, #e5383b 15% 100%);
-  box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.9),
-    0 0 10px rgb(0 0 0 / 0.5);
-  pointer-events: none;
-}
+/* ---------- telas entre rodadas e blocos do resultado ---------- */
 
 /* tela de transição entre rodadas */
 .entre {
@@ -1070,75 +980,8 @@ details.detalhes[open] > summary {
 .bloco > h2 {
   margin-bottom: 6px;
 }
-.bloco > .desc {
-  color: var(--text-2);
-  margin-bottom: 16px;
-  max-width: 70ch;
-}
 
 /* ---------- gráfico ---------- */
-.viz {
-  position: relative;
-}
-.viz svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.viz text {
-  font-family: var(--font);
-  fill: var(--muted);
-  font-size: 12px;
-}
-.viz .tt {
-  position: absolute;
-  pointer-events: none;
-  background: var(--surface-solid);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  padding: 8px 10px;
-  font-size: 0.85rem;
-  color: var(--text);
-  white-space: nowrap;
-  transform: translateX(-50%);
-  z-index: 2;
-}
-.viz .tt[hidden] {
-  display: none;
-}
-.viz .tt dl {
-  margin: 4px 0 0;
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 1px 12px;
-}
-.viz .tt dt {
-  color: var(--muted);
-}
-.viz .tt dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.viz .tt .tt-nota {
-  margin-top: 4px;
-  color: var(--muted);
-  white-space: normal;
-  max-width: 220px;
-}
-.legenda {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  font-size: 0.9rem;
-  color: var(--text-2);
-  margin-bottom: 8px;
-}
-.legenda span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 
 table {
   width: 100%;
@@ -1266,7 +1109,7 @@ kbd {
   margin-top: 20px;
 }
 .previas.uma {
-  grid-template-columns: minmax(0, 300px);
+  grid-template-columns: 1fr;
 }
 .previas figure {
   margin: 0;
@@ -1288,8 +1131,8 @@ kbd {
   display: block;
   margin-top: 8px;
   padding: 6px 8px;
-  border-left: 3px solid #ffd23f;
-  background: rgba(255, 210, 63, 0.08);
+  border-left: 3px solid var(--bola-amarela);
+  background: rgb(255 210 63 / 0.08);
   color: var(--text);
 }
 .previa {
@@ -1321,14 +1164,14 @@ kbd {
 .pv-verm {
   left: 70%;
   top: 40%;
-  background: #ff3b30;
+  background: var(--bola-vermelha);
   box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
   animation: pv-verm 2.6s infinite;
 }
 .pv-amar {
   left: 18%;
   top: 48%;
-  background: #ffd23f;
+  background: var(--bola-amarela);
   box-shadow: 0 0 0 2px rgb(20 20 20 / 0.85);
   animation: pv-vai-volta 2.4s ease-in-out infinite alternate;
 }
@@ -1437,12 +1280,6 @@ kbd {
   .painel {
     padding: 20px;
   }
-  .sensi-media {
-    flex-wrap: wrap;
-  }
-  .sensi-media .comando {
-    margin-left: 0;
-  }
   .stats > div:nth-child(odd) {
     border-left: 0;
     padding-left: 0;
@@ -1454,8 +1291,7 @@ kbd {
   .painel {
     background-color: var(--panel-solid);
   }
-  .popup,
-  .arena {
+  .popup {
     background-color: var(--surface-solid);
   }
 }
@@ -1470,9 +1306,7 @@ kbd {
 
 @media (prefers-reduced-transparency: reduce) {
   /* o painel do formulário continua levemente transparente de propósito, para combinar com a foto */
-  .popup,
-  .arena,
-  .sensi-media {
+  .popup {
     background-color: var(--surface-solid);
     backdrop-filter: none;
   }
@@ -1480,17 +1314,19 @@ kbd {
 
 /* curva pessoal (desempenho em cada sensi testada, com o platô e o pico) */
 .curva-pessoal {
-  margin-top: 28px;
   padding: 16px 18px 12px;
   background: color-mix(in oklch, var(--blue) 12%, var(--surface));
   backdrop-filter: blur(16px);
   border: 1px solid color-mix(in oklch, var(--blue) 45%, transparent);
   border-radius: var(--r-md);
+  margin-top: 20px;
 }
 .curva-pessoal .cp-topo {
   display: flex;
-  align-items: center;
   gap: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
 }
 .curva-pessoal .rotulo {
   margin: 0 0 4px;
@@ -1522,28 +1358,21 @@ kbd {
   display: block;
   width: 100%;
   height: auto;
-  margin-top: 10px;
+  margin-top: 6px;
 }
 .cp-plato {
   fill: var(--accent-soft);
 }
-.cp-base {
-  stroke: var(--line);
-  stroke-dasharray: 2 3;
-}
 .cp-agora {
-  stroke: var(--muted);
-  stroke-dasharray: 3 3;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+  opacity: 0.9;
 }
 .cp-linha {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
-}
-.cp-pico {
-  stroke: var(--accent);
-  stroke-width: 1;
-  opacity: 0.7;
 }
 .cp-nivel {
   fill: var(--mira);
@@ -1553,10 +1382,6 @@ kbd {
   fill: var(--text-2);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
-}
-.cp-legenda {
-  fill: var(--muted);
-  font-size: 9px;
 }
 @media (max-width: 640px) {
   .curva-pessoal .cp-topo {
@@ -1666,20 +1491,6 @@ kbd {
   margin-top: 16px;
 }
 
-/* um só número para copiar: a sensi média vira referência discreta */
-.sensi-media.sm-ref {
-  background: var(--surface);
-  border-color: var(--line);
-}
-.sensi-media .sm-valor {
-  margin: 0 0 0 auto;
-  flex-shrink: 0;
-  font-weight: 850;
-  font-stretch: 125%;
-  font-size: 1.6rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-2);
-}
 .confirmar > p:first-child {
   margin-top: 0;
 }
@@ -1704,36 +1515,7 @@ kbd {
   color: color-mix(in oklch, var(--accent-ink) 72%, transparent);
 }
 
-/* aba Reação: arena lisa durante o teste, progresso, retorno no clique fora e nota do resultado */
-.arena.rodando {
-  background-color: var(--surface-solid);
-  transition: box-shadow 0.12s var(--ease);
-}
-.arena.errou {
-  box-shadow: inset 0 0 0 3px var(--bad);
-}
-.arena-hud {
-  color: var(--text-2);
-}
-.hud-esc {
-  font-weight: 500;
-  color: var(--muted);
-}
-.hud-barra {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  background: color-mix(in oklch, var(--white) 8%, transparent);
-  pointer-events: none;
-}
-.hud-barra span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.2s var(--ease);
-}
+/* nota abaixo do resultado do Testar sensi */
 .nota-reacao {
   margin: 16px auto 0;
   max-width: 60ch;
@@ -1744,9 +1526,6 @@ kbd {
 }
 .nota-reacao strong {
   color: var(--text);
-}
-.graf-reacao .sem-medida {
-  font-size: 10px;
 }
 
 /* teste preciso: aviso no pop-up e "como chegamos aqui" no resultado */
@@ -1779,28 +1558,15 @@ kbd {
   border-top: 1px solid var(--line);
 }
 .comparacoes li {
-  display: grid;
   grid-template-columns: 2.5ch 1fr auto;
   gap: 12px;
   align-items: baseline;
-  padding: 9px 2px;
   border-bottom: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
-.cmp-n {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.cmp-par {
-  color: var(--text-2);
-}
-.cmp-par .venceu {
-  color: var(--accent);
-  font-weight: 750;
-}
 .cmp-res {
-  color: var(--text-2);
   font-size: 0.9rem;
+  color: var(--muted);
 }
 .cmp-res strong {
   color: var(--text);
@@ -1811,7 +1577,7 @@ kbd {
   font-size: 0.85rem;
 }
 
-/* teste de mira: retorno no erro, bola pulada, "Pronto!" no fim e pop-up recolhido para quem já viu */
+/* teste de mira: retorno no erro e "Pronto!" no fim */
 .mira.errou::after {
   content: '';
   position: absolute;
@@ -1833,64 +1599,27 @@ kbd {
 .mira-pronto {
   color: var(--accent);
 }
-.popup-rever {
-  margin-top: 16px;
-}
-.popup-rever > summary {
-  cursor: pointer;
-  color: var(--text-2);
-  font-weight: 650;
-}
-.popup-rever[open] > summary {
-  color: var(--text);
-}
 
-/* ===== HUD da rodada legível (análise do vídeo de 15/12) =====
-   O texto do topo sumia no céu claro do mapa, e o aviso de tela cheia do Chrome (~45–95 px do topo, nos primeiros
-   segundos) cobria "Prepare-se · Rodada 1 de 6". O HUD desce para fora do aviso e ganha um fundo escuro. */
-.mira-hud {
-  top: 104px;
-  padding: 8px 20px;
-  border-radius: var(--r-md);
-  background: color-mix(in oklch, var(--black) 55%, transparent);
-  backdrop-filter: blur(4px);
-}
+/* ===== HUD da rodada ===== */
 .mira-hud .hud-bloco,
 .mira-hud .hud-rotulo {
   color: var(--text);
   opacity: 0.85;
+  min-width: 0;
+  text-align: center;
 }
 /* partes vazias (antes da rodada só há "Rodada X de 6"; na bola amarela não há contador) não ocupam espaço:
    com a faixa escura, o espaço reservado empurrava o texto para a direita. O que sobra fica centralizado. */
 .mira-hud > span:empty {
   display: none;
 }
-.mira-hud .hud-bloco,
-.mira-hud .hud-rotulo {
-  min-width: 0;
-  text-align: center;
-}
 /* sem nenhum texto, nem a faixa aparece */
 .mira-hud:not(:has(> span:not(:empty))) {
   display: none;
 }
-/* o aviso da bola amarela fica preso logo abaixo do HUD (que cresce com a altura da tela) */
-.mira-centro:has(.mira-aviso) {
-  top: calc(130px + 6.5vh);
-  transform: translate(-50%, 0);
-}
-
 /* ===== Faixa de sensi (curva pessoal) =====
    A faixa boa é a protagonista; a firmeza aparece num selo; o gráfico tem sensi crescendo para a direita,
    linhas de 100%/90%, rótulos "faixa boa" e "você", e textos legíveis também no celular. */
-.curva-pessoal {
-  margin-top: 20px;
-}
-.curva-pessoal .cp-topo {
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 6px;
-}
 .cp-faixa {
   margin: 0;
   font-family: var(--font);
@@ -1931,18 +1660,9 @@ kbd {
 .cp-f-alta::before {
   background: var(--mira);
 }
-.cp-grafico {
-  margin-top: 6px;
-}
 .cp-grade {
   stroke: var(--line);
   stroke-dasharray: 2 3;
-}
-.cp-agora {
-  stroke: var(--text);
-  stroke-width: 1.5;
-  stroke-dasharray: none;
-  opacity: 0.9;
 }
 .cp-voce {
   fill: var(--text);
@@ -2082,10 +1802,11 @@ kbd {
 .btn-perigo:focus-visible {
   background: color-mix(in oklch, var(--bad) 14%, transparent);
 }
+/* "Apagar tudo" (confirmação dos históricos): vermelho escuro, texto branco no AA */
 .btn-perigo.forte {
-  background: var(--bad);
-  border-color: var(--bad);
   color: var(--white);
+  background: color-mix(in oklch, var(--bad) 70%, var(--black));
+  border-color: color-mix(in oklch, var(--bad) 70%, var(--black));
 }
 .hist-aviso {
   margin: 0;
@@ -2145,9 +1866,6 @@ kbd {
 }
 
 /* ===== Pop-up sem a bola amarela: uma prévia só, imagem e texto lado a lado (sem metade vazia) ===== */
-.previas.uma {
-  grid-template-columns: 1fr;
-}
 .previas.uma figure {
   display: grid;
   grid-template-columns: minmax(0, 300px) 1fr;
@@ -2293,63 +2011,15 @@ kbd {
   color: var(--text-2);
   font-size: 0.88rem;
 }
-.cmp-res {
-  color: var(--muted);
-}
 .cmp-res.tem-vencedora {
   color: var(--text);
   font-weight: 650;
-}
-.cmp-lado {
-  display: grid;
-  grid-template-columns: 9.5em 1fr;
-  gap: 10px;
-  align-items: center;
-  margin: 4px 0;
-}
-.cmp-nome {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.cmp-nome strong {
-  color: var(--text-2);
-  font-weight: 650;
-}
-.cmp-trilho {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-  overflow: hidden;
-}
-.cmp-trilho > span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--muted);
-}
-.cmp-lado.venceu .cmp-nome strong {
-  color: var(--accent);
-}
-.cmp-lado.venceu .cmp-trilho > span {
-  background: var(--accent);
 }
 
 /* rolagem: a foto e a camada escura dela sobem junto com a página, na metade da velocidade do texto (dá a
    sensação de descer); a borda de baixo vira degradê, e o preto (fundo do html) vai tomando a tela até cobrir tudo.
    --rolagem-px, --rolagem-fator e --rolagem vêm de src/ui/rolagem.ts; com "reduzir movimento", a foto rola junto
-   com a página (fator 1). Os blocos abaixo da
-   primeira tela aparecem deslizando; o logo e o nome voltam ao início. */
-body::before,
-body::after {
-  transform: translate3d(0, calc(var(--rolagem-px, 0) * var(--rolagem-fator, 0.55) * -1px), 0);
-  will-change: transform;
-}
-body::before {
-  /* só a foto ganha a borda em degradê: a camada escura de cima continua inteira e segue cobrindo a marca d'água */
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-  opacity: calc(1 - var(--rolagem, 0) * 0.6);
-}
+   com a página (fator 1). Os blocos abaixo da primeira tela aparecem deslizando; o logo e o nome voltam ao início. */
 .revelar {
   opacity: 0;
   transform: translateY(24px);
@@ -2418,23 +2088,10 @@ a.marca:hover {
   justify-content: space-between;
 }
 
-/* ---------- revisão de UI/UX: casca ---------- */
+/* ---------- foco ---------- */
 /* foco levado pelo app ao título da tela nova: sem contorno (não foi o Tab da pessoa) */
 .foco-tela:focus {
   outline: none;
-}
-/* DPI e "Sugerida" escolhidos: azul mais escuro, para o texto branco passar do contraste AA (era 3,1:1) */
-.dpi-opcoes button[aria-pressed='true'] {
-  background: color-mix(in oklch, var(--blue) 76%, var(--black));
-}
-/* revisão de UI/UX: resultado. "Copiar" com o mesmo azul escuro do DPI escolhido (texto branco no AA; era 3,1:1) */
-.comando span {
-  background: color-mix(in oklch, var(--blue) 76%, var(--black));
-}
-/* revisão de UI/UX: "Apagar tudo" (confirmação dos históricos) com vermelho mais escuro: texto branco no AA (era 2,9:1) */
-.btn-perigo.forte {
-  background: color-mix(in oklch, var(--bad) 70%, var(--black));
-  border-color: color-mix(in oklch, var(--bad) 70%, var(--black));
 }
 
 /* "Ver detalhes do teste" em texto corrido (sem as barras): introdução, uma frase por dupla e resumo */

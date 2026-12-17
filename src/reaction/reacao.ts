@@ -3,6 +3,7 @@
  * nos flicks do teste de sensibilidade. Referências e fontes em docs/pesquisa.md (seção "Tempo de reação").
  */
 import type { AlvoRegistro } from '../aim/types';
+import { mediana } from '../core/numeros';
 
 /** Valores de referência publicados. Não são metas oficiais, só comparação. */
 export const REFERENCIAS = {
@@ -156,12 +157,6 @@ export function detectarReacao(
   const r = Math.max(pts[k - 1]!.t, tAparece) - tAparece;
   if (r < CONFIG_REACAO.reacaoMinimaMs) return { reacaoMs: null, motivo: 'antecipou' };
   return { reacaoMs: r };
-}
-
-function mediana(v: readonly number[]): number {
-  const o = [...v].sort((a, b) => a - b);
-  const m = Math.floor(o.length / 2);
-  return o.length % 2 ? o[m]! : (o[m - 1]! + o[m]!) / 2;
 }
 
 export interface Estatisticas {

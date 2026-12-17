@@ -8,7 +8,8 @@
  * O teste t de cada etapa continua guardado (feedback e tela), mas não decide mais.
  */
 import type { GameProfile } from '../core/games/types';
-import { arredondarSens, calcCm360, sensFromCm360 } from '../core/sensitivity';
+import { arredondarSens, calcCm360, sensFromCm360, sensNoJogo } from '../core/sensitivity';
+import { clamp } from '../core/numeros';
 import type { RodadaCurva } from '../storage/history';
 import { curvaPessoal, noPlatoDaCurva, semRelacao, type CurvaPessoal } from './curva';
 import {
@@ -41,13 +42,11 @@ export const PRECISO_MUDANCA_MIN = 0.03;
  */
 export const PRECISO_PASSO = { modo: 'certeza' as 'certeza' | 'esperado', expoente: 1, ganhoMin: 0.01 };
 
-const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
 /** Centro da 1ª etapa: o pico da curva dos testes anteriores, se houver; senão, a sensi atual. */
 export function iniciarPreciso(sensAtual: number, historico: readonly (readonly RodadaCurva[])[], dpi: number, jogo: GameProfile): EstadoRefino {
-  const casas = jogo.sensi.casas;
   const c = curvaPessoal(historico);
-  const centro = c ? clamp(arredondarSens(sensFromCm360(c.picoCm, dpi, jogo.yaw), casas), jogo.sensi.min, jogo.sensi.max) : sensAtual;
+  const centro = c ? sensNoJogo(sensFromCm360(c.picoCm, dpi, jogo.yaw), jogo) : sensAtual;
   return { inicial: sensAtual, centro, delta: PRECISO_RAZOES[0]! - 1, etapa: 0, maxEtapas: PRECISO_ETAPAS, historico: [] };
 }
 
@@ -67,7 +66,7 @@ export function registrarEtapaPreciso(
   const casas = jogo.sensi.casas;
   const r = registrarEtapa(e, casas, baixaPts, altaPts);
   const c = curvaPessoal([rodadasDoTeste, ...historico], { minimos: false });
-  const centro = c ? clamp(arredondarSens(sensFromCm360(c.picoCm, dpi, jogo.yaw), casas), jogo.sensi.min, jogo.sensi.max) : r.centro;
+  const centro = c ? sensNoJogo(sensFromCm360(c.picoCm, dpi, jogo.yaw), jogo) : r.centro;
   let razao = PRECISO_RAZOES[Math.min(r.etapa, PRECISO_RAZOES.length - 1)]!;
   if (PRECISO_ESPACO.modo === 'incerteza' && c) {
     const sigma = Math.log2(c.intervalo[1] / c.intervalo[0]) / 2.563;
@@ -105,7 +104,7 @@ export function fecharPreciso(e: EstadoRefino, curva: CurvaPessoal | null, dpi: 
   const inicial = e.inicial ?? e.centro;
   if (!curva) return fecharRefino(e, null, dpi, jogo);
   const casas = jogo.sensi.casas;
-  const naFaixa = (v: number): number => clamp(arredondarSens(v, casas), jogo.sensi.min, jogo.sensi.max);
+  const naFaixa = (v: number): number => sensNoJogo(v, jogo);
   const pico = naFaixa(sensFromCm360(curva.picoCm, dpi, jogo.yaw));
   if (semRelacao(curva))
     return { sens: naFaixa(inicial), desfecho: 'empate', tendencia: null, pico, certeza: 0 };
