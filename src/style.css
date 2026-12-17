@@ -2427,3 +2427,7 @@ a.marca:hover {
 .dpi-opcoes button[aria-pressed='true'] {
   background: color-mix(in oklch, var(--blue) 76%, var(--black));
 }
+/* revisão de UI/UX: resultado. "Copiar" com o mesmo azul escuro do DPI escolhido (texto branco no AA; era 3,1:1) */
+.comando span {
+  background: color-mix(in oklch, var(--blue) 76%, var(--black));
+}
