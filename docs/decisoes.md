@@ -505,3 +505,20 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       (perda média em pontos de desempenho, nova − antiga.) O ganho não aparece nos robôs, porque nenhum deles joga
       sem relação com a sensi: ele é para a pessoa que joga de forma irregular, que antes podia receber uma sensi
       muito longe da dela por acaso.
+
+74. **Sem relação entre sensi e desempenho, a curva também não mexe na sugestão do teste rápido.**
+    - **Problema** (revisão da lógica, 17/12): a decisão 73 protegia só o teste preciso. No teste rápido, uma curva
+      "sem relação" com confiança média ou alta ainda decidia a sugestão (`recomendacaoDaCurva`) ou a puxava para o
+      platô dela (decisão 72). Curvas de puro ruído saem assim com frequência: em 300 históricos simulados de 2 testes
+      precisos com desempenho sem relação com a sensi, 48 (16%) tiveram confiança média ou alta, e em 22 deles a
+      sugestão do rápido mudou (ex.: 2,00 → 1,79). Foi o caso do teste real do autor de 17/12 (confiança alta, sem
+      relação).
+    - **Mudança** (`sugerir`, `src/analysis/suggest.ts`): com `semRelacao(curva)`, a curva não decide nem leva a
+      sugestão para o platô; quem decide é a própria rodada, como sem curva. A curva continua na tela ("Sua provável
+      faixa"). `PRECISO_SEM_RELACAO` e `semRelacao` passaram para `src/analysis/curva.ts` (o rápido também usa) e
+      continuam exportados por `preciso.ts`.
+    - **Efeito**: nos 300 históricos de ruído, a sugestão do rápido muda 0 vezes (antes, 22). Nos robôs, que sempre
+      têm uma sensi melhor de verdade (`sim/rapido-com-curva.sim.ts` da bateria: 1 teste preciso e depois 1 rápido, 56
+      testes por população), a sugestão muda em 0–7 testes e a perda média varia até +0,06 ponto (estreita 0,56 →
+      0,55%; larga 0,59 → 0,59%; ótimo lento 1,16 → 1,22%; humana 0,70 → 0,70%), o mesmo tamanho de custo aceito na
+      decisão 73.

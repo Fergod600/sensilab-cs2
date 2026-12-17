@@ -28,7 +28,7 @@
 import { arredondarSens, calcCm360, calcEDPI, sensFromCm360 } from '../core/sensitivity';
 import type { GameProfile } from '../core/games/types';
 import type { MetricasAlvo, MetricasTracking } from './metrics';
-import { comSugestao, noPlatoDaCurva, type CurvaPessoal } from './curva';
+import { comSugestao, noPlatoDaCurva, semRelacao, type CurvaPessoal } from './curva';
 
 /**
  * Alvos do começo da rodada que ficam fora da análise (adaptação à sensi). O estudo da NVIDIA descartou metade das
@@ -303,7 +303,9 @@ export function sugerir(e: EntradaSugestao): Sugestao {
 
   // curva pessoal: o desempenho medido em vários testes pesa mais que os sinais de uma rodada
   let curva = e.curva ?? null;
-  const pelaCurva = recomendacaoDaCurva(curva, cm360Atual);
+  // decisão 74: sem relação entre sensi e desempenho (decisão 73), a curva só aparece na tela; quem decide é o teste
+  const curvaDecide = curva && !semRelacao(curva) ? curva : null;
+  const pelaCurva = recomendacaoDaCurva(curvaDecide, cm360Atual);
   let origem: OrigemSugestao = 'teste';
   let limitou = limitado.limitou;
   if (curva && pelaCurva) {
@@ -318,7 +320,7 @@ export function sugerir(e: EntradaSugestao): Sugestao {
   // sinais da rodada fora do platô anda até a ponta dele, e a faixa mostrada desliza para conter a sugestão.
   if (curva && curva.confianca !== 'baixa') {
     const cmRec = calcCm360(rec, dpi, jogo.yaw);
-    const cmNoPlato = noPlatoDaCurva(curva, cmRec);
+    const cmNoPlato = curvaDecide ? noPlatoDaCurva(curvaDecide, cmRec) : cmRec;
     if (cmNoPlato !== cmRec) rec = naFaixaDoJogo(sensFromCm360(cmNoPlato, dpi, jogo.yaw));
     curva = comSugestao(curva, calcCm360(rec, dpi, jogo.yaw));
     if (pelaCurva) faixa = [naFaixaDoJogo(sensFromCm360(curva.faixa[1], dpi, jogo.yaw)), naFaixaDoJogo(sensFromCm360(curva.faixa[0], dpi, jogo.yaw))];

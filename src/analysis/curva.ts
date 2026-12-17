@@ -275,6 +275,21 @@ export function curvaPessoal(
   };
 }
 
+/**
+ * Sem relação entre sensi e desempenho, a curva não decide a sugestão, nem no teste preciso nem no rápido (decisão 73,
+ * e 74 para o rápido). Com as rodadas reais do autor embaralhadas (desempenho sem relação com a sensi), a sugestão ia
+ * de 1.25 para 0.37 ou 2.31: o passo seguia o pico de uma curva feita de ruído. "Confiança baixa" não serve de
+ * critério: nos robôs, 9–21% das curvas finais têm confiança baixa e seguir o pico ainda acerta; e curvas de puro
+ * ruído saem com confiança média ou alta em ~16% das vezes. O critério é o teste de permutação (`pSemRelacao`).
+ * Mutável só para a bateria de testes (alfa = 1 desliga).
+ */
+export const PRECISO_SEM_RELACAO = { alfa: 0.2 };
+
+/** O desempenho não mostrou relação com a sensi (teste de permutação acima de `alfa`). */
+export function semRelacao(curva: CurvaPessoal): boolean {
+  return curva.pSemRelacao > PRECISO_SEM_RELACAO.alfa;
+}
+
 const PERMUTACOES = 199;
 
 /**

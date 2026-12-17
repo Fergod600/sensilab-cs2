@@ -10,7 +10,7 @@
 import type { GameProfile } from '../core/games/types';
 import { arredondarSens, calcCm360, sensFromCm360 } from '../core/sensitivity';
 import type { RodadaCurva } from '../storage/history';
-import { curvaPessoal, noPlatoDaCurva, type CurvaPessoal } from './curva';
+import { curvaPessoal, noPlatoDaCurva, semRelacao, type CurvaPessoal } from './curva';
 import {
   fecharRefino,
   probForaDoPlato,
@@ -93,19 +93,8 @@ export function passoParcial(inicial: number, alvo: number, w: number, casas: nu
   return arredondarSens(s, casas);
 }
 
-/**
- * Sem relação entre sensi e desempenho, o teste mantém a sensi anterior (decisão 73). Com as rodadas reais do autor
- * embaralhadas (desempenho sem relação com a sensi), a sugestão ia de 1.25 para 0.37 ou 2.31: o passo seguia o pico
- * de uma curva feita de ruído. "Confiança baixa" não serve de critério: nos robôs, 9–21% das curvas finais têm
- * confiança baixa e seguir o pico ainda acerta. O critério é o teste de permutação da curva (`pSemRelacao`).
- * Mutável só para a bateria de testes (alfa = 1 desliga).
- */
-export const PRECISO_SEM_RELACAO = { alfa: 0.2 };
-
-/** O desempenho não mostrou relação com a sensi (teste de permutação acima de `alfa`). */
-export function semRelacao(curva: CurvaPessoal): boolean {
-  return curva.pSemRelacao > PRECISO_SEM_RELACAO.alfa;
-}
+// decisão 73: ficam em curva.ts (o teste rápido também usa); exportadas daqui como antes
+export { PRECISO_SEM_RELACAO, semRelacao } from './curva';
 
 /**
  * Fecha o teste adaptativo: sugestão = passo parcial da sensi anterior até o pico da curva (este teste + os

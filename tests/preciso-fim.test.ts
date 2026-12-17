@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curvaPessoal } from '../src/analysis/curva';
 import { PRECISO_SEM_RELACAO, fecharPreciso } from '../src/analysis/preciso';
-import { fecharRefino, type EstadoRefino, type EtapaRefino } from '../src/analysis/suggest';
+import { fecharRefino, sugerir, type EstadoRefino, type EtapaRefino } from '../src/analysis/suggest';
 import { CS2 } from '../src/core/games';
 import { calcCm360, sensFromCm360 } from '../src/core/sensitivity';
 import type { RodadaCurva } from '../src/storage/history';
@@ -144,6 +144,23 @@ describe('sem relação entre sensi e desempenho, o teste mantém a sensi (decis
     expect(bloco).toContain('>provável faixa<');
     expect(bloco).not.toContain('sua melhor faixa<');
     expect(bloco).not.toContain('Resultado firme');
+  });
+
+  it('decisão 74: no teste rápido, uma curva sem relação não mexe na sugestão, mesmo com confiança alta', () => {
+    // a curva do pico claro, com confiança alta; só muda o resultado do teste de permutação
+    const pico = (s: number): number => 6 * Math.exp(-0.25 * Math.log2(calcCm360(s, 800, CS2.yaw) / 40) ** 2);
+    const c = curvaPessoal([sensis.map((s, i) => rodada(s, pico(s) * (1 + 0.03 * Math.sin(i * 1.7))))])!;
+    const rapido = (curva: typeof c) =>
+      sugerir({ jogo: CS2, sens: 2.5, dpi: 800, rawInput: true, alvos: [], tracking: null, curva });
+    // com relação: a curva tira o jogador de 2.50 (fora do platô)
+    const comRelacao = rapido({ ...c, confianca: 'alta', pSemRelacao: 0.01 });
+    expect(comRelacao.sensRecomendada).toBeLessThan(2.5);
+    // sem relação: nem decide, nem puxa a sugestão para o platô; a curva continua na tela
+    const semRel = rapido({ ...c, confianca: 'alta', pSemRelacao: 0.5 });
+    expect(semRel.sensRecomendada).toBe(2.5);
+    expect(semRel.origem).toBe('teste');
+    expect(semRel.direcao).toBe('manter');
+    expect(semRel.curva).not.toBeNull();
   });
 
   it('o teste de permutação é estável (mesmo resultado em chamadas repetidas)', () => {
