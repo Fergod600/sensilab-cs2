@@ -545,3 +545,16 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       vantagem não veio de já conhecer as bolas").
     - Para rever com mais testes reais: se o efeito da 2ª rodada se confirmar maior (≥ 10%), vale estimá-lo no ajuste
       da curva (um termo "2ª da dupla") ou espelhar o roteiro na 2ª rodada.
+
+76. **Numa mudança grande, o resultado do teste preciso pede ir aos poucos.**
+    - **Problema** (17/12): num teste real, quem joga há anos numa sensi recebeu uma sugestão com o dobro dela. A
+      conta estava certa para o que o teste mede (refeita com o efeito do mapa, sem as rodadas extremas, com a reação
+      real e sem o aquecimento, o melhor ponto quase não mudou), mas o teste mede só a rapidez para acertar alvos
+      parados. Spray, segurar ângulo e mira posicionada ficam de fora, e uma troca de 2× de uma vez joga fora a memória
+      muscular.
+    - **Mudança** (`proximoPassoRefino`, `src/ui/resultado.ts`): quando a sugestão é ≥ 30% mais rápida ou mais lenta
+      que a sensi atual (`MUDANCA_GRANDE`), o quadro do próximo passo diz o tamanho da mudança, propõe um passo no
+      meio do caminho (média geométrica: a metade da mudança em velocidade da mira) e depois a sugestão, refazendo o
+      teste preciso a cada passo, e lembra o que o teste não mede. Quanto a sensi atual rendeu já aparecia no passo 3
+      de "Por que este número?".
+    - O cálculo da sugestão não muda; o teste rápido também não (ele já pede o teste preciso para confirmar).

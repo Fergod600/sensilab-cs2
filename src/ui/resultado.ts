@@ -107,11 +107,7 @@ export function telaResultadoRefino(
   // "firme" só com faixa clara: sem relação entre sensi e desempenho (decisão 73) o quadro diz "Sem faixa clara" e o
   // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois
   const firme = curva?.confianca === 'alta' && !semRelacao(curva);
-  const proximo = firme
-    ? `Resultado firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
-       para acompanhar.`
-    : `Jogue alguns dias com <strong>${v}</strong> e refaça o teste preciso depois: cada teste entra na sua faixa de
-       sensi e deixa a sugestão mais firme.`;
+  const proximo = proximoPassoRefino(fim.sens, sensInicial, firme, c);
   const comparacoes = blocoComparacoes(e.historico, c, fim.sens);
   raiz.innerHTML = `
     <div class="coluna">
@@ -133,6 +129,38 @@ export function telaResultadoRefino(
     </div>`;
   ligarAcoes(raiz, acoes);
   revelarAoRolar(raiz);
+}
+
+/** A partir de quanto a sugestão é uma mudança grande (30% mais rápida ou mais lenta): aí o resultado pede ir aos poucos. */
+export const MUDANCA_GRANDE = 1.3;
+
+/**
+ * O que fazer depois do teste preciso. Numa mudança grande (decisão 76), ir aos poucos: um passo no meio do caminho
+ * (média geométrica, a metade da mudança em "velocidade da mira") e depois a sugestão, lembrando o que o teste não
+ * mede. O cálculo da sugestão não muda: só o conselho.
+ */
+export function proximoPassoRefino(sugestao: number, sensInicial: number, firme: boolean, casas: number): string {
+  const v = sensJogo(sugestao, casas);
+  const antes = sensJogo(sensInicial, casas);
+  const r = sugestao / sensInicial;
+  if (v !== antes && Math.max(r, 1 / r) >= MUDANCA_GRANDE) {
+    const meio = sensJogo(Math.sqrt(sugestao * sensInicial), casas);
+    const quanto =
+      r >= 1.95
+        ? `${String(Math.round(r * 10) / 10).replace('.', ',')} vezes mais rápida`
+        : r > 1
+          ? `${Math.round((r - 1) * 100)}% mais rápida`
+          : `${Math.round((1 - r) * 100)}% mais lenta`;
+    return `É uma mudança grande: com <strong>${v}</strong> a mira fica ${quanto} que com a sua ${antes}. Vá aos
+      poucos: jogue alguns dias com <strong>${meio}</strong>, depois com <strong>${v}</strong>, e refaça o teste preciso
+      a cada passo. O teste mede a rapidez para acertar alvos parados; spray e segurar ângulo ficam de fora, então leve
+      em conta também como a mira fica no jogo.`;
+  }
+  return firme
+    ? `Resultado firme: pode jogar com <strong>${v}</strong>. Refaça o teste preciso daqui a alguns dias
+       para acompanhar.`
+    : `Jogue alguns dias com <strong>${v}</strong> e refaça o teste preciso depois: cada teste entra na sua faixa de
+       sensi e deixa a sugestão mais firme.`;
 }
 
 /**
