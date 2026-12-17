@@ -440,12 +440,19 @@ export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number, 
         if (venceu === 'baixa') lentas++;
         else rapidas++;
         etiqueta = `a ${lado} foi melhor`;
+        // a ordem alterna (main.ts, refinar): nas duplas 1, 3, 5… a mais lenta vem primeiro. A 2ª rodada joga bolas já
+        // vistas e rende um pouco mais (~6% nos testes reais do autor, revisão de 17/12)
+        const lentaPrimeiro = i % 2 === 0;
+        const venceuDepois = (venceu === 'baixa') !== lentaPrimeiro;
+        const ordem = venceuDepois
+          ? ' Ela foi a 2ª rodada da dupla, com as bolas já conhecidas, o que costuma ajudar um pouco.'
+          : ' E ela foi jogada primeiro, então a vantagem não veio de já conhecer as bolas.';
         // o vencedor sai do teste bola a bola: pode ganhar por menos de 1% na média, mas de forma constante
         frase =
-          dif >= 1
+          (dif >= 1
             ? `Você foi melhor com a mira ${lado}, ${s(melhor)}: rendeu ${dif}% mais do que com ${s(pior)}.`
             : `Você foi melhor com a mira ${lado}, ${s(melhor)}, do que com ${s(pior)}. Na média a diferença foi
-               pequena, mas apareceu em quase todas as bolas, então conta.`;
+               pequena, mas apareceu em quase todas as bolas, então conta.`) + ordem;
       } else {
         empates++;
         etiqueta = 'empate';
@@ -512,8 +519,9 @@ export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number, 
       <p>Você jogou ${2 * n} rodadas, de duas em duas. Nas duas rodadas de cada dupla as bolas apareciam nos mesmos
         lugares; só a velocidade da mira mudava: numa ela andava mais devagar (sensi menor), na outra mais rápido
         (sensi maior).</p>
-      <p>Como as bolas eram as mesmas, se você foi melhor numa delas, foi por causa da velocidade. <em>Melhor</em>
-        quer dizer acertar as bolas em menos tempo e errar menos cliques. <em>Empate</em> quer dizer que as duas
+      <p>Como as bolas eram as mesmas, a diferença vem quase toda da velocidade. Na 2ª rodada você já viu onde as
+        bolas aparecem, o que ajuda um pouco; por isso a ordem troca a cada dupla: numa a mais lenta vem primeiro, na
+        outra a mais rápida. <em>Melhor</em> quer dizer acertar as bolas em menos tempo e errar menos cliques. <em>Empate</em> quer dizer que as duas
         velocidades serviram parecido para você.</p>
       <p>Depois de cada dupla, o teste olha tudo o que você jogou até ali e escolhe as duas próximas velocidades em
         volta de onde parece estar o seu ponto ideal.</p>

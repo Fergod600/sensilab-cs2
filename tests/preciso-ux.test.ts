@@ -49,6 +49,20 @@ describe('teste preciso: "ver detalhes" em texto para leigos', () => {
     expect(t).toContain('Das 4 duplas: 2 empates e 2 vitórias da mira mais rápida.');
   });
 
+  it('diz se a vencedora foi a 1ª ou a 2ª rodada da dupla (a 2ª joga bolas já vistas)', () => {
+    // a ordem alterna como em main.ts: nas duplas 1 e 3 a mais lenta vem primeiro; na 2, a mais rápida
+    const etapas = [
+      { baixa: 1, alta: 2, pontosBaixa: 8, pontosAlta: 10, escolhida: 2 }, // a rápida veio depois
+      { baixa: 1, alta: 2, pontosBaixa: 8, pontosAlta: 10, escolhida: 2 }, // a rápida veio primeiro
+      { baixa: 1, alta: 2, pontosBaixa: 10, pontosAlta: 8, escolhida: 1 }, // a lenta veio primeiro
+    ];
+    const itens = [...blocoComparacoes(etapas, 2).matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => sem(m[1]!));
+    expect(itens[0]).toContain('Ela foi a 2ª rodada da dupla, com as bolas já conhecidas');
+    expect(itens[1]).toContain('E ela foi jogada primeiro, então a vantagem não veio de já conhecer as bolas.');
+    expect(itens[2]).toContain('E ela foi jogada primeiro');
+    expect(sem(blocoComparacoes(etapas, 2))).toContain('por isso a ordem troca a cada dupla');
+  });
+
   it('explica quando a sugestão não foi jogada em nenhuma rodada', () => {
     const etapas = [{ baixa: 0.73, alta: 1.64, pontosBaixa: 6.5, pontosAlta: 6.6, escolhida: 1.09 }];
     expect(sem(blocoComparacoes(etapas, 2, 1.08))).toContain('A sugestão, 1.08, não foi jogada em nenhuma rodada');

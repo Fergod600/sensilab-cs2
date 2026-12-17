@@ -522,3 +522,21 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       testes por população), a sugestão muda em 0–7 testes e a perda média varia até +0,06 ponto (estreita 0,56 →
       0,55%; larga 0,59 → 0,59%; ótimo lento 1,16 → 1,22%; humana 0,70 → 0,70%), o mesmo tamanho de custo aceito na
       decisão 73.
+
+75. **A 2ª rodada de cada dupla rende um pouco mais; o cálculo fica como está e o "Ver detalhes" avisa.**
+    - **Problema** (revisão da lógica, 17/12): as duas rodadas de uma dupla jogam as bolas nos mesmos lugares. Nos 3
+      testes precisos reais do autor (34 rodadas), o resíduo de cada rodada em relação à curva do próprio teste mostra
+      +6,2% ± 3,7% na 2ª rodada da dupla (t = 1,67: decorar onde as bolas aparecem) e +8,5% ± 5,9% do começo ao fim do
+      teste (t = 1,46: aquecimento). Nenhum dos dois é conclusivo, mas os dois são plausíveis.
+    - **Efeito na sugestão** (bateria, `sim/ordem.sim.ts`, os efeitos injetados nos pontos dos robôs, 56 testes por
+      população): a perda média não piora (estreita 1,26 → 1,03%; larga 1,07 → 0,98%; ótimo lento 1,12 → 1,01%;
+      humana 1,70 → 1,45%, com os dois efeitos) e o desvio médio da sensi fica entre −4% e +7%, sem lado fixo. O teste
+      adaptativo é sensível a qualquer perturbação: com só 0,2% injetado a sugestão final já muda mais de 3% em 8–23
+      dos 56 testes, quase sempre dentro do platô. Os 6% e 8,5% ficam dentro dessa variação. A ordem que alterna a
+      cada dupla já equilibra o efeito, então o cálculo não muda.
+    - **Mudança** (`blocoComparacoes`, `src/ui/resultado.ts`): onde o efeito aparece é a frase de cada dupla. "Como o
+      teste funciona" diz que a 2ª rodada ajuda um pouco e que por isso a ordem troca; numa dupla com vencedora, a
+      frase diz se ela foi a 2ª rodada ("com as bolas já conhecidas, o que costuma ajudar um pouco") ou a 1ª ("a
+      vantagem não veio de já conhecer as bolas").
+    - Para rever com mais testes reais: se o efeito da 2ª rodada se confirmar maior (≥ 10%), vale estimá-lo no ajuste
+      da curva (um termo "2ª da dupla") ou espelhar o roteiro na 2ª rodada.
