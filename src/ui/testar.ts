@@ -11,6 +11,7 @@ import { ligarAtalhos } from './atalhos';
 import { erroSens } from './config-regras';
 import { esc, lerNumero, qs } from './fmt';
 import { confirmarInstrucoes } from './instrucoes';
+import { abrirPopup, confirmarApagar } from './popup';
 
 export const BOLAS_TESTAR = SEQ_TESTAR.flicks + SEQ_TESTAR.micros;
 
@@ -33,34 +34,18 @@ function dataCurta(iso: string): string {
  * descobrir a sua primeiro. Esc ou clique fora = ignorar (a pessoa continua na aba).
  */
 export function avisoCalibrar(): Promise<'ignorar' | 'calibrar'> {
-  const dlg = document.createElement('dialog');
-  dlg.className = 'popup';
-  dlg.setAttribute('aria-labelledby', 'popup-titulo');
-  dlg.innerHTML = `
+  return abrirPopup<'ignorar' | 'calibrar'>(
+    `
     <h2 id="popup-titulo">Descubra a sua sensi primeiro</h2>
     <p class="popup-aviso">É recomendável fazer o teste de sensibilidade antes: ele mostra qual sensi usar, e ela já
       vem preenchida aqui para você treinar com ela.</p>
     <div class="popup-acoes">
       <button type="button" class="btn b-ignorar">Ignorar</button>
       <button type="button" class="btn btn-prim b-calibrar" autofocus>Fazer o teste de sensibilidade</button>
-    </div>`;
-  document.body.append(dlg);
-  return new Promise((resolve) => {
-    let escolha: 'ignorar' | 'calibrar' = 'ignorar';
-    dlg.querySelector('.b-ignorar')!.addEventListener('click', () => dlg.close());
-    dlg.querySelector('.b-calibrar')!.addEventListener('click', () => {
-      escolha = 'calibrar';
-      dlg.close();
-    });
-    dlg.addEventListener('click', (e) => {
-      if (e.target === dlg) dlg.close();
-    });
-    dlg.addEventListener('close', () => {
-      dlg.remove();
-      resolve(escolha);
-    });
-    dlg.showModal();
-  });
+    </div>`,
+    'ignorar',
+    { '.b-ignorar': 'ignorar', '.b-calibrar': 'calibrar' },
+  );
 }
 
 export interface DadosTestar {
@@ -274,26 +259,12 @@ function ligarLimpar(el: HTMLElement, limpar: () => void): void {
   const rodape = el.querySelector<HTMLElement>('.hist-testar .hist-rodape');
   if (!rodape) return;
   const total = Number(rodape.dataset.total);
-  const antes = rodape.innerHTML;
-  const pedir = (): void => {
-    rodape.innerHTML = `<p class="hist-aviso" role="alert">Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} desta aba?
-        Não dá para desfazer. Os testes de sensibilidade ficam.</p>
-      <div class="hist-aviso-acoes">
-        <button type="button" class="btn-link b-limpar-nao">Cancelar</button>
-        <button type="button" class="btn-perigo forte b-limpar-sim">Apagar tudo</button>
-      </div>`;
-    rodape.querySelector<HTMLButtonElement>('.b-limpar-nao')!.focus();
-    rodape.querySelector('.b-limpar-nao')!.addEventListener('click', () => {
-      rodape.innerHTML = antes;
-      rodape.querySelector('.b-limpar-testar')?.addEventListener('click', pedir);
-      rodape.querySelector<HTMLButtonElement>('.b-limpar-testar')?.focus();
-    });
-    rodape.querySelector('.b-limpar-sim')!.addEventListener('click', () => {
-      limpar();
-      el.querySelectorAll('.hist-testar').forEach((b) => (b.innerHTML = ''));
-      // o botão sumiu com a lista: o foco volta para o botão principal da tela, em vez de cair no fim da página
-      el.querySelector<HTMLButtonElement>('.btn-prim')?.focus();
-    });
-  };
-  rodape.querySelector('.b-limpar-testar')!.addEventListener('click', pedir);
+  const aviso = `Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} desta aba? Não dá para desfazer. Os testes de
+    sensibilidade ficam.`;
+  confirmarApagar(rodape, '.b-limpar-testar', aviso, () => {
+    limpar();
+    el.querySelectorAll('.hist-testar').forEach((b) => (b.innerHTML = ''));
+    // o botão sumiu com a lista: o foco volta para o botão principal da tela, em vez de cair no fim da página
+    el.querySelector<HTMLButtonElement>('.btn-prim')?.focus();
+  });
 }

@@ -42,7 +42,6 @@ export const PRECISO_MUDANCA_MIN = 0.03;
  */
 export const PRECISO_PASSO = { modo: 'certeza' as 'certeza' | 'esperado', expoente: 1, ganhoMin: 0.01 };
 
-
 /** Centro da 1ª etapa: o pico da curva dos testes anteriores, se houver; senão, a sensi atual. */
 export function iniciarPreciso(sensAtual: number, historico: readonly (readonly RodadaCurva[])[], dpi: number, jogo: GameProfile): EstadoRefino {
   const c = curvaPessoal(historico);

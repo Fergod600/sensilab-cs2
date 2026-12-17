@@ -37,7 +37,7 @@ export interface ItemHistorico {
   reacaoMs?: number | null;
   /** acertos / (acertos + cliques errados), 0–1 */
   precisao?: number;
-  /** desempenho do teste (`pontuacaoRodada`; no preciso, média das rodadas). Usado para pesar a sensi média. */
+  /** desempenho do teste (`pontuacaoRodada`; no preciso, média das rodadas). Vai no histórico, não decide nada. */
   pontuacao?: number;
   /** cálculo que gerou `pontuacao` (ausente = 1). Escalas diferentes não se comparam: ver PONTUACAO_VERSAO. */
   pontuacaoVersao?: number;

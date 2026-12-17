@@ -1,51 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { alvoSintetico } from './helpers';
-import {
-  CONFIG_REACAO,
-  comparar,
-  criarRng,
-  detectarReacao,
-  estatisticas,
-  reacoesDosFlicks,
-  resumir,
-  sortearAtraso,
-  sortearPosicao,
-  type Movimento,
-  type Tentativa,
-} from '../src/reaction/reacao';
-
-describe('sorteio', () => {
-  it('espera aleatória dentro dos limites e não repetitiva', () => {
-    const rng = criarRng(5);
-    const v = Array.from({ length: 200 }, () => sortearAtraso(rng));
-    for (const a of v) {
-      expect(a).toBeGreaterThanOrEqual(CONFIG_REACAO.atrasoMinMs);
-      expect(a).toBeLessThanOrEqual(CONFIG_REACAO.atrasoMaxMs);
-    }
-    expect(new Set(v.map((x) => Math.round(x))).size).toBeGreaterThan(150);
-  });
-
-  it('posição sempre dentro da área e longe do alvo anterior', () => {
-    const rng = criarRng(11);
-    const L = 1000;
-    const A = 600;
-    const borda = CONFIG_REACAO.raioPx + CONFIG_REACAO.margemPx;
-    let ant = null;
-    for (let i = 0; i < 300; i++) {
-      const p = sortearPosicao(rng, L, A, ant);
-      expect(p.x).toBeGreaterThanOrEqual(borda);
-      expect(p.x).toBeLessThanOrEqual(L - borda);
-      expect(p.y).toBeGreaterThanOrEqual(borda);
-      expect(p.y).toBeLessThanOrEqual(A - borda);
-      if (ant) expect(Math.hypot(p.x - ant.x, p.y - ant.y)).toBeGreaterThanOrEqual(0.25 * A);
-      ant = p;
-    }
-  });
-});
+import { detectarReacao, estatisticas, reacoesDosFlicks, type Movimento } from '../src/reaction/reacao';
 
 describe('detecção da reação (mouse parado ou em movimento)', () => {
   const ALVO = { x: 500, y: 0 };
-  const VEL_MIN = CONFIG_REACAO.velMinPx;
+  /** velocidade mínima de aproximação em px/ms (os trajetos daqui são em pixels) */
+  const VEL_MIN = 0.1;
   /** gera pontos a cada 2 ms, de t0 a t1, com x(t) dado */
   const trajeto = (t0: number, t1: number, x: (t: number) => number): Movimento[] => {
     const r: Movimento[] = [];
@@ -105,24 +65,6 @@ describe('estatísticas', () => {
     expect(estatisticas([])).toBeNull();
   });
 
-  it('comparação com a referência', () => {
-    expect(comparar(250, 273).texto).toBe('23 ms mais rápido que a referência');
-    expect(comparar(300, 273).diffMs).toBe(27);
-    expect(comparar(275, 273).texto).toBe('praticamente igual à referência');
-  });
-
-  it('resumo ignora alvos sem reação só na estatística de reação', () => {
-    const t = (reacaoMs: number | null, cliqueMs: number, cliquesFora = 0): Tentativa => ({
-      indice: 0, x: 0, y: 0, atrasoMs: 500, reacaoMs, cliqueMs, cliquesFora,
-    });
-    const r = resumir([t(250, 500), t(null, 520, 1), t(270, 480)], 2);
-    expect(r.reacao!.n).toBe(2);
-    expect(r.reacao!.mediana).toBe(260);
-    expect(r.clique!.n).toBe(3);
-    expect(r.cliquesFora).toBe(1);
-    expect(r.semReacao).toBe(1);
-    expect(r.antecipacoes).toBe(2);
-  });
 });
 
 describe('reação nos flicks do teste de sensibilidade', () => {

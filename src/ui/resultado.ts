@@ -9,6 +9,7 @@ import { calcCm360, sensFromCm360 } from '../core/sensitivity';
 import type { Estatisticas } from '../reaction/reacao';
 import { esc } from './fmt';
 import { revelarAoRolar } from './rolagem';
+import { confirmarApagar } from './popup';
 
 export interface AcoesResultado {
   testarSugerida: () => void;
@@ -671,23 +672,6 @@ export function blocoFeedback(): string {
   </section>`;
 }
 
-/** Confirmação antes de apagar: o histórico é também o que monta a faixa de sensi. */
-function confirmarApagar(rodape: HTMLElement, total: number, apagar: () => void): void {
-  const antes = rodape.innerHTML;
-  rodape.innerHTML = `<p class="hist-aviso" role="alert">Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} e a sua
-      faixa de sensi? Não dá para desfazer.</p>
-    <div class="hist-aviso-acoes">
-      <button type="button" class="btn-link a-limpar-nao">Cancelar</button>
-      <button type="button" class="btn-perigo forte a-limpar-sim">Apagar tudo</button>
-    </div>`;
-  rodape.querySelector<HTMLButtonElement>('.a-limpar-nao')!.focus();
-  rodape.querySelector('.a-limpar-nao')!.addEventListener('click', () => {
-    rodape.innerHTML = antes;
-    rodape.querySelector('.a-limpar')?.addEventListener('click', () => confirmarApagar(rodape, total, apagar));
-  });
-  rodape.querySelector('.a-limpar-sim')!.addEventListener('click', apagar);
-}
-
 function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
   raiz.querySelector('.a-sug')?.addEventListener('click', a.testarSugerida);
   raiz.querySelector('.a-rep')?.addEventListener('click', a.repetir);
@@ -699,14 +683,19 @@ function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
     a.baixarDados?.();
     bFeedback.textContent = 'Arquivo baixado ✓ (clique para baixar de novo)';
   });
-  const rodape = raiz.querySelector<HTMLElement>('.hist-rodape');
-  raiz.querySelector('.a-limpar')?.addEventListener('click', () =>
-    confirmarApagar(rodape!, Number(raiz.querySelector<HTMLElement>('.historico')?.dataset.total ?? 0), () => {
+  // o histórico é também o que monta a faixa de sensi: apagar pede confirmação
+  const rodape = raiz.querySelector<HTMLElement>('.historico .hist-rodape');
+  if (rodape) {
+    const total = Number(raiz.querySelector<HTMLElement>('.historico')!.dataset.total);
+    const aviso = `Apagar ${total === 1 ? 'o seu teste' : `os ${total} testes`} e a sua faixa de sensi? Não dá para desfazer.`;
+    confirmarApagar(rodape, '.a-limpar', aviso, () => {
       a.limparHistorico();
       raiz.querySelector('.historico')?.remove();
       raiz.querySelector('.curva-pessoal')?.remove();
-    }),
-  );
+      // o botão sumiu com a lista: o foco volta para o botão principal, sem rolar a página
+      raiz.querySelector<HTMLButtonElement>('.btn-prim')?.focus({ preventScroll: true });
+    });
+  }
   // botão de copiar a sensi do topo
   raiz.querySelectorAll<HTMLButtonElement>('.a-copiar').forEach((copiar) =>
     copiar.addEventListener('click', () => {

@@ -1,7 +1,7 @@
 /** SensiLab CS2 — fluxo principal: Configuração → Teste → Resultado (e modo Refinar). */
 import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
-import { CURVA_MAX_TESTES, comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
+import { comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
 import {
   pontosComparacaoIds,
   pontuacaoRodada,
@@ -483,8 +483,10 @@ interface ProgressoRefino {
 }
 
 async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoRefino): Promise<void> {
+  // rodadas dos testes anteriores (o histórico não muda durante o teste: lido uma vez)
+  const anteriores = rodadasDoHistorico(lerHistorico(), jogo.id);
   // teste adaptativo: a 1ª etapa joga em volta do melhor provável dos testes anteriores (decisão 69)
-  let estado = prog?.estado ?? iniciarPreciso(sensInicial, rodadasDoHistorico(lerHistorico(), jogo.id), cfg.dpi, jogo);
+  let estado = prog?.estado ?? iniciarPreciso(sensInicial, anteriores, cfg.dpi, jogo);
   let tudoRaw = prog?.tudoRaw ?? true;
   const reacoes: number[] = [...(prog?.reacoes ?? [])];
   const todosPontos: number[] = [...(prog?.todosPontos ?? [])];
@@ -549,11 +551,11 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     const pAlta = ordem[0] === baixa ? pontos[1]! : pontos[0]!;
     // com raw input, a próxima etapa vai para o pico da curva (rodadas deste teste + anteriores); sem, o teste t decide
     estado = tudoRaw
-      ? registrarEtapaPreciso(estado, pBaixa, pAlta, rodadasCurva, rodadasDoHistorico(lerHistorico(), jogo.id), cfg.dpi, jogo)
+      ? registrarEtapaPreciso(estado, pBaixa, pAlta, rodadasCurva, anteriores, cfg.dpi, jogo)
       : registrarEtapa(estado, c, pBaixa, pAlta);
     if (!tudoRaw || refinoConcluido(estado)) continue;
     // a sugestão já está decidida? (raro: só com certeza total e as últimas etapas concordando)
-    const curvaAgora = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
+    const curvaAgora = curvaPessoal([rodadasCurva, ...anteriores]);
     const agora = fecharPreciso(estado, curvaAgora, cfg.dpi, jogo);
     const decidida = sugestaoDecidida(curvaAgora, agora, rodadasCurva.length, cfg.dpi, jogo, sugestoes);
     sugestoes.push(agora.sens);
@@ -564,8 +566,9 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     if ((await telaDecidida(sensJogo(agora.sens, c), (estado.maxEtapas - estado.etapa) * 2)) === 'terminar') break;
   }
 
-  // as rodadas do teste juntas (com os testes anteriores) na curva pessoal decidem a sugestão (passo parcial)
-  const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(lerHistorico(), jogo.id)].slice(0, CURVA_MAX_TESTES));
+  // as rodadas do teste juntas (com os testes anteriores) na curva pessoal decidem a sugestão (passo parcial). Sem raw
+  // input o teste não entra na curva (nem no histórico dela) e a sugestão vem do teste t.
+  const curvaFim = curvaPessoal(tudoRaw ? [rodadasCurva, ...anteriores] : anteriores);
   const fim = fecharPreciso(estado, tudoRaw ? curvaFim : null, cfg.dpi, jogo);
   const cm0 = calcCm360(sensInicial, cfg.dpi, jogo.yaw);
   const cm1 = calcCm360(fim.sens, cfg.dpi, jogo.yaw);
@@ -593,8 +596,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
     rodadas: rodadasCurva,
     curvaVersao: CURVA_VERSAO,
   });
-  const curvaHist = curvaPessoal(rodadasDoHistorico(lerHistorico(), jogo.id));
-  const curva = curvaHist ? comSugestao(curvaHist, cm1) : null;
+  // a curva do histórico (com este teste) é a mesma curvaFim: as mesmas rodadas, na mesma ordem
+  const curva = curvaFim ? comSugestao(curvaFim, cm1) : null;
   const acoesRefino = {
     ...acoesPadrao(jogo, fim.sens, sensInicial),
     baixarDados: () =>

@@ -4,6 +4,7 @@
  * mesmo com "reduzir movimento" ligado, porque a animação é a própria explicação.
  */
 import fundoUrl from '../assets/fundo-quadro.jpg';
+import { abrirPopup } from './popup';
 
 const PREVIA_VERMELHA = `
   <div class="previa" style="background-image:url('${fundoUrl}')" aria-hidden="true">
@@ -30,10 +31,8 @@ export function confirmarInstrucoes(
   extra: { aviso?: string; nota?: string } = {},
 ): Promise<boolean> {
   const comAmarela = quandoAmarela !== null;
-  const dlg = document.createElement('dialog');
-  dlg.className = 'popup';
-  dlg.setAttribute('aria-labelledby', 'popup-titulo');
-  dlg.innerHTML = `
+  return abrirPopup(
+    `
     <h2 id="popup-titulo">${titulo}</h2>
     <p class="popup-dur">${duracao}</p>
     ${extra.aviso ? `<p class="popup-aviso">${extra.aviso}</p>` : ''}
@@ -53,23 +52,8 @@ export function confirmarInstrucoes(
     <div class="popup-acoes">
       <button type="button" class="btn b-voltar">Voltar</button>
       <button type="button" class="btn btn-prim b-entendi" autofocus>Começar</button>
-    </div>`;
-  document.body.append(dlg);
-  return new Promise((resolve) => {
-    let ok = false;
-    dlg.querySelector('.b-entendi')!.addEventListener('click', () => {
-      ok = true;
-      dlg.close();
-    });
-    dlg.querySelector('.b-voltar')!.addEventListener('click', () => dlg.close());
-    // clique fora da caixa = voltar
-    dlg.addEventListener('click', (e) => {
-      if (e.target === dlg) dlg.close();
-    });
-    dlg.addEventListener('close', () => {
-      dlg.remove();
-      resolve(ok);
-    });
-    dlg.showModal();
-  });
+    </div>`,
+    false,
+    { '.b-entendi': true, '.b-voltar': false },
+  );
 }

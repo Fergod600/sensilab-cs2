@@ -44,11 +44,6 @@ export function sensFromCm360(cm360: number, dpi: number, yaw: number): number {
   return (360 * CM_POR_POLEGADA) / (cm360 * dpi * yaw);
 }
 
-/** Converte a sensi de um jogo para outro mantendo o mesmo cm/360 (mesmo DPI). */
-export function converterSensEntreJogos(sens: number, yawOrigem: number, yawDestino: number): number {
-  return degPerCount(sens, yawOrigem) / yawDestino;
-}
-
 /**
  * Converte deslocamento do mouse (counts) em rotação (graus).
  * `fatorCalibracao` corrige navegadores que escalam movementX (ex.: devicePixelRatio).
@@ -67,15 +62,6 @@ export function fatorCalibracao(cmMovidos: number, dpi: number, countsRecebidos:
   assertPositivo('DPI', dpi);
   assertPositivo('counts recebidos', countsRecebidos);
   return ((cmMovidos / CM_POR_POLEGADA) * dpi) / countsRecebidos;
-}
-
-/**
- * Sensi efetiva com escopo (modelo Source: proporcional ao FOV × ratio).
- * Apenas informativa — os FOVs de escopo não têm documentação oficial.
- */
-export function sensComZoom(sens: number, zoomRatio: number, fovZoom: number, fovNormal: number): number {
-  assertPositivo('zoom ratio', zoomRatio);
-  return sens * zoomRatio * (fovZoom / fovNormal);
 }
 
 /** Sensi arredondada às casas do jogo e dentro dos limites que ele aceita. */

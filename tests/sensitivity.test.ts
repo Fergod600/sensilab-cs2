@@ -3,11 +3,9 @@ import {
   arredondarSens,
   calcCm360,
   calcEDPI,
-  converterSensEntreJogos,
   countsParaGraus,
   degPerCount,
   fatorCalibracao,
-  sensComZoom,
   sensFromCm360,
 } from '../src/core/sensitivity';
 import { CS2 } from '../src/core/games';
@@ -98,14 +96,6 @@ describe('fatorCalibracao', () => {
 });
 
 describe('conversões auxiliares', () => {
-  it('converter entre jogos mantém graus por count', () => {
-    const yawOutro = 0.07;
-    const s = converterSensEntreJogos(2, YAW, yawOutro);
-    expect(s * yawOutro).toBeCloseTo(2 * YAW, 12);
-  });
-  it('sensi com zoom: ratio 1, FOV 40/90', () => {
-    expect(sensComZoom(2, 1, 40, 90)).toBeCloseTo(0.8889, 4);
-  });
   it('arredondarSens', () => {
     expect(arredondarSens(1.23456, 2)).toBe(1.23);
     expect(arredondarSens(0.999, 2)).toBe(1);

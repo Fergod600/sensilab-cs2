@@ -28,8 +28,6 @@ import { CURVA_VERSAO, type ItemHistorico, type RodadaCurva } from '../storage/h
 import type { MetricasAlvo } from './metrics';
 import { pontosComparacaoIds } from './suggest';
 
-export { recomendacaoDaCurva } from './suggest';
-
 /** Testes recentes que entram na curva (os mais antigos podem ser de outra fase do jogador). */
 export const CURVA_MAX_TESTES = 12;
 /** Mínimos para ajustar a curva: alvos, níveis de cm/360 diferentes e distância entre o menor e o maior (log2). */
@@ -113,7 +111,6 @@ export interface CurvaPessoal {
   pSemRelacao: number;
 }
 
-/** Desempenho relativo ao pico (0–1) num cm/360 qualquer, pela curva ajustada. */
 /**
  * A sugestão sempre fica dentro da faixa mostrada (decisão 72). Mutável só para a bateria de testes:
  * - ativo: a faixa (o platô cortado em ±CURVA_FAIXA_TETO) desliza para conter a sensi sugerida, e uma sugestão fora
@@ -153,6 +150,7 @@ export function noPlatoDaCurva(c: CurvaPessoal, cmSug: number): number {
   return Math.min(c.plato[1], Math.max(c.plato[0], cmSug));
 }
 
+/** Desempenho relativo ao pico (0–1) num cm/360 qualquer, pela curva ajustada. */
 export function relativoCurva(c: CurvaPessoal, cm: number): number {
   return Math.exp(quad(c.coef, Math.log2(cm)) - quad(c.coef, Math.log2(c.picoCm)));
 }
@@ -428,7 +426,9 @@ function ajustarPorRodada(
   reta = false,
   previa?: typeof CURVA_PREVIA,
 ): { coef: number[]; cu: number[]; cov: number[][]; xm: number; gl: number; tau2: number; s2w: number } {
-  const grupos = Array.from({ length: nRodadas }, (_, k) => pts.filter((p) => p.rodada === k)).filter((g) => g.length);
+  const porRodada = Array.from({ length: nRodadas }, (): Ponto[] => []);
+  for (const p of pts) porRodada[p.rodada]!.push(p);
+  const grupos = porRodada.filter((g) => g.length);
   // 1. efeito micro dentro das rodadas
   let sxy = 0;
   let sxx = 0;

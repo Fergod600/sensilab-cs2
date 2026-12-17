@@ -152,7 +152,8 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
     (alta 1, média 0,7, baixa 0,4) × desempenho. O desempenho é (pontuação ÷ melhor pontuação)², com a pontuação de
     `pontuacaoRodada`; no preciso entra a média das 6 rodadas. Ela passou a ser gravada no histórico (`pontuacao`),
     e testes antigos, sem ela, entram com 0,5. A média é feita em cm/360, para testes com DPI diferente não distorcerem,
-    e volta para a sensi no DPI do teste mais recente. O quadrado e os pesos são heurísticos.
+    e volta para a sensi no DPI do teste mais recente. O quadrado e os pesos são heurísticos. *(Dez/2026: a tela
+    deixou de mostrar a sensi média e o arquivo foi removido na revisão de 17/12; a `pontuacao` segue no histórico.)*
 52. **Correções são sinal de sensi alta** (substitui a "oscilação" das decisões 9 e 15): no estudo da NVIDIA o número
     de submovimentos cresce sempre com a sensi, inclusive nas mais baixas. Antes, "parou antes + várias correções"
     empurrava para aumentar. Agora o componente `correcoes` = clamp((correções por alvo − 1) / 2, 0, 1) só soma para

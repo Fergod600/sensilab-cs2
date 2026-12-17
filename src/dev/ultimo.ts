@@ -5,7 +5,7 @@
  * funções do teste; a trajetória gravada é arredondada, então um número pode sair levemente diferente.
  */
 import { metricasAlvo, type MetricasAlvo } from '../analysis/metrics';
-import { CURVA_MAX_TESTES, comSugestao, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from '../analysis/curva';
+import { comSugestao, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from '../analysis/curva';
 import { fecharPreciso, iniciarPreciso } from '../analysis/preciso';
 import { pontosComparacaoIds, registrarEtapa, type EstadoRefino } from '../analysis/suggest';
 import { estatisticas, reacoesDosFlicks } from '../reaction/reacao';
@@ -72,7 +72,7 @@ export async function mostrarUltimoPreciso(el: HTMLElement, acoes: (sensRec: num
     const e = { ...estado, centro: Math.sqrt(baixa * alta), delta: Math.sqrt(alta / baixa) - 1 };
     estado = { ...registrarEtapa(e, casas, pontosComparacaoIds(metricas[ib]!), pontosComparacaoIds(metricas[ia]!)), inicial: item.sensAtual };
   }
-  const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(anteriores, jogo.id)].slice(0, CURVA_MAX_TESTES));
+  const curvaFim = curvaPessoal([rodadasCurva, ...rodadasDoHistorico(anteriores, jogo.id)]);
   const fim = { ...fecharPreciso(estado, curvaFim, dpi, jogo), sens: item.sensRecomendada };
   const curvaHist = curvaPessoal(rodadasDoHistorico(historico, jogo.id));
   const curva = curvaHist ? comSugestao(curvaHist, calcCm360(fim.sens, dpi, jogo.yaw)) : null;
