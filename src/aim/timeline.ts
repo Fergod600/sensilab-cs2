@@ -36,6 +36,12 @@ export const SEQ_COMPLETA: Sequencia = { flicks: 13, micros: 7, trackingMs: 0, p
  */
 export const SEQ_CURTA: Sequencia = { flicks: 10, micros: 4, trackingMs: 0, preparoMs: 0 };
 
+/**
+ * Aba "Testar sensi": 30 alvos (20 grandes + 10 pequenos, a proporção do teste rápido), ~30 s. Mais alvos deixam a
+ * precisão e a reação mais estáveis entre um teste e outro.
+ */
+export const SEQ_TESTAR: Sequencia = { flicks: 20, micros: 10, trackingMs: 0, preparoMs: 0 };
+
 /** Frase exata de quando a bola amarela aparece, para o pop-up de instruções (sai dos números da sequência). */
 export function quandoAmarela(seq: Sequencia, porRodada: boolean): string {
   const s = (ms: number) => (ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });

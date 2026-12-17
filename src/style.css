@@ -2370,3 +2370,46 @@ a.marca {
 a.marca:hover {
   color: var(--yellow);
 }
+
+/* ---------- aba "Testar sensi" ---------- */
+.testar-opcoes {
+  margin-bottom: 8px;
+}
+.testar-opcoes button {
+  font-weight: 600;
+}
+.testar-opcoes button strong {
+  margin-left: 4px;
+  font-weight: 800;
+}
+.testar-cfg {
+  margin: 4px 0 0;
+}
+.testar-cfg .btn-link {
+  font-size: inherit;
+}
+.testar-comparacao {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.testar-comparacao p {
+  margin: 0 0 6px;
+}
+.testar-comparacao p:last-child {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.lista-hist.lista-testar li {
+  display: grid;
+  grid-template-columns: 1fr auto 3.4rem 4.8rem;
+  align-items: center;
+  gap: 10px;
+}
+.lista-hist.lista-testar li .num {
+  text-align: right;
+}
+.lista-hist.lista-testar li .num:nth-child(2) strong {
+  color: var(--text);
+}

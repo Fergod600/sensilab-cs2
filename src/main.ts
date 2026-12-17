@@ -13,7 +13,8 @@ import {
   type PontoAlvo,
 } from './analysis/suggest';
 import { ehDispositivoMovel, suportaPointerLock } from './aim/input';
-import { SEQ_CURTA, sortearPreset, type PresetTreino } from './aim/timeline';
+import { SEQ_CURTA, SEQ_TESTAR, sortearPreset, type PresetTreino, type Sequencia } from './aim/timeline';
+import { fraseTestar, resumoTestar, sensParaTestar } from './analysis/testar';
 import { fecharPreciso, iniciarPreciso, registrarEtapaPreciso, sugestaoDecidida } from './analysis/preciso';
 import { mapaDaRodada, precarregarMapas, sortearMapa, sortearMapasPreciso, type Mapa } from './aim/mapas';
 import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
@@ -27,6 +28,9 @@ import {
   lerConfig,
   lerHistorico,
   limparHistorico,
+  adicionarHistoricoTestar,
+  lerHistoricoTestar,
+  limparHistoricoTestar,
   lerUltimoPreset,
   PONTUACAO_VERSAO,
   CURVA_VERSAO,
@@ -38,7 +42,7 @@ import {
 import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
 import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
-import { telaReacao } from './ui/reacao';
+import { avisoCalibrar, telaResultadoTestar, telaTestar } from './ui/testar';
 import { RODAPE_RAPIDO, confirmarPreciso, rodapeRodada, telaDecidida } from './ui/preciso';
 import { arquivoFeedback, baixarJson, nomeArquivo, rodadaBruta, type ResultadoBruto, type RodadaBruta } from './storage/brutos';
 import { sensJogo, telaResultado, telaResultadoRefino, type AcoesResultado } from './ui/resultado';
@@ -49,14 +53,14 @@ const palco = document.getElementById('mira')!;
 let cfg: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
 if (!JOGOS.some((j) => j.id === cfg.jogoId)) cfg.jogoId = CONFIG_PADRAO.jogoId;
 
-type Aba = 'sensi' | 'reacao';
+type Aba = 'sensi' | 'testar';
 
 const ICONE_SOM =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICONE_MUDO =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let abaAtual: Aba = 'sensi';
-/** cancela ouvintes da tela anterior (ex.: teste de reação em andamento) ao trocar de tela */
+/** cancela ouvintes da tela anterior (ex.: atalhos de teclado do resultado) ao trocar de tela */
 let ctrlTela = new AbortController();
 
 function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
@@ -72,7 +76,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
         </a>
         <nav class="abas" aria-label="Testes">
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
-          <button type="button" class="aba" data-aba="reacao" ${aba === 'reacao' ? 'aria-current="page"' : ''}>Reação</button>
+          <button type="button" class="aba" data-aba="testar" ${aba === 'testar' ? 'aria-current="page"' : ''}>Testar sensi</button>
         </nav>
         <button type="button" class="som" aria-pressed="${somLigado()}" title="Som de acerto"></button>
       </header>
@@ -103,16 +107,35 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
     b.addEventListener('click', () => {
       const alvo = b.dataset.aba as Aba;
       if (alvo === abaAtual) return;
-      history.replaceState(null, '', alvo === 'reacao' ? '#reacao' : location.pathname + location.search);
-      if (alvo === 'reacao') mostrarReacao();
+      if (alvo === 'testar') void mostrarTestar();
       else mostrarConfig();
     }),
   );
   conteudo(document.getElementById('conteudo')!);
 }
 
-function mostrarReacao(): void {
-  casca((el) => telaReacao(el, ctrlTela.signal, ehDispositivoMovel() ? 'O teste de reação precisa de mouse. Abra esta página num computador.' : null), 'reacao');
+/**
+ * Aba "Testar sensi". Sem nenhum teste de sensibilidade deste jogo no histórico, pergunta antes se a pessoa quer
+ * calibrar primeiro (uma vez por entrada na aba: `avisar` = false ao voltar do resultado).
+ * @param sensCampo sensi para pôr no campo (ao voltar do resultado com "Testar outra sensi")
+ */
+async function mostrarTestar(avisar = true, sensCampo?: number): Promise<void> {
+  history.replaceState(null, '', '#testar');
+  const jogo = JOGOS.find((j) => j.id === cfg.jogoId)!;
+  const sugestao = sensParaTestar(lerHistorico(), cfg, jogo);
+  const bloqueio = motivoBloqueio();
+  // pré-carrega o módulo 3D para o "Começar" abrir o teste sem atraso
+  void import('./aim/session');
+  casca(
+    (el) =>
+      telaTestar(
+        el,
+        { jogo, cfg, sugestao, sensCampo, historico: lerHistoricoTestar().filter((i) => i.jogoId === jogo.id), bloqueio },
+        { comecar: (sens) => void rodadaTestar(jogo, sens), calibrar: mostrarConfig, limpar: limparHistoricoTestar },
+      ),
+    'testar',
+  );
+  if (avisar && !bloqueio && sugestao.origem === 'config' && (await avisoCalibrar()) === 'calibrar') mostrarConfig();
 }
 
 function motivoBloqueio(): string | null {
@@ -126,6 +149,8 @@ function motivoBloqueio(): string | null {
 }
 
 function mostrarConfig(): void {
+  // vindo da aba "Testar sensi" (ou de um teste começado nela), o endereço perde o #testar
+  if (location.hash === '#testar') history.replaceState(null, '', location.pathname + location.search);
   // pré-carrega o módulo 3D para o clique em "Começar" abrir o teste sem atraso
   void import('./aim/session');
   casca((el) =>
@@ -165,6 +190,8 @@ interface OpcoesExecucao {
   titulo?: string;
   rodape?: string;
   curta?: boolean;
+  /** sequência de alvos (padrão: a do teste rápido; `curta` = a do teste preciso) */
+  sequencia?: Sequencia;
   /** false = mantém a tela do teste aberta (próxima rodada do refino) */
   fecharAoFim?: boolean;
   /** recebe os dados brutos da rodada (para o "Envie o feedback do seu teste") */
@@ -205,7 +232,7 @@ async function executarRodada(
     rotulo: o.rotulo,
     titulo: o.titulo,
     rodape: o.rodape,
-    sequencia: o.curta ? SEQ_CURTA : undefined,
+    sequencia: o.sequencia ?? (o.curta ? SEQ_CURTA : undefined),
     contagemMs: o.curta ? 1_500 : undefined,
   });
   let reg: RegistroRodada | null = null;
@@ -249,6 +276,8 @@ function analisar(reg: RegistroRodada): { alvos: MetricasAlvo[]; trk: ReturnType
 function telaCancelada(
   proxima: () => void,
   retomar?: { feitas: number; total: number; rodada: number; continuar: () => void },
+  /** botão de saída e aba destacada (a aba "Testar sensi" volta para ela mesma) */
+  voltar: { texto: string; ir: () => void; aba: Aba } = { texto: 'Voltar ao início', ir: mostrarConfig, aba: 'sensi' },
 ): void {
   casca((el) => {
     const texto = retomar
@@ -261,12 +290,12 @@ function telaCancelada(
       <div class="acoes" style="justify-content:center">
         ${retomar ? `<button type="button" class="btn btn-prim b-continuar">Continuar da rodada ${retomar.rodada}</button>` : ''}
         <button type="button" class="btn ${retomar ? '' : 'btn-prim'} b-de-novo">${retomar ? 'Recomeçar do zero' : 'Tentar de novo'}</button>
-        <button type="button" class="btn b-cfg">Voltar ao início</button>
+        <button type="button" class="btn b-cfg">${voltar.texto}</button>
       </div></div></div>`;
     el.querySelector('.b-continuar')?.addEventListener('click', retomar!.continuar);
     el.querySelector('.b-de-novo')!.addEventListener('click', proxima);
-    el.querySelector('.b-cfg')!.addEventListener('click', mostrarConfig);
-  });
+    el.querySelector('.b-cfg')!.addEventListener('click', voltar.ir);
+  }, voltar.aba);
 }
 
 /** "Envie o feedback do seu teste": baixa as rodadas do teste e o que o app concluiu, num JSON. */
@@ -287,6 +316,7 @@ function acoesPadrao(jogo: GameProfile, sensSugerida: number, sensAtual: number)
         if (ok) void refinar(jogo, sensSugerida);
       }),
     configurar: mostrarConfig,
+    treinar: () => void mostrarTestar(false, sensSugerida),
     limparHistorico,
   };
 }
@@ -343,6 +373,49 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
   casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
   // Espaço = botão principal da tela (o teste preciso, que confirma a estimativa); R = repetir com a mesma sensi
   ligarAtalhos(ctrlTela.signal, { espaco: acoes.refinar, r: acoes.repetir });
+}
+
+/* ---------- aba "Testar sensi" ---------- */
+
+/** Uma rodada de treino com a sensi escolhida: não entra na curva pessoal nem muda a sensi salva. */
+async function rodadaTestar(jogo: GameProfile, sens: number): Promise<void> {
+  const v = sens.toFixed(jogo.sensi.casas);
+  const reg = await executarRodada(jogo, sens, proximoPreset(), sortearMapa(), {
+    rotulo: `Sensi ${v}`,
+    titulo: `Testar sensi · ${v}`,
+    rodape: RODAPE_RAPIDO,
+    sequencia: SEQ_TESTAR,
+  });
+  if (!reg) {
+    return telaCancelada(() => void rodadaTestar(jogo, sens), undefined, {
+      texto: 'Voltar',
+      ir: () => void mostrarTestar(false, sens),
+      aba: 'testar',
+    });
+  }
+  const r = resumoTestar(reg.alvos);
+  const anteriores = lerHistoricoTestar().filter((i) => i.jogoId === jogo.id);
+  const frase = fraseTestar({ sens, ...r }, anteriores, jogo.sensi.casas);
+  adicionarHistoricoTestar({ jogoId: jogo.id, sens, dpi: cfg.dpi, cm360: calcCm360(sens, cfg.dpi, jogo.yaw), ...r });
+  const semCalibrar = sensParaTestar(lerHistorico(), cfg, jogo).origem === 'config';
+  casca((el) =>
+    telaResultadoTestar(
+      el,
+      jogo,
+      sens,
+      r,
+      frase,
+      lerHistoricoTestar().filter((i) => i.jogoId === jogo.id),
+      {
+        deNovo: () => void rodadaTestar(jogo, sens),
+        outra: () => void mostrarTestar(false, sens),
+        calibrar: semCalibrar ? mostrarConfig : undefined,
+        limpar: limparHistoricoTestar,
+      },
+      ctrlTela.signal,
+    ),
+    'testar',
+  );
 }
 
 /* ---------- modo refinar (estilo PSA) ---------- */
@@ -513,8 +586,24 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   void import('./dev/demo').then((d) => d.mostrarCena(palco, m, r));
 } else if (import.meta.env.DEV && location.hash === '#demo') {
   void import('./dev/demo').then((m) => casca((el) => m.mostrarDemo(el)));
-} else if (import.meta.env.DEV && location.hash === '#reacao-demo') {
-  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoReacao(el), 'reacao'));
+} else if (import.meta.env.DEV && location.hash === '#testar-demo') {
+  void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoTestar(el, ctrlTela.signal), 'testar'));
+} else if (import.meta.env.DEV && location.hash === '#simular-1.1') {
+  // como se tivesse acabado um teste preciso que saiu 1.10 (grava no histórico do localhost; #simular-desfazer volta)
+  void import('./dev/demo').then((d) => {
+    d.gravarSimulacao();
+    cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
+    history.replaceState(null, '', location.pathname + location.search);
+    casca((el) => void d.mostrarDemoPreciso(el, 'simular', acoesPadrao(JOGOS.find((j) => j.id === cfg.jogoId)!, d.SENS_SIMULADA, cfg.sens)));
+  });
+} else if (import.meta.env.DEV && location.hash === '#simular-desfazer') {
+  void import('./dev/demo').then((d) => {
+    const voltou = d.desfazerSimulacao();
+    cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
+    history.replaceState(null, '', location.pathname + location.search);
+    mostrarConfig();
+    console.info(voltou ? 'Simulação desfeita: histórico e configuração de antes de volta.' : 'Não havia simulação para desfazer.');
+  });
 } else if (import.meta.env.DEV && location.hash.startsWith('#resultado-preciso')) {
   const variante = location.hash.split('-').at(-1) ?? 'manter';
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoPreciso(el, variante)));
@@ -525,8 +614,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
       '20 bolas vermelhas, cerca de 20 segundos',
       null,
     ));
-} else if (location.hash === '#reacao') {
-  mostrarReacao();
+} else if (location.hash === '#testar' || location.hash === '#reacao') {
+  // #reacao: endereço da antiga aba Reação, que virou "Testar sensi"
+  void mostrarTestar();
 } else {
   mostrarConfig();
 }

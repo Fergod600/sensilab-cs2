@@ -6,7 +6,9 @@ import { metricasAlvo, metricasTracking, type MetricasAlvo } from '../analysis/m
 import { sugerir } from '../analysis/suggest';
 import { estatisticas } from '../reaction/reacao';
 import { CS2 } from '../core/games';
-import { telaResultado } from '../ui/resultado';
+import { telaResultado, type AcoesResultado } from '../ui/resultado';
+import { calcCm360 as cm360 } from '../core/sensitivity';
+import { lerConfig, lerHistorico, type ItemHistorico } from '../storage/history';
 import { alvoSintetico, trackingSintetico } from '../../tests/helpers';
 
 export function mostrarDemo(el: HTMLElement): void {
@@ -91,30 +93,41 @@ export async function mostrarCena(
   });
 }
 
-/** #reacao-demo: resultado do teste de reação com dados sintéticos. */
-export async function mostrarDemoReacao(el: HTMLElement): Promise<void> {
-  const { concluirDemo } = await import('../ui/reacao');
-  const reacoes = [262, 241, 298, 255, null, 233, 281, 247, 270, 226, 309, 251, 244, null, 266, 238, 259, 290, 249, 236];
-  concluirDemo(
-    el,
-    reacoes.map((r, i) => ({
-      indice: i,
-      x: 0,
-      y: 0,
-      atrasoMs: 400 + ((i * 137) % 1000),
-      reacaoMs: r,
-      motivoSemReacao: r === null ? ('sem-movimento' as const) : undefined,
-      cliqueMs: (r ?? 250) + 160 + ((i * 53) % 90),
-      cliquesFora: i % 7 === 0 ? 1 : 0,
-    })),
-  );
+/** #testar-demo: resultado da aba "Testar sensi" com números sintéticos e dois testes anteriores (não salva nada). */
+export async function mostrarDemoTestar(el: HTMLElement, sinal: AbortSignal): Promise<void> {
+  const { fraseTestar } = await import('../analysis/testar');
+  const { telaResultadoTestar } = await import('../ui/testar');
+  const agora = Date.now();
+  const item = (h: number, sens: number, precisao: number, reacaoMs: number) => ({
+    id: String(h),
+    data: new Date(agora - h * 3_600_000).toISOString(),
+    jogoId: CS2.id,
+    sens,
+    dpi: 800,
+    cm360: 0,
+    precisao,
+    reacaoMs,
+    tempoBolaMs: 640,
+    acertos: 28,
+    total: 30,
+    cliquesErrados: 4,
+  });
+  const anteriores = [item(1, 1.1, 0.78, 262), item(2, 1.25, 0.8, 255)];
+  const r = { total: 30, acertos: 29, cliquesErrados: 4, precisao: 29 / 33, reacaoMs: 248, tempoBolaMs: 612 };
+  const nada = (): void => undefined;
+  telaResultadoTestar(el, CS2, 1.1, r, fraseTestar({ sens: 1.1, ...r }, anteriores, CS2.sensi.casas), [item(0, 1.1, r.precisao, 248), ...anteriores], {
+    deNovo: nada,
+    outra: nada,
+    calibrar: nada,
+    limpar: nada,
+  }, sinal);
 }
 
 /**
  * #resultado-preciso-manter | -pico | -passo: o resultado do teste preciso com uma curva sintética (melhor perto de
  * 1.07 a 800 DPI, como no teste real de 16/12), partindo de 1.25 (manter), 2.00 (ir para o pico) ou 0.70.
  */
-export async function mostrarDemoPreciso(el: HTMLElement, variante: string): Promise<void> {
+export async function mostrarDemoPreciso(el: HTMLElement, variante: string, acoesReais?: AcoesResultado): Promise<void> {
   const { comSugestao, curvaPessoal } = await import('../analysis/curva');
   const { fecharPreciso, iniciarPreciso } = await import('../analysis/preciso');
   const { calcCm360 } = await import('../core/sensitivity');
@@ -133,6 +146,7 @@ export async function mostrarDemoPreciso(el: HTMLElement, variante: string): Pro
     };
   });
   const curva = curvaPessoal([rodadas])!;
+  const simular = variante === 'simular';
   const inicial = variante === 'pico' ? 2 : variante === 'passo' ? 0.7 : 1.25;
   const e = {
     ...iniciarPreciso(inicial, [], 800, CS2),
@@ -141,7 +155,13 @@ export async function mostrarDemoPreciso(el: HTMLElement, variante: string): Pro
   };
   const fim = fecharPreciso(e, curva, 800, CS2);
   // passo parcial forçado na variante "passo" (na curva sintética a certeza sai alta demais para ele aparecer)
-  const fimVar = variante === 'passo' ? { ...fim, sens: 0.85, desfecho: 'passo' as const } : fim;
+  // simular: o resultado do teste gravado por gravarSimulacao (1.10)
+  const fimVar =
+    variante === 'passo'
+      ? { ...fim, sens: 0.85, desfecho: 'passo' as const }
+      : simular
+        ? { ...fim, sens: SENS_SIMULADA, desfecho: 'curva' as const }
+        : fim;
   const nada = (): void => undefined;
   telaResultadoRefino(
     el,
@@ -151,9 +171,57 @@ export async function mostrarDemoPreciso(el: HTMLElement, variante: string): Pro
     inicial,
     800,
     true,
-    [],
-    { testarSugerida: nada, repetir: nada, refinar: nada, configurar: nada, limparHistorico: nada, baixarDados: nada },
+    simular ? lerHistorico() : [],
+    acoesReais ?? { testarSugerida: nada, repetir: nada, refinar: nada, configurar: nada, limparHistorico: nada, baixarDados: nada },
     estatisticas([171, 160, 175, 162, 168]),
     comSugestao(curva, calcCm360(fimVar.sens, 800, CS2.yaw)),
   );
+}
+
+/* ---------- #simular-1.1: como se a pessoa tivesse acabado de fazer o teste preciso e saído 1.10 ---------- */
+
+export const SENS_SIMULADA = 1.1;
+const CHAVE_HIST = 'sensilab:historico:v1';
+const CHAVE_CONFIG = 'sensilab:config:v1';
+const CHAVE_BACKUP = 'sensilab:simulacao:backup';
+
+/**
+ * Grava no navegador (só no localhost) um teste preciso que saiu 1.10, partindo de 1.25 a 800 DPI. Antes guarda o
+ * histórico e a configuração de verdade, uma vez só; `#simular-desfazer` devolve tudo como estava.
+ */
+export function gravarSimulacao(): void {
+  if (localStorage.getItem(CHAVE_BACKUP) === null) {
+    localStorage.setItem(CHAVE_BACKUP, JSON.stringify({ hist: localStorage.getItem(CHAVE_HIST), config: localStorage.getItem(CHAVE_CONFIG) }));
+  }
+  const inicial = 1.25;
+  const item: ItemHistorico = {
+    id: 'simulado',
+    data: new Date().toISOString(),
+    tipo: 'refino',
+    jogoId: CS2.id,
+    dpi: 800,
+    sensAtual: inicial,
+    sensRecomendada: SENS_SIMULADA,
+    faixa: [0.98, 1.2],
+    cm360Atual: cm360(inicial, 800, CS2.yaw),
+    cm360Recomendado: cm360(SENS_SIMULADA, 800, CS2.yaw),
+    direcao: 'reduzir',
+    confianca: 'alta',
+    rawInput: true,
+  };
+  localStorage.setItem(CHAVE_HIST, JSON.stringify([item]));
+  localStorage.setItem(CHAVE_CONFIG, JSON.stringify({ ...(lerConfig() ?? {}), jogoId: CS2.id, sens: inicial, dpi: 800 }));
+}
+
+/** Devolve o histórico e a configuração de antes da simulação. Devolve false se não havia nada guardado. */
+export function desfazerSimulacao(): boolean {
+  const b = localStorage.getItem(CHAVE_BACKUP);
+  if (b === null) return false;
+  const { hist, config } = JSON.parse(b) as { hist: string | null; config: string | null };
+  for (const [chave, v] of [[CHAVE_HIST, hist], [CHAVE_CONFIG, config]] as const) {
+    if (v === null) localStorage.removeItem(chave);
+    else localStorage.setItem(chave, v);
+  }
+  localStorage.removeItem(CHAVE_BACKUP);
+  return true;
 }

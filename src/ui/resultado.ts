@@ -16,6 +16,8 @@ export interface AcoesResultado {
   refinar: () => void;
   configurar: () => void;
   limparHistorico: () => void;
+  /** abre a aba "Testar sensi" já com a sensi sugerida, para treinar com ela */
+  treinar?: () => void;
   /** baixa os dados brutos deste teste ("Envie o feedback do seu teste") */
   baixarDados?: () => void;
 }
@@ -67,6 +69,7 @@ export function telaResultado(
       ${blocoConfirmar(sensJogo(s.sensRecomendada, c))}
       <div class="acoes acoes-col">
         <button type="button" class="btn btn-prim a-ref">Confirmar no teste preciso <span>${DURACAO_PRECISO}</span></button>
+        ${acoes.treinar ? `<button type="button" class="btn a-treinar">Treinar com ${sensJogo(s.sensRecomendada, c)} <span>precisão e reação, ~30 s</span></button>` : ''}
         ${mudou ? `<button type="button" class="btn a-sug">Só um teste rápido com ${sensJogo(s.sensRecomendada, c)} <span>~20 s</span></button>` : ''}
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
@@ -115,6 +118,7 @@ export function telaResultadoRefino(
       ${blocoCurva(jogo, curva, dpi, fim.sens, true)}
       <section class="confirmar"><p>${proximo}</p></section>
       <div class="acoes acoes-col">
+        ${acoes.treinar ? `<button type="button" class="btn btn-prim a-treinar">Treinar com ${v} <span>precisão e reação, ~30 s</span></button>` : ''}
         <button type="button" class="btn a-ref">Outro teste preciso com ${v} <span>${DURACAO_PRECISO}</span></button>
         <button type="button" class="btn-link a-cfg">Voltar</button>
       </div>
@@ -385,7 +389,7 @@ function graficoCurva(
 /** Tempo de reação medido nos flicks do próprio teste, comparado com a média das pessoas. */
 /**
  * Tempo de reação nos flicks, comparado com os seus testes anteriores (o histórico já inclui este teste, no topo).
- * Não compara com "a média das pessoas": a referência pública mede outra coisa (ver ui/reacao.ts).
+ * Não compara com "a média das pessoas": a referência pública mede outra coisa (clicar quando a tela muda de cor, como no Human Benchmark).
  */
 function blocoReacao(reacao: Estatisticas | null, historico: readonly ItemHistorico[] = []): string {
   if (!reacao) return '';
@@ -621,6 +625,7 @@ function ligarAcoes(raiz: HTMLElement, a: AcoesResultado): void {
   raiz.querySelector('.a-sug')?.addEventListener('click', a.testarSugerida);
   raiz.querySelector('.a-rep')?.addEventListener('click', a.repetir);
   raiz.querySelector('.a-ref')?.addEventListener('click', a.refinar);
+  if (a.treinar) raiz.querySelector('.a-treinar')?.addEventListener('click', a.treinar);
   raiz.querySelector('.a-cfg')?.addEventListener('click', a.configurar);
   const bFeedback = raiz.querySelector<HTMLButtonElement>('.a-feedback');
   bFeedback?.addEventListener('click', () => {

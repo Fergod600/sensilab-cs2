@@ -110,38 +110,50 @@ export function salvarConfig(c: ConfigUsuario): void {
   gravar(CHAVE_CONFIG, c);
 }
 
-/* ---------- teste de reação ---------- */
+/* ---------- aba "Testar sensi" ---------- */
 
-const CHAVE_REACAO = 'sensilab:reacao:v1';
+/**
+ * Testes da aba "Testar sensi": treino com uma sensi escolhida. Ficam à parte do histórico da sensibilidade: não
+ * entram na curva pessoal nem mudam a sugestão. (O histórico da antiga aba Reação, `sensilab:reacao:v1`, fica no
+ * navegador sem ser lido.)
+ */
+const CHAVE_TESTAR = 'sensilab:testar:v1';
 
-export interface ItemReacao {
+export interface ItemTestar {
   id: string;
   data: string;
-  alvos: number;
-  medianaReacao: number | null;
-  mediaReacao: number | null;
-  melhorReacao: number | null;
-  medianaClique: number | null;
-  cliquesFora: number;
+  jogoId: string;
+  sens: number;
+  dpi: number;
+  cm360: number;
+  /** acertos / (acertos + cliques errados), 0–1 */
+  precisao: number;
+  /** mediana da reação nos flicks (ms) */
+  reacaoMs: number | null;
+  /** mediana do aparecer até o acerto (ms) */
+  tempoBolaMs: number | null;
+  acertos: number;
+  total: number;
+  cliquesErrados: number;
 }
 
-export function lerHistoricoReacao(): ItemReacao[] {
-  const h = ler<ItemReacao[]>(CHAVE_REACAO);
+export function lerHistoricoTestar(): ItemTestar[] {
+  const h = ler<ItemTestar[]>(CHAVE_TESTAR);
   return Array.isArray(h) ? h : [];
 }
 
-export function adicionarHistoricoReacao(item: Omit<ItemReacao, 'id' | 'data'>): ItemReacao {
-  const novo: ItemReacao = {
+export function adicionarHistoricoTestar(item: Omit<ItemTestar, 'id' | 'data'>): ItemTestar {
+  const novo: ItemTestar = {
     ...item,
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     data: new Date().toISOString(),
   };
-  gravar(CHAVE_REACAO, [novo, ...lerHistoricoReacao()].slice(0, MAX_ITENS));
+  gravar(CHAVE_TESTAR, [novo, ...lerHistoricoTestar()].slice(0, MAX_ITENS));
   return novo;
 }
 
-export function limparHistoricoReacao(): void {
-  gravar(CHAVE_REACAO, []);
+export function limparHistoricoTestar(): void {
+  gravar(CHAVE_TESTAR, []);
 }
 
 /* ---------- último preset de treino (para não repetir em sequência) ---------- */
