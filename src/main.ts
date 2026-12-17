@@ -576,6 +576,10 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
 
 ligarFundoRolagem();
 
+// robô que joga as rodadas sozinho (só em desenvolvimento): ?robo, ?robo=humano ou ?robo=rapido
+const modoRobo = import.meta.env.DEV ? new URLSearchParams(location.search).get('robo') : null;
+if (import.meta.env.DEV && modoRobo !== null) void import('./dev/robo').then((m) => m.ligarRobo(modoRobo));
+
 // gravação das rodadas brutas para análise (só em desenvolvimento): botões aparecem já ao abrir a página
 if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.pintar());
 

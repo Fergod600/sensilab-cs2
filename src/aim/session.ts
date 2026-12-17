@@ -64,6 +64,32 @@ export class RodadaCancelada extends Error {
 
 type Fase = 'contagem' | 'alvos' | 'preparo' | 'tracking' | 'fim';
 
+/** O que um robô de desenvolvimento enxerga e pode fazer numa rodada (src/dev/robo.ts). */
+export interface ApiRobo {
+  estado(): {
+    fase: Fase;
+    yaw: number;
+    pitch: number;
+    alvo: { id: number; yaw: number; pitch: number; raio: number } | null;
+    degX: number;
+    degY: number;
+  };
+  /** movimento em counts do mouse, como o movementX/Y */
+  mover(dx: number, dy: number): void;
+  clicar(): void;
+}
+
+/**
+ * Só em desenvolvimento (`?robo` no endereço): um robô joga as rodadas, porque o painel do app não deixa prender o
+ * mouse. `clicarAposMs` é a espera antes do clique que começa a rodada; `jogar` devolve a função que para o robô.
+ * Fica em `globalThis.__pilotoRobo` (e não num export) porque o servidor de desenvolvimento pode carregar duas cópias
+ * deste módulo depois de uma edição.
+ */
+export interface PilotoRobo {
+  clicarAposMs: number;
+  jogar: (api: ApiRobo) => () => void;
+}
+
 export class RodadaMira {
   private yaw = 0;
   private pitch = 0;
@@ -119,13 +145,38 @@ export class RodadaMira {
   async iniciar(): Promise<RegistroRodada> {
     this.cena = new QuadroMira(this.raiz, this.o.projecao, this.o.esticado, this.o.fundo);
     this.cena.posicionarMira(0, 0);
+    const piloto = import.meta.env.DEV ? ((globalThis as { __pilotoRobo?: PilotoRobo }).__pilotoRobo ?? null) : null;
     try {
-      this.raw = (await this.esperarCliqueETravar()).raw;
+      this.raw = (await this.esperarCliqueETravar(piloto?.clicarAposMs)).raw;
     } catch (e) {
       this.cena.destruir();
       throw e;
     }
-    this.pararMovimento = ouvirMovimento((dx, dy, t) => this.mover(dx, dy, t));
+    if (piloto) {
+      // sem pointer lock de verdade: o robô move e clica; Esc faz o papel de soltar o mouse
+      const pararRobo = piloto.jogar({
+        estado: () => ({
+          fase: this.fase,
+          yaw: this.yaw,
+          pitch: this.pitch,
+          alvo: this.alvoAtual && { id: this.alvoAtual.id, yaw: this.alvoAtual.yaw, pitch: this.alvoAtual.pitch, raio: this.alvoAtual.raio },
+          degX: this.degX,
+          degY: this.degY,
+        }),
+        mover: (dx, dy) => this.mover(dx, dy, performance.now()),
+        clicar: () => this.onClique(new MouseEvent('mousedown', { button: 0 })),
+      });
+      const esc = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') this.encerrar(new RodadaCancelada());
+      };
+      document.addEventListener('keydown', esc);
+      this.pararMovimento = () => {
+        pararRobo();
+        document.removeEventListener('keydown', esc);
+      };
+    } else {
+      this.pararMovimento = ouvirMovimento((dx, dy, t) => this.mover(dx, dy, t));
+    }
     document.addEventListener('pointerlockchange', this.onLockChange);
     document.addEventListener('mousedown', this.onClique);
     window.addEventListener('resize', this.onResize);
@@ -140,7 +191,7 @@ export class RodadaMira {
   /**
    * O pointer lock só é aceito dentro de um gesto do usuário "fresco". Depois de entrar em tela cheia o gesto do botão "Começar" já foi consumido, então pedimos um clique na própria tela do teste.
    */
-  private esperarCliqueETravar(): Promise<{ raw: boolean }> {
+  private esperarCliqueETravar(roboClicaAposMs?: number): Promise<{ raw: boolean }> {
     const palco = this.raiz;
     palco.classList.add('aguardando');
     const convite = (txt: string): string =>
@@ -149,7 +200,9 @@ export class RodadaMira {
     // em tela cheia o navegador consome o Esc; sair da tela cheia também cancela
     const estavaCheia = !!document.fullscreenElement;
     return new Promise((resolve, reject) => {
+      let timerRobo = 0;
       const limpar = (): void => {
+        clearTimeout(timerRobo);
         palco.removeEventListener('mousedown', tentar);
         document.removeEventListener('keydown', onTecla);
         document.removeEventListener('fullscreenchange', onTelaCheia);
@@ -182,6 +235,13 @@ export class RodadaMira {
       palco.addEventListener('mousedown', tentar);
       document.addEventListener('keydown', onTecla);
       document.addEventListener('fullscreenchange', onTelaCheia);
+      if (import.meta.env.DEV && roboClicaAposMs !== undefined) {
+        // robô de desenvolvimento: "clica" sozinho e finge que o mouse foi preso (com raw input)
+        timerRobo = window.setTimeout(() => {
+          limpar();
+          resolve({ raw: true });
+        }, roboClicaAposMs);
+      }
     });
   }
 
