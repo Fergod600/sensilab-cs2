@@ -46,12 +46,16 @@ describe('faixa de sensi', () => {
     expect(html).toContain('ficou fora: você rende melhor perto de <strong>');
   });
 
-  it('em formação: sem faixa, curva tracejada', () => {
+  it('em formação: a faixa aparece como norte ("provável faixa"), com a curva tracejada', () => {
     const c = { ...curva40(), confianca: 'baixa' as const };
     const html = blocoCurva(CS2, c, 800, sens(40));
-    expect(html).toContain('<p class="cp-faixa">Em formação</p>');
+    expect(html).toMatch(/<p class="cp-faixa">\d\.\d\d – \d\.\d\d<\/p>/);
+    expect(html).toContain('Sua provável faixa');
+    expect(html).toContain('>Em formação<');
     expect(html).toContain('cp-linha-incerta');
-    expect(html).not.toContain('class="cp-plato"');
+    expect(html).toContain('class="cp-plato"');
+    expect(html).toContain('>provável faixa<');
+    expect(html).toContain('A faixa amarela é só um norte');
   });
 
   it('no gráfico a sensi cresce da esquerda para a direita, com palavras em vez de % e o marcador "você"', () => {

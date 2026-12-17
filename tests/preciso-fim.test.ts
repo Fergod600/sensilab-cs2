@@ -138,7 +138,10 @@ describe('sem relação entre sensi e desempenho, o teste mantém a sensi (decis
     expect(txt).toContain('Pode manter 1.25');
     expect(txt).not.toContain('foi melhor entre');
     const bloco = blocoCurva(CS2, c, 800, 1.25, true);
-    expect(bloco).toContain('Sem faixa clara');
+    // a faixa aparece mesmo assim, como norte ("provável faixa"), nunca como "sua melhor faixa"
+    expect(bloco).toContain('Nenhuma velocidade se destacou com clareza');
+    expect(bloco).toContain('Sua provável faixa');
+    expect(bloco).toContain('>provável faixa<');
     expect(bloco).not.toContain('sua melhor faixa<');
     expect(bloco).not.toContain('Resultado firme');
   });

@@ -280,12 +280,14 @@ export function blocoCurva(
   // cm/360 maior = sensi menor: a ponta baixa da faixa vem do maior cm/360
   const faixa = `${sensDe(c.faixa[1])} – ${sensDe(c.faixa[0])}`;
   let texto: string;
+  // a faixa aparece sempre, para dar um norte; sem resultado claro ela vem como "provável" e o texto diz isso
   if (solta) {
-    texto = `Nenhuma velocidade se destacou: os pontos sobem e descem sem acompanhar a velocidade da mira. Por isso a
-      sugestão fica na sua ${agora}.`;
+    texto = `Nenhuma velocidade se destacou com clareza: os pontos sobem e descem bastante. A faixa amarela é só um
+      norte, onde a curva ficou mais alta até agora; cada teste preciso a deixa mais firme.`;
   } else if (incerta) {
-    texto = `Por enquanto, o seu melhor pode estar entre a sensi ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}.
-      O teste preciso joga várias sensis de uma vez e deixa a faixa firme.`;
+    texto = `A faixa amarela é só um norte, por enquanto: o seu melhor pode estar entre a sensi
+      ${sensDe(c.intervalo[1])} e ${sensDe(c.intervalo[0])}. O teste preciso joga várias sensis de uma vez e deixa a
+      faixa firme.`;
   } else {
     texto = 'É onde você rendeu melhor nos seus testes. Dentro dela a diferença entre uma sensi e outra é pequena.';
     if (!firme) texto += ' Ela ainda pode se mover um pouco: cada teste preciso a deixa mais firme.';
@@ -302,16 +304,16 @@ export function blocoCurva(
   return `<section class="curva-pessoal">
     <div class="cp-topo">
       <div>
-        <p class="rotulo">Sua melhor faixa</p>
-        <p class="cp-faixa">${solta ? 'Sem faixa clara' : incerta ? 'Em formação' : faixa}</p>
+        <p class="rotulo">${incerta ? 'Sua provável faixa' : 'Sua melhor faixa'}</p>
+        <p class="cp-faixa">${faixa}</p>
       </div>
       <span class="cp-firmeza cp-f-${solta ? 'baixa' : c.confianca}">${FIRMEZA[solta ? 'baixa' : c.confianca]}</span>
     </div>
     ${texto ? `<p class="sub">${texto}</p>` : ''}
     ${limite}
-    ${graficoCurva(c, cmAgora, agora, sensDe, !incerta, compacto ? 'sugerida' : 'você')}
+    ${graficoCurva(c, cmAgora, agora, sensDe, incerta, compacto ? 'sugerida' : 'você')}
     <p class="cp-rodape"><span class="cp-ponto" aria-hidden="true"></span> Cada bolinha é uma velocidade que você
-      jogou: quanto mais alta, melhor você foi.${incerta ? '' : ' A faixa destacada é onde você foi melhor; dentro dela a diferença é pequena.'}
+      jogou: quanto mais alta, melhor você foi.${incerta ? ' A faixa amarela é onde a curva ficou mais alta até agora.' : ' A faixa destacada é onde você foi melhor; dentro dela a diferença é pequena.'}
       <span class="cp-conta">${c.alvos} bolas em ${c.testes} ${c.testes === 1 ? 'teste' : 'testes'}</span></p>
   </section>`;
 }
@@ -325,7 +327,8 @@ function graficoCurva(
   cmAgora: number,
   agora: string,
   sensDe: (cm: number) => string,
-  mostrarFaixa: boolean,
+  /** resultado ainda sem faixa firme: a faixa vira "provável faixa" e a linha fica tracejada */
+  incerta: boolean,
   /** rótulo do marcador: 'você' (sensi atual, teste rápido) ou 'sugerida' (resultado do teste preciso) */
   marcador = 'você',
 ): string {
@@ -355,7 +358,7 @@ function graficoCurva(
     .map((n) => `<circle class="cp-nivel" cx="${f(X(n.cm))}" cy="${f(Y(n.rel))}" r="${f(2.5 + Math.sqrt(n.alvos) / 2)}"><title>Sensi ${sensDe(n.cm)}: ${Math.round(n.rel * 100)}% do seu melhor (${n.alvos} alvos, ${Math.round(n.cm)} cm/360)</title></circle>`)
     .join('');
   // rótulos do eixo x: as pontas da faixa boa primeiro, depois as pontas do que foi testado, sem encavalar
-  const candidatos = [...(mostrarFaixa ? [c.faixa[1], c.faixa[0]] : []), c.testado[1], c.testado[0]];
+  const candidatos = [c.faixa[1], c.faixa[0], c.testado[1], c.testado[0]];
   const usados: number[] = [];
   const rotulos = candidatos
     .filter((cm) => {
@@ -374,14 +377,12 @@ function graficoCurva(
     : '';
   const xp0 = X(c.faixa[1]);
   const xp1 = X(c.faixa[0]);
-  const faixa = mostrarFaixa
-    ? `<rect class="cp-plato" x="${f(xp0)}" y="${m.t}" width="${f(xp1 - xp0)}" height="${base - m.t}" />
-       <text class="cp-plato-txt" x="${f((xp0 + xp1) / 2)}" y="${base - 6}" text-anchor="middle">sua melhor faixa</text>`
-    : '';
+  const faixa = `<rect class="cp-plato" x="${f(xp0)}" y="${m.t}" width="${f(xp1 - xp0)}" height="${base - m.t}" />
+       <text class="cp-plato-txt" x="${f((xp0 + xp1) / 2)}" y="${base - 6}" text-anchor="middle">${incerta ? 'provável faixa' : 'sua melhor faixa'}</text>`;
   return `<svg class="cp-grafico" viewBox="0 0 ${L} ${A}" role="img" aria-label="Seu desempenho em cada velocidade de mira testada">
     ${faixa}
     ${grade}
-    <path class="cp-linha${mostrarFaixa ? '' : ' cp-linha-incerta'}" d="${linha}" />
+    <path class="cp-linha${incerta ? ' cp-linha-incerta' : ''}" d="${linha}" />
     ${voce}
     ${pontos}
     ${rotulos}
