@@ -2417,3 +2417,9 @@ a.marca:hover {
 .testar-form .acoes-col .btn:has(span) {
   justify-content: space-between;
 }
+
+/* ---------- revisão de UI/UX: casca ---------- */
+/* foco levado pelo app ao título da tela nova: sem contorno (não foi o Tab da pessoa) */
+.foco-tela:focus {
+  outline: none;
+}

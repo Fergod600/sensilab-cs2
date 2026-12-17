@@ -60,13 +60,26 @@ const ICONE_SOM =
 const ICONE_MUDO =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let abaAtual: Aba = 'sensi';
+/** a tela aberta é a inicial da aba (o formulário)? Clicar na própria aba só não faz nada nesse caso */
+let noInicioDaAba = false;
+/** a primeira tela (abertura da página) não puxa o foco; as seguintes, sim */
+let primeiraTela = true;
 /** cancela ouvintes da tela anterior (ex.: atalhos de teclado do resultado) ao trocar de tela */
 let ctrlTela = new AbortController();
 
-function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
+interface OpcoesCasca {
+  /** é a tela inicial da aba (formulário de configuração ou do Testar sensi) */
+  inicio?: boolean;
+  /** começo do título da aba do navegador (ex.: "Resultado") */
+  titulo?: string;
+}
+
+function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: OpcoesCasca = {}): void {
   ctrlTela.abort();
   ctrlTela = new AbortController();
   abaAtual = aba;
+  noInicioDaAba = !!o.inicio;
+  document.title = o.titulo ? `${o.titulo} · SensiLab CS2` : 'SensiLab CS2';
   app.innerHTML = `
     <div class="wrap">
       <header class="topo">
@@ -78,15 +91,16 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
           <button type="button" class="aba" data-aba="testar" ${aba === 'testar' ? 'aria-current="page"' : ''}>Testar sensi</button>
         </nav>
-        <button type="button" class="som" aria-pressed="${somLigado()}" title="Som de acerto"></button>
+        <button type="button" class="som" aria-pressed="${somLigado()}" aria-label="Som de acerto"></button>
       </header>
       <main id="conteudo"></main>
     </div>`;
   const bSom = app.querySelector<HTMLButtonElement>('.som')!;
   const pintarSom = (): void => {
     const on = somLigado();
+    // nome fixo e estado em aria-pressed: o leitor de tela diz "Som de acerto, pressionado"
     bSom.setAttribute('aria-pressed', String(on));
-    bSom.setAttribute('aria-label', on ? 'Som ligado' : 'Som desligado');
+    bSom.title = on ? 'Som de acerto: ligado' : 'Som de acerto: desligado';
     bSom.innerHTML = on ? ICONE_SOM : ICONE_MUDO;
   };
   pintarSom();
@@ -106,12 +120,25 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
   app.querySelectorAll<HTMLButtonElement>('.aba').forEach((b) =>
     b.addEventListener('click', () => {
       const alvo = b.dataset.aba as Aba;
-      if (alvo === abaAtual) return;
+      // na própria aba só ignora se já está no começo dela (de um resultado, volta ao formulário)
+      if (alvo === abaAtual && noInicioDaAba) return;
       if (alvo === 'testar') void mostrarTestar();
       else mostrarConfig();
     }),
   );
   conteudo(document.getElementById('conteudo')!);
+  // troca de tela: o foco vai para o título da tela nova (teclado e leitor de tela não ficam perdidos no topo)
+  if (primeiraTela) {
+    primeiraTela = false;
+    return;
+  }
+  requestAnimationFrame(() => {
+    const alvo = app.querySelector<HTMLElement>('#conteudo h1, #conteudo .no-jogo, #conteudo h2');
+    if (!alvo || document.querySelector('dialog[open]')) return;
+    alvo.tabIndex = -1;
+    alvo.classList.add('foco-tela');
+    alvo.focus({ preventScroll: true });
+  });
 }
 
 /**
@@ -135,6 +162,7 @@ async function mostrarTestar(avisar = true, sensCampo?: number, escolherOutra = 
         { comecar: (sens) => void rodadaTestar(jogo, sens), calibrar: mostrarConfig, limpar: limparHistoricoTestar },
       ),
     'testar',
+    { inicio: true, titulo: 'Testar sensi' },
   );
   if (avisar && !bloqueio && sugestao.origem === 'config' && (await avisoCalibrar()) === 'calibrar') mostrarConfig();
 }
@@ -176,6 +204,8 @@ function mostrarConfig(): void {
       // 1ª visita (nada salvo ainda): a sensi começa vazia
       lerConfig()?.sens !== undefined,
     ),
+    'sensi',
+    { inicio: true },
   );
 }
 
@@ -296,7 +326,7 @@ function telaCancelada(
     el.querySelector('.b-continuar')?.addEventListener('click', retomar!.continuar);
     el.querySelector('.b-de-novo')!.addEventListener('click', proxima);
     el.querySelector('.b-cfg')!.addEventListener('click', voltar.ir);
-  }, voltar.aba);
+  }, voltar.aba, { titulo: retomar ? 'Teste pausado' : 'Teste interrompido' });
 }
 
 /** "Envie o feedback do seu teste": baixa as rodadas do teste e o que o app concluiu, num JSON. */
@@ -371,7 +401,7 @@ async function rodadaSimples(jogo: GameProfile, sens: number): Promise<void> {
         dpi: cfg.dpi,
       }),
   };
-  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao));
+  casca((el) => telaResultado(el, jogo, s, lerHistorico(), acoes, reacao), 'sensi', { titulo: 'Resultado' });
   // Espaço = botão principal da tela (o teste preciso, que confirma a estimativa); R = repetir com a mesma sensi
   ligarAtalhos(ctrlTela.signal, { espaco: acoes.refinar, r: acoes.repetir });
 }
@@ -416,6 +446,7 @@ async function rodadaTestar(jogo: GameProfile, sens: number): Promise<void> {
       ctrlTela.signal,
     ),
     'testar',
+    { titulo: 'Resultado do treino' },
   );
 }
 
@@ -569,6 +600,8 @@ async function refinar(jogo: GameProfile, sensInicial: number, prog?: ProgressoR
   };
   casca((el) =>
     telaResultadoRefino(el, jogo, estado, fim, sensInicial, cfg.dpi, tudoRaw, lerHistorico(), acoesRefino, estatisticas(reacoes), curva),
+    'sensi',
+    { titulo: 'Resultado' },
   );
   // Espaço (e R) = outro teste preciso, a partir da sensi que ele achou
   ligarAtalhos(ctrlTela.signal, { espaco: acoesRefino.refinar, r: acoesRefino.refinar });
@@ -582,6 +615,8 @@ if (import.meta.env.DEV && modoRobo !== null) void import('./dev/robo').then((m)
 
 // gravação das rodadas brutas para análise (só em desenvolvimento): botões aparecem já ao abrir a página
 if (import.meta.env.DEV) void import('./dev/gravacao').then((m) => m.pintar());
+// __auditar() no console: contraste, nomes acessíveis e rolagem horizontal da tela aberta
+if (import.meta.env.DEV) void import('./dev/auditoria');
 
 if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
   // #cena, #cena-esticado ou #cena?r=1280x960&m=esticado|bordas|nativo
