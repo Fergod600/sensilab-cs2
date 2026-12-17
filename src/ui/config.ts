@@ -183,8 +183,12 @@ export function telaConfig(
   }
   const erroSensEl = qs<HTMLElement>(raiz, '#e-sens');
   const erroDpiEl = qs<HTMLElement>(raiz, '#e-dpi');
-  /** o erro de um campo só aparece depois que a pessoa sai dele (não no meio da digitação) */
-  const tocado = { sens: false, dpi: false };
+  /**
+   * Os erros só aparecem depois de um clique num botão de teste (antes piscavam ao sair de um campo vazio, por
+   * exemplo indo escolher o DPI). Depois do clique, somem assim que o valor fica bom. Os botões ficam sempre
+   * clicáveis: apagados, não diziam o que faltava.
+   */
+  let tentou = false;
   const bIniciar = qs<HTMLButtonElement>(raiz, '.b-iniciar');
   const bRefinar = qs<HTMLButtonElement>(raiz, '.b-refinar');
 
@@ -197,8 +201,8 @@ export function telaConfig(
       campo.setAttribute('aria-invalid', String(visivel && !!msg));
       el.textContent = visivel ? msg : '';
     };
-    mostrar(fSens, erroSensEl, eSens, tocado.sens);
-    mostrar(fDpi, erroDpiEl, eDpi, tocado.dpi);
+    mostrar(fSens, erroSensEl, eSens, tentou);
+    mostrar(fDpi, erroDpiEl, eDpi, tentou);
     const ok = !eSens && !eDpi;
     if (ok) cfg = { ...cfg, sens, dpi };
     return { ok };
@@ -206,8 +210,6 @@ export function telaConfig(
 
   function atualizar(): void {
     const { ok } = ler();
-    bIniciar.disabled = !ok || !!bloqueio;
-    bRefinar.disabled = !ok || !!bloqueio;
     if (ok) cb.mudou(cfg);
   }
 
@@ -224,14 +226,13 @@ export function telaConfig(
   });
   preencherResolucoes([cfg.largura, cfg.altura]);
   for (const el of [fSens, fDpi]) el.addEventListener('input', atualizar);
-  fSens.addEventListener('blur', () => {
-    tocado.sens = true;
-    atualizar();
-  });
-  fDpi.addEventListener('blur', () => {
-    tocado.dpi = true;
-    atualizar();
-  });
+  /** clique num botão de teste: mostra o que falta e leva o foco ao primeiro campo com problema */
+  const conferir = (): boolean => {
+    tentou = true;
+    if (ler().ok) return true;
+    (fSens.getAttribute('aria-invalid') === 'true' ? fSens : fDpi).focus();
+    return false;
+  };
 
   const botoesDpi = Array.from(raiz.querySelectorAll<HTMLButtonElement>('.dpi-opcoes button'));
   for (const b of botoesDpi) {
@@ -251,13 +252,13 @@ export function telaConfig(
   raiz.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
   bIniciar.addEventListener('click', () => {
-    if (!ler().ok) return;
+    if (!conferir()) return;
     void confirmarRapido().then((ok) => {
       if (ok) cb.iniciar(cfg, jogo);
     });
   });
   bRefinar.addEventListener('click', () => {
-    if (!ler().ok) return;
+    if (!conferir()) return;
     void confirmarPreciso().then((ok) => {
       if (ok) cb.refinar(cfg, jogo);
     });

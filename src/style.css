@@ -2423,3 +2423,7 @@ a.marca:hover {
 .foco-tela:focus {
   outline: none;
 }
+/* DPI e "Sugerida" escolhidos: azul mais escuro, para o texto branco passar do contraste AA (era 3,1:1) */
+.dpi-opcoes button[aria-pressed='true'] {
+  background: color-mix(in oklch, var(--blue) 76%, var(--black));
+}
