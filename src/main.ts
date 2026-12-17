@@ -312,8 +312,10 @@ function telaCancelada(
 ): void {
   casca((el) => {
     const texto = retomar
-      ? `O mouse foi liberado antes do fim (Esc ou troca de janela). Você terminou ${retomar.feitas} de ${retomar.total}
-         comparações e elas ficaram guardadas.`
+      ? // em rodadas, como no convite entre elas ("✓ 4 de 14 feitas"); as rodadas vão em pares, então uma
+        // rodada sozinha (a 1ª de um par) é jogada de novo
+        `O mouse foi liberado antes do fim (Esc ou troca de janela). As ${retomar.feitas * 2} primeiras rodadas, de
+         ${retomar.total * 2}, ficaram guardadas.`
       : 'O mouse foi liberado antes do fim (Esc ou troca de janela). Nenhum dado foi salvo.';
     el.innerHTML = `<div class="entre"><div class="painel">
       <h2>${retomar ? 'Teste pausado' : 'Teste interrompido'}</h2>
@@ -322,10 +324,13 @@ function telaCancelada(
         ${retomar ? `<button type="button" class="btn btn-prim b-continuar">Continuar da rodada ${retomar.rodada}</button>` : ''}
         <button type="button" class="btn ${retomar ? '' : 'btn-prim'} b-de-novo">${retomar ? 'Recomeçar do zero' : 'Tentar de novo'}</button>
         <button type="button" class="btn b-cfg">${voltar.texto}</button>
-      </div></div></div>`;
+      </div>
+      <p class="atalhos-dica"><kbd>Espaço</kbd> ${retomar ? `continuar da rodada ${retomar.rodada}` : 'tentar de novo'}</p>
+      </div></div>`;
     el.querySelector('.b-continuar')?.addEventListener('click', retomar!.continuar);
     el.querySelector('.b-de-novo')!.addEventListener('click', proxima);
     el.querySelector('.b-cfg')!.addEventListener('click', voltar.ir);
+    ligarAtalhos(ctrlTela.signal, { espaco: retomar ? retomar.continuar : proxima });
   }, voltar.aba, { titulo: retomar ? 'Teste pausado' : 'Teste interrompido' });
 }
 
