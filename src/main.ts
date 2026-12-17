@@ -1,4 +1,4 @@
-/** SensiLab CS2 — fluxo principal: Configuração → Teste → Resultado (e modo Refinar). */
+/** SensiLab CS2: fluxo principal (configuração → teste rápido ou preciso → resultado) e a aba Testar sensi. */
 import './style.css';
 import { metricasAlvo, metricasTracking, type MetricasAlvo } from './analysis/metrics';
 import { comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';

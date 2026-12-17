@@ -79,7 +79,7 @@ function gravar(chave: string, v: unknown): void {
   try {
     localStorage.setItem(chave, JSON.stringify(v));
   } catch {
-    /* armazenamento indisponível — ignora */
+    /* armazenamento indisponível: segue sem salvar */
   }
 }
 

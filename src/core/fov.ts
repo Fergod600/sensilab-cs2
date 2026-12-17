@@ -1,5 +1,5 @@
 /**
- * FOV e proporção — funções puras.
+ * FOV e proporção (funções puras).
  * Modelo Hor+ (CS2): FOV horizontal fixo numa proporção base (90° em 4:3); o vertical é constante
  * e o horizontal cresce em telas mais largas.
  */
@@ -69,7 +69,7 @@ export function anguloEntre(yaw1: number, pitch1: number, yaw2: number, pitch2: 
   const p1 = pitch1 * RAD;
   const p2 = pitch2 * RAD;
   const dy = (yaw2 - yaw1) * RAD;
-  // fórmula do haversine — estável para ângulos pequenos
+  // fórmula do haversine: estável para ângulos pequenos
   const h =
     Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dy / 2) ** 2;
   return (2 * Math.asin(Math.min(1, Math.sqrt(h)))) / RAD;

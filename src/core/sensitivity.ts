@@ -1,6 +1,6 @@
 import type { GameProfile } from './games/types';
 /**
- * Conversões de sensibilidade — funções puras.
+ * Conversões de sensibilidade (funções puras).
  * Fórmulas (ver docs/pesquisa.md):
  *   graus por count = sensi × yaw
  *   cm/360 = 360 × 2,54 / (DPI × sensi × yaw)

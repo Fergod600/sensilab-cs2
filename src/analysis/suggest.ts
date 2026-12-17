@@ -1,5 +1,5 @@
 /**
- * Algoritmo de sugestão de sensibilidade — funções puras.
+ * Sugestão de sensibilidade (funções puras).
  *
  * A sugestão estima quanto o cm/360 atual está acima ou abaixo do ótimo do jogador (em log2) e anda nessa direção.
  * Cada termo vem de um ponto em que os estudos concordam (docs/pesquisa.md, seção 10):
@@ -476,7 +476,7 @@ function avisos(s: Sugestao, rawInput: boolean): string[] {
   const a: string[] = [];
   if (!rawInput) {
     a.push(
-      'Seu navegador não ativou raw input (movimento sem aceleração). O resultado pode estar distorcido — use Chrome ou Edge.',
+      'Seu navegador não ativou raw input (movimento sem aceleração). O resultado pode estar distorcido: use Chrome ou Edge.',
     );
   }
   if (s.resumo.acertos < 6) a.push('Poucos alvos acertados: faça mais uma rodada para confirmar.');

@@ -1,5 +1,5 @@
 /**
- * Teste preciso adaptativo (decisão 69). Continua com 3 etapas de 2 rodadas (cada par no mesmo roteiro), mas:
+ * Teste preciso adaptativo (decisões 69 e 70): `PRECISO_ETAPAS` etapas de 2 rodadas, cada par no mesmo roteiro:
  * - a 1ª etapa joga em volta do melhor provável dos testes anteriores (ou da sensi atual, sem histórico);
  * - depois de cada etapa a curva pessoal é refeita (com a prévia de forma e o histórico) e a próxima etapa joga em
  *   volta do pico dela, a ÷r e ×r: pontos dos dois lados do pico medem onde ele está;

@@ -1,5 +1,5 @@
 /**
- * Métricas do teste de mira — funções puras.
+ * Métricas do teste de mira (funções puras).
  * Ângulos em graus, tempo em ms, velocidades em °/s.
  */
 import { anguloEntre, wrap180 } from '../core/fov';
@@ -84,7 +84,7 @@ export function reamostrar(amostras: readonly Amostra[], pitchRef: number, dt = 
   return out;
 }
 
-/** Velocidade escalar suavizada (°/s) — média móvel de `janela` pontos. */
+/** Velocidade escalar suavizada (°/s): média móvel de `janela` pontos. */
 export function velocidades(pts: readonly Ponto[], janela = 5): number[] {
   const n = pts.length;
   const bruta: number[] = new Array<number>(n).fill(0);

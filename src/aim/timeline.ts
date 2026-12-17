@@ -63,7 +63,7 @@ export function proximoTipo(concluidos: number, seq: Sequencia): 'flick' | 'micr
 /** Limite de pitch absoluto dos alvos para não exigir olhar muito para cima/baixo. */
 const PITCH_ABS_MAX = 20;
 
-/** PRNG mulberry32 — pequeno, rápido e determinístico. */
+/** Gerador aleatório mulberry32: pequeno, rápido e determinístico (a mesma semente dá as mesmas bolas). */
 export function criarRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -119,7 +119,7 @@ export class Roteiro {
 
   /**
    * @param seed semente do roteiro
-   * @param meioHfov metade do FOV horizontal renderizado — flicks ficam sempre visíveis
+   * @param meioHfov metade do FOV horizontal renderizado (os flicks ficam sempre visíveis)
    */
   /** maior |yaw| que um alvo pode ter: o alvo fica dentro do quadro com folga para overshoot */
   private readonly limYaw: number;

@@ -1509,7 +1509,7 @@ kbd {
   background: var(--accent-ink);
   color: var(--yellow);
 }
-/* a opacidade fica só no "~1,5 min"; o selo não herda e não mistura com o fundo */
+/* a opacidade fica só na duração do botão; o selo não herda e não mistura com o fundo */
 .acoes-col .btn span:has(> .selo) {
   opacity: 1;
   color: color-mix(in oklch, var(--accent-ink) 72%, transparent);
@@ -1608,8 +1608,8 @@ kbd {
   min-width: 0;
   text-align: center;
 }
-/* partes vazias (antes da rodada só há "Rodada X de 6"; na bola amarela não há contador) não ocupam espaço:
-   com a faixa escura, o espaço reservado empurrava o texto para a direita. O que sobra fica centralizado. */
+/* partes vazias do HUD (antes da rodada só há "Rodada X de 14") não ocupam espaço: com a faixa escura, o espaço
+   reservado empurraria o texto para a direita. O que sobra fica centralizado. */
 .mira-hud > span:empty {
   display: none;
 }
@@ -1709,7 +1709,7 @@ kbd {
 }
 
 /* ===== Histórico ("Seus testes") =====
-   Resumo no lugar da sensi média, linhas em grade com cabeçalho, agrupadas por dia, marcador de faixa (✓ / fora),
+   Resumo no topo, linhas em grade com cabeçalho, agrupadas por dia, marcador de faixa (✓ / fora),
    preciso em destaque, teste pouco confiável apagado e "Apagar histórico" com confirmação. */
 .hist-resumo {
   margin: -4px 0 10px;
@@ -1865,7 +1865,7 @@ kbd {
   margin: 8px 0 0;
 }
 
-/* ===== Pop-up sem a bola amarela: uma prévia só, imagem e texto lado a lado (sem metade vazia) ===== */
+/* ===== Pop-up com uma prévia só: imagem e texto lado a lado (sem metade vazia) ===== */
 .previas.uma figure {
   display: grid;
   grid-template-columns: minmax(0, 300px) 1fr;
@@ -1994,7 +1994,7 @@ kbd {
   margin-top: 14px;
 }
 
-/* "Ver detalhes do teste": pares de rodadas com barras (substitui a lista "0.45 × 2.62") */
+/* "Ver detalhes do teste": pares de rodadas com barras */
 .comparacoes .cmp-intro {
   margin: 0 0 12px;
   line-height: 1.5;
@@ -2083,7 +2083,7 @@ a.marca:hover {
 .lista-hist.lista-testar li .num:nth-child(2) strong {
   color: var(--text);
 }
-/* "Começar" com o rótulo à direita, como os outros botões com legenda (o :only-of-type centralizava) */
+/* "Começar" com o rótulo à direita, como os outros botões com legenda (vence o centralizado do :only-of-type) */
 .testar-form .acoes-col .btn:has(span) {
   justify-content: space-between;
 }
