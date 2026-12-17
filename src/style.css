@@ -2413,3 +2413,7 @@ a.marca:hover {
 .lista-hist.lista-testar li .num:nth-child(2) strong {
   color: var(--text);
 }
+/* "Começar" com o rótulo à direita, como os outros botões com legenda (o :only-of-type centralizava) */
+.testar-form .acoes-col .btn:has(span) {
+  justify-content: space-between;
+}

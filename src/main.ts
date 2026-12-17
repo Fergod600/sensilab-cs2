@@ -117,9 +117,10 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi'): void {
 /**
  * Aba "Testar sensi". Sem nenhum teste de sensibilidade deste jogo no histórico, pergunta antes se a pessoa quer
  * calibrar primeiro (uma vez por entrada na aba: `avisar` = false ao voltar do resultado).
- * @param sensCampo sensi para pôr no campo (ao voltar do resultado com "Testar outra sensi")
+ * @param sensCampo sensi para pôr no campo (ao voltar de um teste interrompido ou do "Treinar com X")
+ * @param escolherOutra abre em "Escolher outra", com o campo vazio ("Testar outra sensi" no resultado)
  */
-async function mostrarTestar(avisar = true, sensCampo?: number): Promise<void> {
+async function mostrarTestar(avisar = true, sensCampo?: number, escolherOutra = false): Promise<void> {
   history.replaceState(null, '', '#testar');
   const jogo = JOGOS.find((j) => j.id === cfg.jogoId)!;
   const sugestao = sensParaTestar(lerHistorico(), cfg, jogo);
@@ -130,7 +131,7 @@ async function mostrarTestar(avisar = true, sensCampo?: number): Promise<void> {
     (el) =>
       telaTestar(
         el,
-        { jogo, cfg, sugestao, sensCampo, historico: lerHistoricoTestar().filter((i) => i.jogoId === jogo.id), bloqueio },
+        { jogo, cfg, sugestao, sensCampo, escolherOutra, historico: lerHistoricoTestar().filter((i) => i.jogoId === jogo.id), bloqueio },
         { comecar: (sens) => void rodadaTestar(jogo, sens), calibrar: mostrarConfig, limpar: limparHistoricoTestar },
       ),
     'testar',
@@ -408,7 +409,7 @@ async function rodadaTestar(jogo: GameProfile, sens: number): Promise<void> {
       lerHistoricoTestar().filter((i) => i.jogoId === jogo.id),
       {
         deNovo: () => void rodadaTestar(jogo, sens),
-        outra: () => void mostrarTestar(false, sens),
+        outra: () => void mostrarTestar(false, undefined, true),
         calibrar: semCalibrar ? mostrarConfig : undefined,
         limpar: limparHistoricoTestar,
       },

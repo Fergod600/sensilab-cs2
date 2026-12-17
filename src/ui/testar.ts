@@ -69,6 +69,8 @@ export interface DadosTestar {
   sugestao: SensParaTestar;
   /** sensi para pôr no campo no lugar da sugestão (ex.: voltando do resultado) */
   sensCampo?: number;
+  /** abre em "Escolher outra", com o campo vazio e em foco ("Testar outra sensi" no resultado) */
+  escolherOutra?: boolean;
   historico: readonly ItemTestar[];
   bloqueio: string | null;
 }
@@ -83,19 +85,23 @@ export function telaTestar(el: HTMLElement, d: DadosTestar, cb: CallbacksTestar)
   const { jogo, cfg, sugestao } = d;
   const c = jogo.sensi.casas;
   const v = (s: number): string => s.toFixed(c);
-  const inicial = d.sensCampo ?? sugestao.sens;
-  // atalhos para trocar entre a sugerida e a da configuração (só quando são diferentes)
-  const opcoes =
-    sugestao.origem === 'teste' && v(sugestao.sens) !== v(cfg.sens)
-      ? [
-          { sens: sugestao.sens, nome: 'Sugerida' },
-          { sens: cfg.sens, nome: 'Configuração' },
-        ]
-      : [];
-  const origem =
-    sugestao.origem === 'teste'
-      ? `Sugerida no seu teste ${sugestao.tipo === 'refino' ? 'preciso' : 'rápido'} de ${dataCurta(sugestao.data!)}.`
-      : 'A sensi da sua configuração. Faça o teste de sensibilidade para saber qual usar.';
+  /*
+   * Com teste feito: [Sugerida 1.10] [Escolher outra]. O campo só aparece em "Escolher outra" (como o "Outro" do DPI),
+   * vazio para a pessoa digitar. Sem teste: só o campo, com a sensi da configuração.
+   */
+  const comSugestao = sugestao.origem === 'teste';
+  let outra = comSugestao && (!!d.escolherOutra || (d.sensCampo !== undefined && v(d.sensCampo) !== v(sugestao.sens)));
+  const valorInicial = d.escolherOutra
+    ? ''
+    : !comSugestao
+      ? v(d.sensCampo ?? sugestao.sens)
+      : outra
+        ? v(d.sensCampo!)
+        : v(sugestao.sens);
+  const dicaSugerida = comSugestao
+    ? `Sugerida no seu teste ${sugestao.tipo === 'refino' ? 'preciso' : 'rápido'} de ${dataCurta(sugestao.data!)}.`
+    : 'A sensi da sua configuração. Faça o teste de sensibilidade para saber qual usar.';
+  const dicaOutra = 'Digite a sensi que você quer testar.';
   el.innerHTML = `
     <div class="coluna">
       <section class="intro">
@@ -108,15 +114,17 @@ export function telaTestar(el: HTMLElement, d: DadosTestar, cb: CallbacksTestar)
         <div class="campo">
           <label for="t-sens">Sensi para testar</label>
           ${
-            opcoes.length
+            comSugestao
               ? `<div class="dpi-opcoes testar-opcoes" role="group" aria-label="Escolher a sensi">
-                  ${opcoes.map((o) => `<button type="button" data-sens="${v(o.sens)}" aria-pressed="${v(o.sens) === v(inicial)}">${o.nome} <strong>${v(o.sens)}</strong></button>`).join('')}
+                  <button type="button" class="b-sugerida" aria-pressed="${!outra}">Sugerida <strong>${v(sugestao.sens)}</strong></button>
+                  <button type="button" class="b-outra" aria-pressed="${outra}">Escolher outra</button>
                 </div>`
               : ''
           }
-          <input id="t-sens" inputmode="decimal" autocomplete="off" value="${v(inicial)}" aria-describedby="e-tsens d-tsens" />
+          <input id="t-sens" inputmode="decimal" autocomplete="off" value="${valorInicial}" placeholder="ex.: ${v(cfg.sens)}"
+            aria-describedby="e-tsens d-tsens" ${comSugestao && !outra ? 'hidden' : ''} />
           <span class="erro" id="e-tsens" role="alert"></span>
-          <span class="dica" id="d-tsens">${esc(origem)}</span>
+          <span class="dica" id="d-tsens">${esc(outra ? dicaOutra : dicaSugerida)}</span>
         </div>
         <p class="dica testar-cfg">DPI ${cfg.dpi} · ${cfg.largura}×${cfg.altura}${MODOS[cfg.modo]} ·
           <button type="button" class="btn-link b-cfg">mudar na aba Sensibilidade</button></p>
@@ -130,34 +138,46 @@ export function telaTestar(el: HTMLElement, d: DadosTestar, cb: CallbacksTestar)
   const fSens = qs<HTMLInputElement>(el, '#t-sens');
   const erroEl = qs<HTMLElement>(el, '#e-tsens');
   const bComecar = qs<HTMLButtonElement>(el, '.b-comecar');
-  const botoes = Array.from(el.querySelectorAll<HTMLButtonElement>('.testar-opcoes button'));
-  let tocado = false;
+  const dicaEl = qs<HTMLElement>(el, '#d-tsens');
+  const bSugerida = el.querySelector<HTMLButtonElement>('.b-sugerida');
+  const bOutra = el.querySelector<HTMLButtonElement>('.b-outra');
+  /**
+   * O aviso de sensi faltando ou inválida só aparece depois de um clique em "Começar" (antes ele piscava ao sair do
+   * campo vazio, por exemplo voltando para "Sugerida"). Depois do clique, some assim que o valor fica bom.
+   */
+  let tentou = false;
   const ler = (): number | null => {
     const sens = lerNumero(fSens.value);
-    const erro = erroSens(fSens.value, sens, jogo.sensi.min, jogo.sensi.max, jogo.nome).replace('a sua sensi atual', 'a sensi');
-    fSens.setAttribute('aria-invalid', String(tocado && !!erro));
-    erroEl.textContent = tocado ? erro : '';
-    bComecar.disabled = !!erro || !!d.bloqueio;
-    for (const b of botoes) b.setAttribute('aria-pressed', String(!erro && b.dataset.sens === v(sens)));
+    const erro = fSens.value.trim()
+      ? erroSens(fSens.value, sens, jogo.sensi.min, jogo.sensi.max, jogo.nome)
+      : 'Digite uma sensi para testar.';
+    fSens.setAttribute('aria-invalid', String(tentou && !!erro));
+    erroEl.textContent = tentou ? erro : '';
     return erro ? null : sens;
   };
   fSens.addEventListener('input', ler);
-  fSens.addEventListener('blur', () => {
-    tocado = true;
+  const escolher = (escolheuOutra: boolean): void => {
+    outra = escolheuOutra;
+    bSugerida?.setAttribute('aria-pressed', String(!outra));
+    bOutra?.setAttribute('aria-pressed', String(outra));
+    fSens.hidden = !outra;
+    fSens.value = outra ? '' : v(sugestao.sens);
+    dicaEl.textContent = outra ? dicaOutra : dicaSugerida;
+    tentou = false;
     ler();
-  });
-  for (const b of botoes) {
-    b.addEventListener('click', () => {
-      fSens.value = b.dataset.sens!;
-      ler();
-    });
-  }
+    if (outra) fSens.focus();
+  };
+  bSugerida?.addEventListener('click', () => escolher(false));
+  bOutra?.addEventListener('click', () => escolher(true));
   el.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
   el.querySelector('.b-cfg')!.addEventListener('click', cb.calibrar);
   bComecar.addEventListener('click', () => {
-    tocado = true;
+    tentou = true;
     const sens = ler();
-    if (sens === null) return;
+    if (sens === null) {
+      fSens.focus();
+      return;
+    }
     void confirmarInstrucoes('Testar sensi', `${BOLAS_TESTAR} bolas vermelhas com a sensi ${v(sens)}, cerca de 30 segundos`, null, {
       aviso: '<strong>Jogue como numa partida:</strong> rápido, mas sem chutar. No fim aparecem a sua precisão e o seu tempo de reação.',
     }).then((ok) => {
@@ -166,6 +186,7 @@ export function telaTestar(el: HTMLElement, d: DadosTestar, cb: CallbacksTestar)
   });
   ligarLimpar(el, cb.limpar);
   ler();
+  if (d.escolherOutra) fSens.focus();
 }
 
 export interface AcoesResultadoTestar {
