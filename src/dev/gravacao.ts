@@ -31,7 +31,7 @@ async function operar<T>(modo: IDBTransactionMode, f: (loja: IDBObjectStore) => 
   }
 }
 
-const todas = (): Promise<RodadaBruta[]> => operar('readonly', (l) => l.getAll() as IDBRequest<RodadaBruta[]>);
+export const todas = (): Promise<RodadaBruta[]> => operar('readonly', (l) => l.getAll() as IDBRequest<RodadaBruta[]>);
 
 export async function guardarRodada(r: Omit<RodadaBruta, 'quando' | 'registro'>, reg: RegistroRodada): Promise<void> {
   try {

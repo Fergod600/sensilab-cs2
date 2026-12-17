@@ -654,6 +654,12 @@ if (import.meta.env.DEV && location.hash.startsWith('#cena')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#resultado-preciso')) {
   const variante = location.hash.split('-').at(-1) ?? 'manter';
   void import('./dev/demo').then((m) => casca((el) => void m.mostrarDemoPreciso(el, variante)));
+} else if (import.meta.env.DEV && location.hash === '#ultimo-preciso') {
+  // a tela de resultado do último teste preciso jogado neste navegador, com "Ver detalhes" aberto
+  const jogo = JOGOS.find((j) => j.id === cfg.jogoId)!;
+  void import('./dev/ultimo').then((m) =>
+    casca((el) => void m.mostrarUltimoPreciso(el, (rec, ini) => acoesPadrao(jogo, rec, ini)), 'sensi', { titulo: 'Resultado' }),
+  );
 } else if (import.meta.env.DEV && location.hash === '#popup') {
   mostrarConfig();
   void import('./ui/instrucoes').then((m) => m.confirmarInstrucoes(
