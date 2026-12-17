@@ -412,57 +412,113 @@ function blocoReacao(reacao: Estatisticas | null, historico: readonly ItemHistor
 }
 
 /**
- * "Ver detalhes do teste": os pares de rodadas em palavras, com uma barra de quanto a pessoa rendeu em cada lado.
- * Termina explicando por que a sugestão pode ser uma sensi que não foi jogada (ela sai da curva, entre as duas).
+ * "Ver detalhes do teste" em texto corrido, para quem nunca ouviu falar de sensi: como o teste funciona, o que
+ * aconteceu em cada dupla de rodadas (quem foi melhor, por quanto, e para onde o teste foi depois) e um resumo que
+ * diz de onde sai a sugestão. Antes eram barras e frases curtas ("empate: renderam igual") que pouca gente entendia.
  */
 export function blocoComparacoes(etapas: readonly EtapaRefino[], casas: number, sugestao?: number): string {
   if (!etapas.length) return '';
-  const topo = Math.max(...etapas.flatMap((p) => [p.pontosBaixa, p.pontosAlta]), 1e-9);
-  const barra = (nome: string, sens: string, pontos: number, venceu: boolean): string => `
-    <div class="cmp-lado${venceu ? ' venceu' : ''}">
-      <span class="cmp-nome">${nome} <strong>${sens}</strong></span>
-      <span class="cmp-trilho"><span style="width:${Math.max(4, Math.round((pontos / topo) * 100))}%"></span></span>
-    </div>`;
-  const linhas = etapas
+  const s = (x: number): string => `<strong>${sensJogo(x, casas)}</strong>`;
+  const centro = (p: EtapaRefino): number => Math.sqrt(p.baixa * p.alta);
+  let empates = 0;
+  let lentas = 0;
+  let rapidas = 0;
+  const itens = etapas
     .map((p, i) => {
-      const baixa = sensJogo(p.baixa, casas);
-      const alta = sensJogo(p.alta, casas);
       const ficou = sensJogo(p.escolhida, casas);
-      const venceu = ficou === baixa ? 'baixa' : ficou === alta ? 'alta' : null;
-      // diferença em % do lado melhor: as barras sozinhas quase não mostram 5–10%
+      const venceu = ficou === sensJogo(p.baixa, casas) ? 'baixa' : ficou === sensJogo(p.alta, casas) ? 'alta' : null;
+      // diferença em % do lado melhor
       const dif = Math.round((Math.abs(p.pontosBaixa - p.pontosAlta) / Math.max(p.pontosBaixa, p.pontosAlta, 1e-9)) * 100);
-      // o vencedor sai do teste t bola a bola: pode ganhar por menos de 1% na média, mas de forma constante
-      const quanto = dif >= 1 ? `rendeu ${dif}% mais` : 'por pouco, mas em quase todas as bolas';
-      const resultado =
-        venceu === 'baixa'
-          ? `a mais lenta foi melhor: ${quanto}`
-          : venceu === 'alta'
-            ? `a mais rápida foi melhor: ${quanto}`
-            : dif >= 1
-              ? `empate: só ${dif}% de diferença, pode ser acaso`
-              : 'empate: renderam igual';
+      let etiqueta: string;
+      let frase: string;
+      if (venceu) {
+        const [melhor, pior] = venceu === 'baixa' ? [p.baixa, p.alta] : [p.alta, p.baixa];
+        const lado = venceu === 'baixa' ? 'mais lenta' : 'mais rápida';
+        if (venceu === 'baixa') lentas++;
+        else rapidas++;
+        etiqueta = `a ${lado} foi melhor`;
+        // o vencedor sai do teste bola a bola: pode ganhar por menos de 1% na média, mas de forma constante
+        frase =
+          dif >= 1
+            ? `Você foi melhor com a mira ${lado}, ${s(melhor)}: rendeu ${dif}% mais do que com ${s(pior)}.`
+            : `Você foi melhor com a mira ${lado}, ${s(melhor)}, do que com ${s(pior)}. Na média a diferença foi
+               pequena, mas apareceu em quase todas as bolas, então conta.`;
+      } else {
+        empates++;
+        etiqueta = 'empate';
+        frase =
+          dif >= 1
+            ? `Deu empate entre ${s(p.baixa)} (mais lenta) e ${s(p.alta)} (mais rápida): a diferença foi de só ${dif}%,
+               do tamanho da variação normal de uma rodada para outra.`
+            : `Deu empate entre ${s(p.baixa)} (mais lenta) e ${s(p.alta)} (mais rápida): você rendeu igual nas duas.`;
+      }
+      const prox = etapas[i + 1];
+      let depois = '';
+      if (prox) {
+        const mesma = sensJogo(prox.baixa, casas) === sensJogo(p.baixa, casas) && sensJogo(prox.alta, casas) === sensJogo(p.alta, casas);
+        const razao = centro(prox) / centro(p);
+        depois = mesma
+          ? 'A dupla seguinte repetiu as mesmas velocidades, para confirmar.'
+          : razao > 1.1
+            ? 'A dupla seguinte foi para velocidades mais rápidas.'
+            : razao < 1 / 1.1
+              ? 'A dupla seguinte foi para velocidades mais lentas.'
+              : prox.alta / prox.baixa < (p.alta / p.baixa) * 0.85
+                ? 'A dupla seguinte aproximou as duas velocidades, para enxergar diferenças menores.'
+                : prox.alta / prox.baixa > (p.alta / p.baixa) * 1.15
+                  ? 'A dupla seguinte afastou as duas velocidades, para procurar numa faixa maior.'
+                  : 'A dupla seguinte ficou em volta das mesmas velocidades.';
+      }
       return `<li>
-        <p class="cmp-titulo">Rodadas ${2 * i + 1} e ${2 * i + 2} <span class="cmp-res${venceu ? ' tem-vencedora' : ''}">${resultado}</span></p>
-        ${barra('Mais lenta', baixa, p.pontosBaixa, venceu === 'baixa')}
-        ${barra('Mais rápida', alta, p.pontosAlta, venceu === 'alta')}
+        <p class="cmp-titulo">Rodadas ${2 * i + 1} e ${2 * i + 2} <span class="cmp-res${venceu ? ' tem-vencedora' : ''}">${etiqueta}</span></p>
+        <p class="cmp-texto">${frase}${depois ? ` ${depois}` : ''}</p>
       </li>`;
     })
     .join('');
+
+  const n = etapas.length;
+  const partes = [
+    empates ? `${empates} ${empates === 1 ? 'empate' : 'empates'}` : '',
+    lentas ? `${lentas} ${lentas === 1 ? 'vitória' : 'vitórias'} da mira mais lenta` : '',
+    rapidas ? `${rapidas} ${rapidas === 1 ? 'vitória' : 'vitórias'} da ${lentas ? '' : 'mira '}mais rápida` : '',
+  ].filter(Boolean);
+  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0];
+  const resumo =
+    n === 1
+      ? `Na única dupla, ${empates ? 'deu empate' : lentas ? 'a mira mais lenta foi melhor' : 'a mais rápida foi melhor'}.`
+      : empates === n
+        ? `As ${n} duplas deram empate.`
+        : `Das ${n} duplas: ${lista}.`;
+  const normal =
+    empates * 2 >= n
+      ? ' Muitos empates é normal: perto da sensi certa, várias velocidades funcionam quase igual para você.'
+      : '';
   const jogadas = new Set(etapas.flatMap((p) => [sensJogo(p.baixa, casas), sensJogo(p.alta, casas)]));
   const v = sugestao === undefined ? null : sensJogo(sugestao, casas);
-  const fecho =
-    v && !jogadas.has(v)
-      ? `A sugestão (${v}) não aparece nos pares, e é de propósito: quando a mais lenta e a mais rápida rendem
-        parecido, o seu melhor fica entre as duas. Ela sai do gráfico "Sua melhor faixa", que junta todas as bolas.`
-      : 'A sugestão sai do gráfico "Sua melhor faixa", que junta todas as bolas de todos os pares.';
+  const fecho = !v
+    ? `A sugestão junta todas as bolas das ${2 * n} rodadas: é onde você foi melhor no geral, não só numa dupla.`
+    : jogadas.has(v)
+      ? `A sugestão, <strong>${v}</strong>, junta todas as bolas das ${2 * n} rodadas: é onde você foi melhor no geral,
+         não só numa dupla.`
+      : `A sugestão, <strong>${v}</strong>, não foi jogada em nenhuma rodada, e está certo assim: ela junta todas as
+         bolas das ${2 * n} rodadas e fica onde você foi melhor no geral, que pode ser entre duas velocidades testadas.`;
+
   return `<section class="comparacoes">
-    <p class="rotulo">Rodada a rodada</p>
-    <p class="sub cmp-intro">As rodadas vêm em pares: duas velocidades de mira, uma mais lenta e uma mais rápida, com as
-      mesmas bolas nos mesmos lugares. Assim a única diferença entre elas é a velocidade. A barra mostra quanto você
-      rendeu em cada uma: maior é melhor. Depois de cada par, o teste escolhe o próximo, um de cada lado de onde parece
-      estar o seu melhor.</p>
-    <ol>${linhas}</ol>
-    <p class="sub">${fecho}</p>
+    <p class="rotulo">Como o teste funciona</p>
+    <div class="cmp-intro">
+      <p>Você jogou ${2 * n} rodadas, de duas em duas. Nas duas rodadas de cada dupla as bolas apareciam nos mesmos
+        lugares; só a velocidade da mira mudava: numa ela andava mais devagar (sensi menor), na outra mais rápido
+        (sensi maior).</p>
+      <p>Como as bolas eram as mesmas, se você foi melhor numa delas, foi por causa da velocidade. <em>Melhor</em>
+        quer dizer acertar as bolas em menos tempo e errar menos cliques. <em>Empate</em> quer dizer que as duas
+        velocidades serviram parecido para você.</p>
+      <p>Depois de cada dupla, o teste olha tudo o que você jogou até ali e escolhe as duas próximas velocidades em
+        volta de onde parece estar o seu ponto ideal.</p>
+    </div>
+    <p class="rotulo">O que aconteceu em cada dupla</p>
+    <ol>${itens}</ol>
+    <p class="rotulo">Resumo</p>
+    <p class="cmp-resumo">${resumo}${normal} ${fecho}</p>
   </section>`;
 }
 

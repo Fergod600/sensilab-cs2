@@ -2436,3 +2436,35 @@ a.marca:hover {
   background: color-mix(in oklch, var(--bad) 70%, var(--black));
   border-color: color-mix(in oklch, var(--bad) 70%, var(--black));
 }
+
+/* "Ver detalhes do teste" em texto corrido (sem as barras): introdução, uma frase por dupla e resumo */
+.comparacoes .cmp-intro p,
+.comparacoes .cmp-texto,
+.comparacoes .cmp-resumo {
+  margin: 0 0 10px;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+.comparacoes .cmp-intro em {
+  font-style: normal;
+  font-weight: 650;
+  color: var(--text);
+}
+.comparacoes .cmp-texto {
+  margin: 0;
+}
+.comparacoes .cmp-texto strong,
+.comparacoes .cmp-resumo strong {
+  color: var(--text);
+}
+.comparacoes .rotulo + ol {
+  margin-bottom: 18px;
+}
+.comparacoes .cmp-intro + .rotulo {
+  margin-top: 18px;
+}
+.comparacoes ol + .rotulo {
+  margin-top: 4px;
+}

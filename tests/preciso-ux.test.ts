@@ -12,28 +12,47 @@ describe('teste preciso: progresso entre rodadas', () => {
   });
 });
 
-describe('teste preciso: "ver detalhes" em palavras', () => {
-  it('um item por par, com lado mais lento e mais rápido, barra e resultado em palavras', () => {
+describe('teste preciso: "ver detalhes" em texto para leigos', () => {
+  const sem = (h: string): string => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+
+  it('explica o teste, conta cada dupla em frases e para onde o teste foi depois', () => {
     let e = iniciarRefino(1.5);
     e = registrarEtapa(e, 2, 4, 6); // alta melhor
     e = registrarEtapa(e, 2, 5, 5); // empate
     const html = blocoComparacoes(e.historico, 2);
-    expect(html).toContain('Rodada a rodada');
+    const t = sem(html);
+    expect(t).toContain('Como o teste funciona');
+    expect(t).toContain('Você jogou 4 rodadas, de duas em duas.');
     expect(html.match(/<li>/g)).toHaveLength(2);
-    expect(html).toContain('Rodadas 1 e 2');
-    expect(html).toContain('Rodadas 3 e 4');
-    expect(html).toContain('a mais rápida foi melhor: rendeu 33% mais');
-    expect(html).toContain('empate: renderam igual');
-    expect(html).toContain('cmp-lado venceu');
-    expect(html).toContain('width:100%');
-    expect(html).not.toContain(' × ');
-    expect(html).not.toContain('ficou em');
+    expect(t).toContain('Rodadas 1 e 2 a mais rápida foi melhor');
+    expect(t).toMatch(/Você foi melhor com a mira mais rápida, [\d.]+: rendeu 33% mais do que com [\d.]+\./);
+    expect(t).toMatch(/Rodadas 3 e 4 empate Deu empate entre [\d.]+ \(mais lenta\) e [\d.]+ \(mais rápida\): você rendeu igual nas duas\./);
+    expect(t).toMatch(/A dupla seguinte (foi para|aproximou|ficou|repetiu)/);
+    expect(t).toContain('Das 2 duplas: 1 empate e 1 vitória da mira mais rápida.');
+    expect(t).toContain('Muitos empates é normal');
+    expect(html).not.toContain('cmp-trilho');
     expect(blocoComparacoes([], 2)).toBe('');
   });
 
-  it('explica quando a sugestão não foi jogada em nenhum par', () => {
+  it('direção da dupla seguinte e empate com diferença pequena', () => {
+    const etapas = [
+      { baixa: 1, alta: 2, pontosBaixa: 10, pontosAlta: 9.6, escolhida: 1.41 },
+      { baixa: 0.5, alta: 1, pontosBaixa: 8, pontosAlta: 10, escolhida: 1 },
+      { baixa: 0.5, alta: 1, pontosBaixa: 8, pontosAlta: 10, escolhida: 1 },
+      { baixa: 0.35, alta: 1.4, pontosBaixa: 8, pontosAlta: 8, escolhida: 0.7 },
+    ];
+    const t = sem(blocoComparacoes(etapas, 2));
+    expect(t).toContain('a diferença foi de só 4%, do tamanho da variação normal');
+    expect(t).toContain('A dupla seguinte foi para velocidades mais lentas.');
+    expect(t).toContain('A dupla seguinte repetiu as mesmas velocidades, para confirmar.');
+    expect(t).toContain('A dupla seguinte afastou as duas velocidades, para procurar numa faixa maior.');
+    expect(t).toContain('Das 4 duplas: 2 empates e 2 vitórias da mira mais rápida.');
+  });
+
+  it('explica quando a sugestão não foi jogada em nenhuma rodada', () => {
     const etapas = [{ baixa: 0.73, alta: 1.64, pontosBaixa: 6.5, pontosAlta: 6.6, escolhida: 1.09 }];
-    expect(blocoComparacoes(etapas, 2, 1.08)).toContain('A sugestão (1.08) não aparece nos pares');
-    expect(blocoComparacoes(etapas, 2, 1.64)).not.toContain('não aparece nos pares');
+    expect(sem(blocoComparacoes(etapas, 2, 1.08))).toContain('A sugestão, 1.08, não foi jogada em nenhuma rodada');
+    expect(sem(blocoComparacoes(etapas, 2, 1.64))).toContain('A sugestão, 1.64, junta todas as bolas das 2 rodadas');
+    expect(sem(blocoComparacoes(etapas, 2, 1.08))).toContain('Na única dupla, deu empate.');
   });
 });
