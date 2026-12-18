@@ -105,8 +105,9 @@ export function telaResultadoRefino(
   const c = jogo.sensi.casas;
   const v = sensJogo(fim.sens, c);
   // "firme" só com faixa clara: sem relação entre sensi e desempenho (decisão 73) o quadro diz "Sem faixa clara" e o
-  // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois
-  const firme = curva?.confianca === 'alta' && !semRelacao(curva);
+  // passo 3 pede para refazer com calma; "Resultado firme" logo abaixo contradizia os dois. No passo parcial também
+  // não: o passo 3 acabou de dizer que "ainda há um pouco de dúvida"
+  const firme = curva?.confianca === 'alta' && !semRelacao(curva) && fim.desfecho !== 'passo';
   const proximo = proximoPassoRefino(fim.sens, sensInicial, firme, c);
   const comparacoes = blocoComparacoes(e.historico, c, fim.sens);
   raiz.innerHTML = `
@@ -584,20 +585,16 @@ export function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, 
   const c = jogo.sensi.casas;
   const v = sensJogo(sens, c);
   const igual = sensJogo(sensAntes, c) === v;
+  // o CS2 tem console (copia o comando pronto); o Valorant não (copia só o número)
+  const copiar = jogo.comando ? `${esc(jogo.comando)} ${v}` : v;
   return `<section class="no-jogo" aria-live="polite">
     <p class="rotulo">${estimativa ? 'Primeira estimativa' : 'Sua sensi'} no ${esc(jogo.nome)}</p>
     <p class="valor">${v}</p>
     <p class="o-que-e">Sensi é a velocidade da mira: quanto ela gira quando você move o mouse.</p>
     <p class="sub">${igual ? 'É a mesma que você já usa' : `Antes você usava ${sensJogo(sensAntes, c)}`}</p>
-    ${
-      jogo.comando
-        ? `<button type="button" class="comando a-copiar" data-cmd="${esc(jogo.comando)} ${v}" title="Copiar para colar no console do jogo">
-      <code>${esc(jogo.comando)} ${v}</code><span>Copiar</span>
-    </button>`
-        : `<button type="button" class="comando a-copiar" data-cmd="${v}" title="Copiar o número da sensi">
-      <code>${v}</code><span>Copiar</span>
-    </button>`
-    }
+    <button type="button" class="comando a-copiar" data-cmd="${copiar}" title="${jogo.comando ? 'Copiar para colar no console do jogo' : 'Copiar o número da sensi'}">
+      <code>${copiar}</code><span>Copiar</span>
+    </button>
     <p class="como-colocar">${
       jogo.comando
         ? `Cole o comando no console do ${esc(jogo.nomeCurto)} ou ajuste em ${esc(jogo.ondeAjustar)}.`

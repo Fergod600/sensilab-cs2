@@ -113,8 +113,8 @@ export function lerConfig(): Partial<ConfigUsuario> | null {
  * escolhido agora, sem sensi digitada ainda: o campo dele continua vazio na próxima visita).
  */
 export function salvarConfig(c: ConfigUsuario, sensConhecida = true): void {
-  const porJogo = { ...(lerConfig()?.sensPorJogo ?? {}), ...(c.sensPorJogo ?? {}) };
   const antiga = lerConfig();
+  const porJogo = { ...(antiga?.sensPorJogo ?? {}), ...(c.sensPorJogo ?? {}) };
   // config antiga (sem sensPorJogo): a sensi salva era do jogo dela
   if (antiga && !antiga.sensPorJogo && antiga.jogoId && antiga.sens !== undefined && !(antiga.jogoId in porJogo))
     porJogo[antiga.jogoId] = antiga.sens;

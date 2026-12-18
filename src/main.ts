@@ -21,7 +21,7 @@ import { estatisticas, reacoesDosFlicks } from './reaction/reacao';
 import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
 import { ligarFundoRolagem } from './ui/rolagem';
-import { JOGOS, type GameProfile } from './core/games';
+import { JOGOS, jogoPorId, type GameProfile } from './core/games';
 import { calcCm360, sensFromCm360, sensNoJogo } from './core/sensitivity';
 import { ICONES_JOGOS } from './ui/icones-jogos';
 import {
@@ -41,7 +41,7 @@ import {
   salvarUltimoPreset,
   type ConfigUsuario,
 } from './storage/history';
-import { CONFIG_PADRAO, proporcaoMonitor, telaConfig } from './ui/config';
+import { CONFIG_PADRAO, proporcaoMonitor, telaConfig, type ConversaoSensi } from './ui/config';
 import { definirSom, somLigado, tocarAcerto } from './aim/som';
 import { ligarAtalhos } from './ui/atalhos';
 import { avisoCalibrar, telaResultadoTestar, telaTestar } from './ui/testar';
@@ -52,9 +52,20 @@ import { sensJogo, telaResultado, telaResultadoRefino, type AcoesResultado } fro
 const app = document.getElementById('app')!;
 const palco = document.getElementById('mira')!;
 
-let cfg: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
-if (!JOGOS.some((j) => j.id === cfg.jogoId)) cfg.jogoId = CONFIG_PADRAO.jogoId;
+/** Configuração salva sobre a padrão; um jogo que não existe mais volta ao padrão. */
+function carregarConfig(): ConfigUsuario {
+  const c: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
+  if (!JOGOS.some((j) => j.id === c.jogoId)) c.jogoId = CONFIG_PADRAO.jogoId;
+  return c;
+}
+
+let cfg = carregarConfig();
 aplicarTema();
+
+/** Perfil do jogo aberto. */
+function jogoAberto(): GameProfile {
+  return jogoPorId(cfg.jogoId);
+}
 
 /** Cores e foto do jogo aberto (`:root[data-jogo]` no style.css). */
 function aplicarTema(): void {
@@ -65,7 +76,7 @@ function aplicarTema(): void {
  * A sensi de outro jogo convertida para este, com o mesmo cm/360 e o mesmo DPI (para a dica da 1ª visita no jogo e
  * para o Testar sensi não começar num número qualquer).
  */
-function sensConvertida(jogo: GameProfile): { de: GameProfile; sensDe: number; sens: number } | null {
+function sensConvertida(jogo: GameProfile): ConversaoSensi | null {
   for (const de of JOGOS) {
     if (de.id === jogo.id) continue;
     const s = sensSalva(de.id);
@@ -114,8 +125,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
   ctrlTela = new AbortController();
   abaAtual = aba;
   noInicioDaAba = !!o.inicio;
-  const jogoAberto = JOGOS.find((j) => j.id === cfg.jogoId)!;
-  const nomeSite = `SensiLab · ${jogoAberto.nomeCurto}`;
+  const nomeSite = `SensiLab · ${jogoAberto().nomeCurto}`;
   document.title = o.titulo ? `${o.titulo} · ${nomeSite}` : nomeSite;
   app.innerHTML = `
     <div class="wrap">
@@ -196,7 +206,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
  */
 async function mostrarTestar(avisar = true, sensCampo?: number, escolherOutra = false): Promise<void> {
   history.replaceState(null, '', '#testar');
-  const jogo = JOGOS.find((j) => j.id === cfg.jogoId)!;
+  const jogo = jogoAberto();
   const sugestao = sensParaTestar(lerHistorico(), cfg, jogo);
   const bloqueio = motivoBloqueio();
   // pré-carrega o módulo 3D para o "Começar" abrir o teste sem atraso
@@ -229,6 +239,7 @@ function mostrarConfig(): void {
   if (location.hash === '#testar') history.replaceState(null, '', location.pathname + location.search);
   // pré-carrega o módulo 3D para o clique em "Começar" abrir o teste sem atraso
   void import('./aim/session');
+  const sensDoJogo = sensSalva(cfg.jogoId);
   casca((el) =>
     telaConfig(
       el,
@@ -249,8 +260,8 @@ function mostrarConfig(): void {
       },
       motivoBloqueio(),
       // 1ª visita no jogo (nenhuma sensi dele salva ainda): o campo começa vazio, com a dica da sensi do outro jogo
-      sensSalva(cfg.jogoId) !== undefined,
-      sensSalva(cfg.jogoId) === undefined ? sensConvertida(JOGOS.find((j) => j.id === cfg.jogoId)!) : null,
+      sensDoJogo !== undefined,
+      sensDoJogo === undefined ? sensConvertida(jogoAberto()) : null,
     ),
     'sensi',
     { inicio: true },
@@ -373,7 +384,7 @@ function telaCancelada(
       </div>
       <p class="atalhos-dica"><kbd>Espaço</kbd> ${retomar ? `continuar da rodada ${retomar.rodada}` : 'tentar de novo'}</p>
       </div></div>`;
-    el.querySelector('.b-continuar')?.addEventListener('click', retomar!.continuar);
+    if (retomar) el.querySelector('.b-continuar')!.addEventListener('click', retomar.continuar);
     el.querySelector('.b-de-novo')!.addEventListener('click', proxima);
     el.querySelector('.b-cfg')!.addEventListener('click', voltar.ir);
     ligarAtalhos(ctrlTela.signal, { espaco: retomar ? retomar.continuar : proxima });
@@ -684,17 +695,17 @@ function abrirInicial(): void {
 if (import.meta.env.DEV) {
   // endereços de desenvolvimento (#demo, #cena, #ultimo-preciso…) abrem uma tela direto, sem jogar
   void import('./dev/rotas').then((m) => {
-    const jogoAtual = (): GameProfile => JOGOS.find((j) => j.id === cfg.jogoId)!;
     const aberta = m.abrirRotaDev({
       palco,
       casca,
       sinalTela: () => ctrlTela.signal,
       mostrarConfig,
       recarregarConfig: () => {
-        cfg = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
+        cfg = carregarConfig();
+        aplicarTema();
       },
       sensAtual: () => cfg.sens,
-      acoesPadrao: (rec, ini) => acoesPadrao(jogoAtual(), rec, ini),
+      acoesPadrao: (rec, ini) => acoesPadrao(jogoAberto(), rec, ini),
     });
     if (!aberta) abrirInicial();
   });

@@ -9,7 +9,7 @@ import { comSugestao, curvaPessoal, rodadaParaCurva, rodadasDoHistorico } from '
 import { fecharPreciso, iniciarPreciso } from '../analysis/preciso';
 import { pontosComparacaoIds, registrarEtapa, type EstadoRefino } from '../analysis/suggest';
 import { estatisticas, reacoesDosFlicks } from '../reaction/reacao';
-import { JOGOS } from '../core/games';
+import { jogoPorId } from '../core/games';
 import { calcCm360 } from '../core/sensitivity';
 import { lerHistorico, type RodadaCurva } from '../storage/history';
 import type { RodadaBruta } from '../storage/brutos';
@@ -51,7 +51,7 @@ export async function mostrarUltimoPreciso(el: HTMLElement, acoes: (sensRec: num
       A gravação só existe no modo local (npm run dev).</p></div>`;
     return;
   }
-  const jogo = JOGOS.find((j) => j.id === item.jogoId) ?? JOGOS[0]!;
+  const jogo = jogoPorId(item.jogoId);
   const casas = jogo.sensi.casas;
   const dpi = item.dpi;
   const anteriores = historico.slice(historico.indexOf(item) + 1);

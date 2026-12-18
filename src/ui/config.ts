@@ -1,7 +1,7 @@
 /** Tela de configuração: sensi, DPI, formato da tela e calibração opcional. */
 import { fatorCalibracao } from '../core/sensitivity';
 import type { GameProfile, ModoTela } from '../core/games/types';
-import { JOGOS } from '../core/games';
+import { jogoPorId } from '../core/games';
 import type { ConfigUsuario } from '../storage/history';
 import { ouvirMovimento, soltarPonteiro, travarPonteiro } from '../aim/input';
 import { DURACAO_PRECISO, MINUTOS_PRECISO, confirmarPreciso, confirmarRapido } from './preciso';
@@ -87,6 +87,13 @@ export interface CallbacksConfig {
   mudou: (c: ConfigUsuario) => void;
 }
 
+/** A sensi salva de outro jogo (`sensDe`, no jogo `de`) e a equivalente no jogo aberto, com o mesmo cm/360. */
+export interface ConversaoSensi {
+  de: GameProfile;
+  sensDe: number;
+  sens: number;
+}
+
 export function telaConfig(
   raiz: HTMLElement,
   inicial: ConfigUsuario,
@@ -95,10 +102,10 @@ export function telaConfig(
   /** false na primeira visita: o campo da sensi começa vazio, para ninguém testar com o valor de exemplo */
   sensConhecida = true,
   /** na 1ª visita a este jogo, a sensi já salva de outro jogo convertida para este (dica com botão "Usar") */
-  conversao: { de: GameProfile; sensDe: number; sens: number } | null = null,
+  conversao: ConversaoSensi | null = null,
 ): void {
   let cfg: ConfigUsuario = { ...inicial };
-  const jogo = JOGOS.find((j) => j.id === cfg.jogoId) ?? JOGOS[0]!;
+  const jogo = jogoPorId(cfg.jogoId);
   let prop = proporcaoDe(cfg);
 
   raiz.innerHTML = `
@@ -233,8 +240,8 @@ export function telaConfig(
   });
   preencherResolucoes([cfg.largura, cfg.altura]);
   for (const el of [fSens, fDpi]) el.addEventListener('input', atualizar);
-  raiz.querySelector('.b-usar-conv')?.addEventListener('click', () => {
-    fSens.value = conversao!.sens.toFixed(jogo.sensi.casas);
+  if (conversao) qs<HTMLButtonElement>(raiz, '.b-usar-conv').addEventListener('click', () => {
+    fSens.value = conversao.sens.toFixed(jogo.sensi.casas);
     atualizar();
     raiz.querySelector('.conversao')?.remove();
     fSens.focus();
