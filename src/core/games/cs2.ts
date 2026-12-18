@@ -11,6 +11,9 @@ import type { GameProfile } from './types';
 export const CS2: GameProfile = {
   id: 'cs2',
   nome: 'Counter-Strike 2',
+  nomeCurto: 'CS2',
+  ondeAjustar: 'Configurações → Teclado/mouse → Sensibilidade',
+  comando: 'sensitivity',
   yaw: 0.022,
   pitch: 0.022,
   fov: { modelo: 'hor+', horizontalBase: 90, proporcaoBase: 4 / 3 },

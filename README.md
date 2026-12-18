@@ -1,6 +1,7 @@
-# SensiLab CS2
+# SensiLab
 
-Site que sugere a sensibilidade do mouse no **Counter-Strike 2** a partir de um teste de mira no navegador. Você
+Site que sugere a sensibilidade do mouse no **Counter-Strike 2** e no **Valorant** a partir de um teste de mira no
+navegador (o jogo se escolhe nos botões ao lado do nome, no topo). Você
 informa a sensi, o DPI e a tela do jogo; o site gira a mira com a mesma regra do jogo, mede como você acerta as
 bolas em sensis diferentes e mostra qual sensi colocar, com o motivo em linguagem simples.
 
@@ -119,12 +120,12 @@ sugestão do teste rápido com 95% de certeza, e nunca quando os dados não most
 
 Os pesos foram ajustados com jogadores simulados, numa bateria de testes fora deste repositório, e conferidos com
 gravações de pessoas reais (decisão 63). A sensi dos pros de CS2 (metade central entre **43–59 cm/360**, CSDB, 818
-pros) aparece só como comparação.
+pros) e a do Valorant (**47–73 cm/360**, ProSettings.net via SteamDB, 100 pros) aparecem só como comparação.
 
 ## Estrutura
 
 ```
-src/core/        conversões puras (sensibilidade, FOV), números e o perfil do CS2
+src/core/        conversões puras (sensibilidade, FOV), números e os perfis do CS2 e do Valorant
 src/aim/         teste de mira: input (pointer lock), quadro 2D, som, roteiros de bolas, rodada
 src/analysis/    métricas por bola, curva pessoal, sugestão do teste rápido e do preciso
 src/reaction/    tempo de reação medido nas bolas
@@ -135,7 +136,9 @@ tests/           testes Vitest
 docs/            pesquisa (com fontes) e registro de decisões
 ```
 
-O código separa o perfil do jogo (`src/core/games/`: yaw, FOV, limites de sensi) do resto, mas hoje só existe o CS2.
+O código separa o perfil do jogo (`src/core/games/`: yaw, FOV, limites de sensi, onde ajustar no jogo) do resto. Cada
+jogo tem a sua sensi salva, o seu histórico e a sua curva, e as cores da interface mudam com o jogo (decisão 77).
+SensiLab é um projeto independente, não afiliado à Valve nem à Riot Games.
 
 ### Ferramentas de desenvolvimento (só com `npm run dev`)
 

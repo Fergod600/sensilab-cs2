@@ -43,7 +43,8 @@ export interface Projecao {
 /**
  * Calcula a projeção usada no teste.
  * - nativo / bordas: imagem na proporção da resolução, sem distorção (bordas pretas se não couber).
- * - esticado: imagem na proporção da resolução, esticada até a proporção do monitor.
+ * - esticado: imagem na proporção da resolução, esticada até a proporção do monitor. Em jogo que mantém a imagem
+ *   ao esticar (`fov.esticado = 'mantem-imagem'`, Valorant), o esticado fica igual ao nativo na proporção do monitor.
  */
 export function calcProjecao(
   jogo: GameProfile,
@@ -51,7 +52,8 @@ export function calcProjecao(
   modo: ModoTela,
   proporcaoMonitor: number,
 ): Projecao {
-  const pr = proporcao(res);
+  const mantem = modo === 'esticado' && jogo.fov.esticado === 'mantem-imagem';
+  const pr = mantem ? proporcaoMonitor : proporcao(res);
   const vfov = vfovDoJogo(jogo);
   const hfov = vfovParaHfov(vfov, pr);
   const exibida = modo === 'esticado' ? proporcaoMonitor : pr;

@@ -6,6 +6,12 @@
 export interface GameProfile {
   id: string;
   nome: string;
+  /** Nome curto, para textos e para o título da aba (ex.: "CS2"). */
+  nomeCurto: string;
+  /** Onde mudar a sensi dentro do jogo (frase curta, sem ponto final). */
+  ondeAjustar: string;
+  /** Comando de console que muda a sensi (ex.: "sensitivity"); sem console, fica de fora. */
+  comando?: string;
   /** Graus de rotação horizontal por count do mouse com sensibilidade 1 (ex.: m_yaw). */
   yaw: number;
   /** Graus de rotação vertical por count do mouse com sensibilidade 1 (ex.: m_pitch). */
@@ -17,6 +23,12 @@ export interface GameProfile {
     horizontalBase: number;
     /** Proporção (largura/altura) em que `horizontalBase` é medido. */
     proporcaoBase: number;
+    /**
+     * Resolução esticada: 'abre-fov' = o jogo renderiza a proporção da resolução e o monitor estica (CS2: 4:3
+     * esticado parece mais rápido na horizontal); 'mantem-imagem' = o jogo mantém o FOV da tela e a imagem não
+     * muda (Valorant).
+     */
+    esticado?: 'abre-fov' | 'mantem-imagem';
   };
   sensi: { min: number; max: number; passo: number; casas: number; padrao: number };
   /** Nome do comando de zoom, se existir (apenas informativo). */

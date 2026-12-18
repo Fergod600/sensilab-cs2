@@ -36,6 +36,25 @@ Data da pesquisa: 2026-12-14. Toda constante usada no código está listada aqui
   Consequência: a aceleração/“velocidade do ponteiro” do Windows não afetam a mira; só DPI e sensi contam.
 - Fontes (terceiros, não Valve): [CSDB — m_rawinput](https://csdb.gg/command/m-rawinput/), [CSDB — Does CS2 have raw input?](https://csdb.gg/does-cs2-have-raw-input/), [skin.land guia](https://skin.land/blog/cs2-raw-input-guide/).
 
+## 3b. Valorant (decisão 77)
+
+| Constante | Valor | Fontes |
+|---|---|---|
+| yaw (horizontal e vertical) | **0,07 °/count**, fixo (não há comando para mudar) | [CSDB — conversor CS2 → Valorant](https://csdb.gg/sensitivity-converter/cs2-to-valorant/), [Gfinity — Valorant mouse sensitivity](https://www.gfinityesports.com/valorant/valorant-mouse-sensitivity-guide-riot-overwatch-counter-strike-conversion-siege/) |
+| FOV | **103° horizontais em 16:9**, travado | [setup.gg — FOV e resolução esticada](https://www.setup.gg/game/valorant/fov-stretched-resolution/), [mouse-sensitivity.com — Valorant locked FOV](https://www.mouse-sensitivity.com/forums/topic/8438-valorant-locked-fov/) |
+| Sensi | **0,01 a 10**, até 3 casas, em Configurações → Geral → Mouse → "Sensibilidade: mira" | [Dot Esports](https://dotesports.com/valorant/news/best-valorant-sensitivity-settings-dpi), [Sportskeeda](https://sportskeeda.com/valorant/valorant-competitive-guide-2022-how-find-perfect-sensitivity), [Corsair — eDPI](https://www.corsair.com/explorer/tools/edpi/valorant-edpi-calculator/) |
+| Pros | metade entre **eDPI 179 e 280**, mediana 218 (100 pros) → 47–73 cm/360, mediana 60 | [SteamDB — Valorant eDPI](https://steamdb.com/en/tools/edpi-calculator/valorant) (dados do ProSettings.net). Outra base (686 pros, mai/2026) dá mediana 240 = 54 cm/360: [TurboSmurfs](https://turbosmurfs.gg/?p=7691) |
+
+- Conversão com o mesmo cm/360: sensi do Valorant = sensi do CS2 × 0,022 ÷ 0,07 (≈ ÷ 3,18).
+- **Esticado**: as fontes concordam que 4:3 esticado não muda o FOV no Valorant (a imagem 16:9 é comprimida e
+  esticada de volta), então o teste trata o esticado como imagem nativa na proporção do monitor
+  ([Sportskeeda — FOV](https://sportskeeda.com/valorant/valorant-fov-guide-the-best-screen-settings-shooter-2023),
+  [Dot Esports — stretched](https://dotesports.com/valorant/news/best-stretched-resolution-for-valorant)). Com barras
+  pretas, as laterais são cortadas (mesmo vertical, horizontal menor), como no modelo Hor+.
+- **Incerteza**: uma calculadora de FOV de terceiros diz que o 103° seria vertical; as outras fontes dizem
+  horizontal em 16:9, que é o que o app usa. Em 16:10 o app supõe o mesmo vertical do 16:9 (Hor+); não achei fonte.
+  Isso mexe só no tamanho das bolas na tela, não no cm/360.
+
 ## 4. Zoom
 
 - `zoom_sensitivity_ratio` padrão **1,0** — [CSDB](https://csdb.gg/command/zoom-sensitivity-ratio/), [TotalCSGO](https://totalcsgo.com/commands/zoomsensitivityratio).

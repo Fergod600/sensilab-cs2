@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark;
 
-  /* base */
+  /* base. Os nomes são do tema do CS2; o que importa é o papel: yellow = ação, blue = escolha */
   --black: oklch(0.12 0.012 262);
   --yellow: oklch(0.86 0.17 88);
   --blue: oklch(0.64 0.13 252);
@@ -27,6 +27,8 @@
   --accent-ink: oklch(0.18 0.03 80);
   --accent-soft: color-mix(in oklch, var(--yellow) 14%, transparent);
   --blue-soft: color-mix(in oklch, var(--blue) 22%, transparent);
+  /* luz da arena no alto do fundo */
+  --luz: var(--blue);
 
   /* painel do formulário: mais claro que o fundo para se destacar da foto */
   --panel: oklch(0.28 0.024 258 / 0.55);
@@ -52,6 +54,23 @@
   --r-md: 6px;
   --chanfro: 12px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/*
+  Tema do Valorant (botão do jogo no topo): as cores da Riot (vermelho #FF4655, marinho #0F1923, creme #ECE8E1).
+  Só os tokens mudam; o teste de mira (quadro, bola, mapas) continua igual nos dois jogos.
+*/
+:root[data-jogo='valorant'] {
+  --black: oklch(0.17 0.025 249);
+  --yellow: oklch(0.71 0.2 21);
+  --blue: oklch(0.6 0.1 195);
+  --white: oklch(0.95 0.01 82);
+  --surface-solid: oklch(0.209 0.025 249);
+  --accent-ink: oklch(0.16 0.03 20);
+  --panel: oklch(0.29 0.028 249 / 0.55);
+  --panel-solid: oklch(0.27 0.028 249);
+  --field: oklch(0.39 0.028 249 / 0.62);
+  --field-hover: oklch(0.43 0.03 249 / 0.72);
+  --luz: var(--yellow);
 }
 * {
   box-sizing: border-box;
@@ -94,10 +113,14 @@ body::before {
   mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
   opacity: calc(1 - var(--rolagem, 0) * 0.6);
 }
+:root[data-jogo='valorant'] body::before {
+  background-image: url('./assets/fundo-valorant.jpg');
+  background-position: center 30%;
+}
 body::after {
   background:
-    /* luz azul da arena vinda do alto */
-    radial-gradient(120% 70% at 85% -10%, color-mix(in oklch, var(--blue) 28%, transparent), transparent 60%),
+    /* luz da arena vinda do alto (azul no CS2, vermelha no Valorant) */
+    radial-gradient(120% 70% at 85% -10%, color-mix(in oklch, var(--luz) 28%, transparent), transparent 60%),
     /* vinheta lateral */
     radial-gradient(140% 100% at 50% 30%, transparent 35%, color-mix(in oklch, var(--black) 85%, transparent) 100%),
     /* fade para o preto: o conteúdo de baixo fica sobre fundo limpo (e esconde a marca d'água) */
@@ -152,6 +175,13 @@ a {
   max-width: 1160px;
   margin: 0 auto;
   padding: 0 28px 72px;
+}
+/* aviso de marca no fim de toda página */
+.rodape-site {
+  margin-top: 56px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 /* foco levado pelo app ao título da tela nova: sem contorno (não foi o Tab da pessoa) */
 .foco-tela:focus {
@@ -240,6 +270,42 @@ a {
 }
 .som[aria-pressed='false'] {
   color: var(--muted);
+}
+/* escolha do jogo, ao lado do nome: o jogo aberto fica com a cor de ação */
+.jogos {
+  display: flex;
+  gap: 6px;
+  margin-left: 6px;
+}
+.jogo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.jogo:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.jogo[aria-pressed='true'] {
+  color: var(--yellow);
+  border-color: color-mix(in oklch, var(--yellow) 55%, transparent);
+  background: color-mix(in oklch, var(--yellow) 12%, var(--surface));
+}
+.jogo svg {
+  width: 20px;
+  height: 20px;
 }
 @media (max-width: 860px) {
   .topo {
@@ -361,6 +427,11 @@ a.marca:hover {
 .acoes-col .btn span:has(> .selo) {
   opacity: 1;
   color: color-mix(in oklch, var(--accent-ink) 72%, transparent);
+}
+/* no vermelho do Valorant a tinta apagada não chega a 4,5:1: fica inteira */
+:root[data-jogo='valorant'] .btn-prim span {
+  opacity: 1;
+  color: var(--accent-ink);
 }
 .btn-perigo {
   padding: 6px 12px;
@@ -595,6 +666,20 @@ input[aria-invalid='true'] {
   background: color-mix(in oklch, var(--white) 8%, transparent);
   padding: 1px 5px;
   border-radius: 4px;
+}
+/* 1ª visita num jogo: a sensi do outro jogo convertida, com o botão "Usar" */
+.campo .conversao {
+  margin: 2px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--blue);
+  background: var(--blue-soft);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  color: var(--text);
+}
+.campo .conversao .btn-link {
+  margin-left: 6px;
+  color: var(--text);
+  font-weight: 650;
 }
 .acoes-col .escolha-teste {
   margin: 4px 2px 0;

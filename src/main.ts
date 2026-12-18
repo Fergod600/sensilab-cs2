@@ -1,4 +1,4 @@
-/** SensiLab CS2: fluxo principal (configuração → teste rápido ou preciso → resultado) e a aba Testar sensi. */
+/** SensiLab: fluxo principal (configuração → teste rápido ou preciso → resultado) e a aba Testar sensi. */
 import './style.css';
 import { metricasAlvo, type MetricasAlvo } from './analysis/metrics';
 import { comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
@@ -22,7 +22,8 @@ import type { RegistroRodada } from './aim/types';
 import { calcProjecao } from './core/fov';
 import { ligarFundoRolagem } from './ui/rolagem';
 import { JOGOS, type GameProfile } from './core/games';
-import { calcCm360, sensFromCm360 } from './core/sensitivity';
+import { calcCm360, sensFromCm360, sensNoJogo } from './core/sensitivity';
+import { ICONES_JOGOS } from './ui/icones-jogos';
 import {
   adicionarHistorico,
   lerConfig,
@@ -36,6 +37,7 @@ import {
   CURVA_VERSAO,
   type RodadaCurva,
   salvarConfig,
+  sensSalva,
   salvarUltimoPreset,
   type ConfigUsuario,
 } from './storage/history';
@@ -52,6 +54,39 @@ const palco = document.getElementById('mira')!;
 
 let cfg: ConfigUsuario = { ...CONFIG_PADRAO, ...(lerConfig() ?? {}) };
 if (!JOGOS.some((j) => j.id === cfg.jogoId)) cfg.jogoId = CONFIG_PADRAO.jogoId;
+aplicarTema();
+
+/** Cores e foto do jogo aberto (`:root[data-jogo]` no style.css). */
+function aplicarTema(): void {
+  document.documentElement.dataset.jogo = cfg.jogoId;
+}
+
+/**
+ * A sensi de outro jogo convertida para este, com o mesmo cm/360 e o mesmo DPI (para a dica da 1ª visita no jogo e
+ * para o Testar sensi não começar num número qualquer).
+ */
+function sensConvertida(jogo: GameProfile): { de: GameProfile; sensDe: number; sens: number } | null {
+  for (const de of JOGOS) {
+    if (de.id === jogo.id) continue;
+    const s = sensSalva(de.id);
+    if (s !== undefined) return { de, sensDe: s, sens: sensNoJogo(sensFromCm360(calcCm360(s, cfg.dpi, de.yaw), cfg.dpi, jogo.yaw), jogo) };
+  }
+  return null;
+}
+
+/** Troca o jogo: a sensi de cada um fica guardada, e a tela volta ao começo da aba aberta. */
+function trocarJogo(id: string): void {
+  if (id === cfg.jogoId) return;
+  const jogo = JOGOS.find((j) => j.id === id);
+  if (!jogo) return;
+  const salva = sensSalva(id);
+  cfg = { ...cfg, jogoId: id, sens: salva ?? sensConvertida(jogo)?.sens ?? jogo.sensi.padrao };
+  salvarConfig(cfg, salva !== undefined);
+  aplicarTema();
+  window.scrollTo({ top: 0 });
+  if (abaAtual === 'testar') void mostrarTestar();
+  else mostrarConfig();
+}
 
 type Aba = 'sensi' | 'testar';
 
@@ -79,7 +114,9 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
   ctrlTela = new AbortController();
   abaAtual = aba;
   noInicioDaAba = !!o.inicio;
-  document.title = o.titulo ? `${o.titulo} · SensiLab CS2` : 'SensiLab CS2';
+  const jogoAberto = JOGOS.find((j) => j.id === cfg.jogoId)!;
+  const nomeSite = `SensiLab · ${jogoAberto.nomeCurto}`;
+  document.title = o.titulo ? `${o.titulo} · ${nomeSite}` : nomeSite;
   app.innerHTML = `
     <div class="wrap">
       <header class="topo">
@@ -87,6 +124,12 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v9M16 20v9M3 16h9M20 16h9" stroke="var(--yellow)" stroke-width="3.2"/><rect x="14.5" y="14.5" width="3" height="3" fill="var(--white)"/></svg>
           SensiLab
         </a>
+        <nav class="jogos" aria-label="Jogo">
+          ${JOGOS.map(
+            (j) =>
+              `<button type="button" class="jogo" data-jogo="${j.id}" aria-pressed="${j.id === cfg.jogoId}" aria-label="${j.nome}" title="${j.nome}">${ICONES_JOGOS[j.id] ?? ''}</button>`,
+          ).join('')}
+        </nav>
         <nav class="abas" aria-label="Testes">
           <button type="button" class="aba" data-aba="sensi" ${aba === 'sensi' ? 'aria-current="page"' : ''}>Sensibilidade</button>
           <button type="button" class="aba" data-aba="testar" ${aba === 'testar' ? 'aria-current="page"' : ''}>Testar sensi</button>
@@ -94,6 +137,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
         <button type="button" class="som" aria-pressed="${somLigado()}" aria-label="Som de acerto"></button>
       </header>
       <main id="conteudo"></main>
+      <footer class="rodape-site">SensiLab é um projeto independente, não afiliado à Valve nem à Riot Games.</footer>
     </div>`;
   const bSom = app.querySelector<HTMLButtonElement>('.som')!;
   const pintarSom = (): void => {
@@ -117,6 +161,7 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
     window.scrollTo({ top: 0 });
     mostrarConfig();
   });
+  app.querySelectorAll<HTMLButtonElement>('.jogo').forEach((b) => b.addEventListener('click', () => trocarJogo(b.dataset.jogo!)));
   app.querySelectorAll<HTMLButtonElement>('.aba').forEach((b) =>
     b.addEventListener('click', () => {
       const alvo = b.dataset.aba as Aba;
@@ -203,8 +248,9 @@ function mostrarConfig(): void {
         },
       },
       motivoBloqueio(),
-      // 1ª visita (nada salvo ainda): a sensi começa vazia
-      lerConfig()?.sens !== undefined,
+      // 1ª visita no jogo (nenhuma sensi dele salva ainda): o campo começa vazio, com a dica da sensi do outro jogo
+      sensSalva(cfg.jogoId) !== undefined,
+      sensSalva(cfg.jogoId) === undefined ? sensConvertida(JOGOS.find((j) => j.id === cfg.jogoId)!) : null,
     ),
     'sensi',
     { inicio: true },

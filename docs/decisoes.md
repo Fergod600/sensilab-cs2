@@ -558,3 +558,19 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       teste preciso a cada passo, e lembra o que o teste não mede. Quanto a sensi atual rendeu já aparecia no passo 3
       de "Por que este número?".
     - O cálculo da sugestão não muda; o teste rápido também não (ele já pede o teste preciso para confirmar).
+
+77. **Valorant ao lado do CS2, com sensi, histórico e cores por jogo.**
+    - **Pedido** (17/12): sugerir a sensi também no Valorant, escolhendo o jogo em botões com os ícones ao lado do
+      nome, com as cores do Valorant e uma foto própria no fundo da página quando ele está aberto.
+    - **Perfil** (`src/core/games/valorant.ts`, fontes em `docs/pesquisa.md` §3b): yaw 0,07, FOV 103° em 16:9,
+      sensi 0,01–10 com 3 casas. O cálculo (cm/360, curva, teste preciso) não muda: já era por jogo. Novo campo
+      `fov.esticado`: no Valorant o esticado não muda a imagem (fator de percepção 1); no CS2 continua como antes.
+    - **Sensi por jogo**: a configuração guarda `sensPorJogo`; DPI e tela são os mesmos nos dois jogos. Ao abrir um
+      jogo pela primeira vez o campo começa vazio e mostra a sensi do outro jogo convertida, com o botão "Usar".
+    - **Histórico e curva separados por jogo** (escolha do usuário): o campo de visão diferente (90° × 103°) muda o
+      tamanho das bolas, e cada jogo tem o seu hábito.
+    - **Visual**: `:root[data-jogo='valorant']` troca só os tokens (vermelho #FF4655 de ação, ciano de escolha,
+      marinho de fundo, creme de texto) e a foto de fundo. O teste de mira (mapas, bola, mira) é o mesmo nos dois
+      jogos. Ícones do Simple Icons (CC0); rodapé "não afiliado à Valve nem à Riot Games". Contraste AA conferido nas
+      telas do Valorant (o texto miúdo do botão vermelho fica com a tinta inteira).
+    - A foto do Valorant, como a do CS2, é de terceiros: trocar antes de qualquer uso comercial.

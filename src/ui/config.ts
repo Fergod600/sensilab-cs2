@@ -94,6 +94,8 @@ export function telaConfig(
   bloqueio: string | null,
   /** false na primeira visita: o campo da sensi começa vazio, para ninguém testar com o valor de exemplo */
   sensConhecida = true,
+  /** na 1ª visita a este jogo, a sensi já salva de outro jogo convertida para este (dica com botão "Usar") */
+  conversao: { de: GameProfile; sensDe: number; sens: number } | null = null,
 ): void {
   let cfg: ConfigUsuario = { ...inicial };
   const jogo = JOGOS.find((j) => j.id === cfg.jogoId) ?? JOGOS[0]!;
@@ -109,9 +111,14 @@ export function telaConfig(
         ${bloqueio ? `<p class="aviso ruim aviso-topo">${esc(bloqueio)}</p>` : ''}
         <div class="campo">
           <label for="f-sens">Sua sensi atual</label>
-          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${sensConhecida ? cfg.sens.toFixed(jogo.sensi.casas) : ''}" placeholder="ex.: ${CONFIG_PADRAO.sens.toFixed(jogo.sensi.casas)}" aria-describedby="e-sens${jogo.id === 'cs2' ? ' d-sens' : ''}" />
+          <input id="f-sens" inputmode="decimal" autocomplete="off" value="${sensConhecida ? cfg.sens.toFixed(jogo.sensi.casas) : ''}" placeholder="ex.: ${jogo.sensi.padrao.toFixed(jogo.sensi.casas)}" aria-describedby="e-sens d-sens" />
           <span class="erro" id="e-sens" role="alert"></span>
-          ${jogo.id === 'cs2' ? '<span class="dica" id="d-sens">No CS2: Configurações → Teclado/mouse → Sensibilidade, ou digite <code>sensitivity</code> no console.</span>' : ''}
+          ${
+            conversao
+              ? `<p class="dica conversao">Sua sensi do ${esc(conversao.de.nomeCurto)} (${conversao.sensDe.toFixed(conversao.de.sensi.casas)}) equivale a <strong>${conversao.sens.toFixed(jogo.sensi.casas)}</strong> no ${esc(jogo.nomeCurto)}. <button type="button" class="btn-link b-usar-conv">Usar ${conversao.sens.toFixed(jogo.sensi.casas)}</button></p>`
+              : ''
+          }
+          <span class="dica" id="d-sens">No ${esc(jogo.nomeCurto)}: ${esc(jogo.ondeAjustar)}${jogo.comando ? `, ou digite <code>${esc(jogo.comando)}</code> no console` : ''}.</span>
         </div>
         <div class="campo">
           <label id="l-dpi" for="f-dpi">DPI do mouse</label>
@@ -226,6 +233,12 @@ export function telaConfig(
   });
   preencherResolucoes([cfg.largura, cfg.altura]);
   for (const el of [fSens, fDpi]) el.addEventListener('input', atualizar);
+  raiz.querySelector('.b-usar-conv')?.addEventListener('click', () => {
+    fSens.value = conversao!.sens.toFixed(jogo.sensi.casas);
+    atualizar();
+    raiz.querySelector('.conversao')?.remove();
+    fSens.focus();
+  });
   /** clique num botão de teste: mostra o que falta e leva o foco ao primeiro campo com problema */
   const conferir = (): boolean => {
     tentou = true;

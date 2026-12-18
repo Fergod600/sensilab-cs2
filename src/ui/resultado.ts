@@ -580,7 +580,7 @@ function blocoConfirmar(sens: string): string {
 }
 
 /** O número para colocar no jogo, com o comando pronto para copiar. O DPI nunca muda. */
-function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: number, estimativa = false): string {
+export function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: number, estimativa = false): string {
   const c = jogo.sensi.casas;
   const v = sensJogo(sens, c);
   const igual = sensJogo(sensAntes, c) === v;
@@ -589,13 +589,19 @@ function blocoNoJogo(jogo: GameProfile, sens: number, sensAntes: number, dpi: nu
     <p class="valor">${v}</p>
     <p class="o-que-e">Sensi é a velocidade da mira: quanto ela gira quando você move o mouse.</p>
     <p class="sub">${igual ? 'É a mesma que você já usa' : `Antes você usava ${sensJogo(sensAntes, c)}`}</p>
-    <button type="button" class="comando a-copiar" data-cmd="sensitivity ${v}" title="Copiar para colar no console do jogo">
-      <code>sensitivity ${v}</code><span>Copiar</span>
-    </button>
+    ${
+      jogo.comando
+        ? `<button type="button" class="comando a-copiar" data-cmd="${esc(jogo.comando)} ${v}" title="Copiar para colar no console do jogo">
+      <code>${esc(jogo.comando)} ${v}</code><span>Copiar</span>
+    </button>`
+        : `<button type="button" class="comando a-copiar" data-cmd="${v}" title="Copiar o número da sensi">
+      <code>${v}</code><span>Copiar</span>
+    </button>`
+    }
     <p class="como-colocar">${
-      jogo.id === 'cs2'
-        ? 'Cole o comando no console do CS2 ou ajuste em Configurações → Teclado/mouse → Sensibilidade.'
-        : 'Ajuste nas configurações de mouse do jogo.'
+      jogo.comando
+        ? `Cole o comando no console do ${esc(jogo.nomeCurto)} ou ajuste em ${esc(jogo.ondeAjustar)}.`
+        : `Coloque em ${esc(jogo.ondeAjustar)}.`
     } Mantenha o mouse em ${dpi} DPI.</p>
   </section>`;
 }

@@ -17,6 +17,8 @@ export interface ConfigUsuario {
   modo: ModoTela;
   zoomRatio: number | null;
   fatorCalibracao: number;
+  /** a sensi de cada jogo (`sens` é a do jogo aberto); configs antigas não têm, e a `sens` delas é do `jogoId` */
+  sensPorJogo?: Record<string, number>;
 }
 
 export interface ItemHistorico {
@@ -106,8 +108,27 @@ export function lerConfig(): Partial<ConfigUsuario> | null {
   return ler<Partial<ConfigUsuario>>(CHAVE_CONFIG);
 }
 
-export function salvarConfig(c: ConfigUsuario): void {
-  gravar(CHAVE_CONFIG, c);
+/**
+ * Salva a configuração. A sensi entra em `sensPorJogo` do jogo aberto, a não ser com `sensConhecida` = false (jogo
+ * escolhido agora, sem sensi digitada ainda: o campo dele continua vazio na próxima visita).
+ */
+export function salvarConfig(c: ConfigUsuario, sensConhecida = true): void {
+  const porJogo = { ...(lerConfig()?.sensPorJogo ?? {}), ...(c.sensPorJogo ?? {}) };
+  const antiga = lerConfig();
+  // config antiga (sem sensPorJogo): a sensi salva era do jogo dela
+  if (antiga && !antiga.sensPorJogo && antiga.jogoId && antiga.sens !== undefined && !(antiga.jogoId in porJogo))
+    porJogo[antiga.jogoId] = antiga.sens;
+  if (sensConhecida) porJogo[c.jogoId] = c.sens;
+  else delete porJogo[c.jogoId];
+  gravar(CHAVE_CONFIG, { ...c, sensPorJogo: porJogo });
+}
+
+/** Sensi salva de um jogo, ou undefined se a pessoa ainda não digitou nenhuma nele. */
+export function sensSalva(jogoId: string): number | undefined {
+  const c = lerConfig();
+  if (!c) return undefined;
+  if (c.sensPorJogo) return c.sensPorJogo[jogoId];
+  return c.jogoId === jogoId ? c.sens : undefined;
 }
 
 /* ---------- aba "Testar sensi" ---------- */
