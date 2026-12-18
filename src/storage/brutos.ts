@@ -39,6 +39,15 @@ export interface ArquivoBruto {
 const CHAVE_ID = 'sensilab-jogador-id';
 
 /** Código anônimo do jogador neste navegador (criado no primeiro uso). */
+/** O código aleatório, se já existe (sem criar um). */
+export function lerJogadorId(): string | null {
+  try {
+    return localStorage.getItem(CHAVE_ID);
+  } catch {
+    return null;
+  }
+}
+
 export function jogadorId(): string {
   try {
     let id = localStorage.getItem(CHAVE_ID);

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacidade · SensiLab</title>
+    <meta name="description" content="O que o SensiLab guarda (só no seu navegador), o que nunca sai do seu computador e como apagar tudo." />
+    <link rel="canonical" href="https://sensilabfps.vercel.app/privacidade.html" />
+    <meta name="theme-color" content="#101318" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topo">
+        <a class="marca" href="./" aria-label="SensiLab: voltar ao início" title="Voltar ao início">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v9M16 20v9M3 16h9M20 16h9" stroke="var(--yellow)" stroke-width="3.2"/><rect x="14.5" y="14.5" width="3" height="3" fill="var(--white)"/></svg>
+          SensiLab
+        </a>
+        <nav class="abas" aria-label="Páginas">
+          <a class="aba" href="./">Fazer o teste</a>
+        </nav>
+      </header>
+      <main class="legal painel">
+        <h1>Privacidade</h1>
+        <p class="legal-data">Atualizada em 18 de dezembro de 2026</p>
+        <p>
+          O SensiLab não tem conta, não pede nome nem e-mail e não envia os seus testes para nenhum servidor. Tudo o que
+          o site guarda fica no seu próprio navegador.
+        </p>
+
+        <h2>O que fica guardado no seu navegador</h2>
+        <p>Para lembrar de você entre uma visita e outra, o site guarda no armazenamento local do navegador:</p>
+        <ul>
+          <li>a configuração: o jogo, a sensi de cada jogo, o DPI, a resolução, o formato da tela e a calibração do zoom;</li>
+          <li>o histórico dos testes: as sensis jogadas, o resultado e as medidas de cada rodada (tempo e acerto de cada bola);</li>
+          <li>o histórico da aba Testar sensi;</li>
+          <li>se o som de acerto está ligado e qual roteiro de bolas saiu por último;</li>
+          <li>um código aleatório de 8 caracteres, criado quando você baixa o feedback, que junta os seus testes sem dizer quem você é.</li>
+        </ul>
+        <p>
+          Esses dados não saem do seu computador. Não há cookies, anúncios nem ferramentas de rastreamento.
+        </p>
+
+        <h2>Feedback do teste</h2>
+        <p>
+          Só se você clicar em "Envie o feedback do seu teste" o site gera um arquivo, que é baixado no seu computador.
+          Ele tem as rodadas do teste (o movimento da mira, as bolas e os cliques), a sua configuração, o resultado, a
+          versão do site e o código aleatório. Você decide se manda esse arquivo para nós e por onde. Ele serve só para
+          melhorar o cálculo da sugestão, não é publicado e não identifica você.
+        </p>
+        <p class="legal-id" hidden>Seu código aleatório: <code></code>. Informe-o se quiser que apaguemos os arquivos que você enviou.</p>
+
+        <h2>Hospedagem</h2>
+        <p>
+          O site é hospedado pela Vercel. Como em qualquer site, ao abrir a página o seu navegador se conecta aos
+          servidores dela, que recebem dados técnicos da conexão (como o endereço IP e o navegador) para entregar a
+          página e proteger o serviço. Veja a <a href="https://vercel.com/legal/privacy-policy" rel="noopener">política de privacidade da Vercel</a>.
+          A fonte e as imagens vêm do próprio site, sem serviços de terceiros.
+        </p>
+
+        <h2>Seus direitos</h2>
+        <p>
+          Pela Lei Geral de Proteção de Dados (LGPD), você pode saber o que é guardado e pedir que seja apagado. Os dados
+          deste navegador você mesmo apaga aqui:
+        </p>
+        <div class="legal-apagar">
+          <button type="button" class="btn-perigo b-apagar-dados">Apagar meus dados deste navegador</button>
+        </div>
+
+        <h2>Contato</h2>
+        <p>Dúvidas ou pedidos: abra uma conversa em <a href="https://github.com/Fergod600/sensilab-cs2/issues" rel="noopener">github.com/Fergod600/sensilab-cs2/issues</a>.</p>
+        <p>Se esta página mudar, a data no topo muda junto.</p>
+      </main>
+      <footer class="rodape-site">
+        SensiLab é um projeto independente, não afiliado à Valve nem à Riot Games.
+        <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a>
+      </footer>
+    </div>
+    <script type="module" src="/src/paginas/legal.ts"></script>
+  </body>
+</html>

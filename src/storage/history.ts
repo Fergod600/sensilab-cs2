@@ -100,6 +100,18 @@ export function adicionarHistorico(item: Omit<ItemHistorico, 'id' | 'data'>): It
   return novo;
 }
 
+/** Apaga tudo o que o SensiLab guardou neste navegador (página de privacidade): toda chave que começa com "sensilab". */
+export function apagarDadosLocais(): void {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('sensilab')) localStorage.removeItem(k);
+    }
+  } catch {
+    /* armazenamento indisponível: nada a apagar */
+  }
+}
+
 export function limparHistorico(): void {
   gravar(CHAVE_HIST, []);
 }

@@ -1,4 +1,5 @@
 /** SensiLab: fluxo principal (configuração → teste rápido ou preciso → resultado) e a aba Testar sensi. */
+import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import { metricasAlvo, type MetricasAlvo } from './analysis/metrics';
 import { comSugestao, curvaPessoal, faixaComSugestao, rodadaParaCurva, rodadasDoHistorico } from './analysis/curva';
@@ -147,7 +148,10 @@ function casca(conteudo: (el: HTMLElement) => void, aba: Aba = 'sensi', o: Opcoe
         <button type="button" class="som" aria-pressed="${somLigado()}" aria-label="Som de acerto"></button>
       </header>
       <main id="conteudo"></main>
-      <footer class="rodape-site">SensiLab é um projeto independente, não afiliado à Valve nem à Riot Games.</footer>
+      <footer class="rodape-site">
+        SensiLab é um projeto independente, não afiliado à Valve nem à Riot Games.
+        <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a>
+      </footer>
     </div>`;
   const bSom = app.querySelector<HTMLButtonElement>('.som')!;
   const pintarSom = (): void => {

@@ -3,14 +3,19 @@ import { rodadasDoHistorico } from '../src/analysis/curva';
 import { CS2, JOGOS, VALORANT } from '../src/core/games';
 import { calcProjecao } from '../src/core/fov';
 import { calcCm360, sensFromCm360, sensNoJogo } from '../src/core/sensitivity';
-import { lerConfig, salvarConfig, sensSalva, type ConfigUsuario, type ItemHistorico } from '../src/storage/history';
+import { apagarDadosLocais, lerConfig, salvarConfig, sensSalva, type ConfigUsuario, type ItemHistorico } from '../src/storage/history';
 import { blocoNoJogo } from '../src/ui/resultado';
 
 /** localStorage de mentira (os testes rodam no node) */
 const guardado = new Map<string, string>();
-(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem'> }).localStorage = {
+(globalThis as { localStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'> }).localStorage = {
   getItem: (k) => guardado.get(k) ?? null,
   setItem: (k, v) => void guardado.set(k, v),
+  removeItem: (k) => void guardado.delete(k),
+  key: (i) => [...guardado.keys()][i] ?? null,
+  get length() {
+    return guardado.size;
+  },
 };
 
 const base: ConfigUsuario = { jogoId: 'cs2', sens: 0.78, dpi: 800, largura: 1920, altura: 1080, modo: 'nativo', zoomRatio: null, fatorCalibracao: 1 };
@@ -70,5 +75,15 @@ describe('decisão 77: Valorant', () => {
     const h = [item('cs2'), item('valorant'), item('cs2')];
     expect(rodadasDoHistorico(h, 'valorant')).toHaveLength(1);
     expect(rodadasDoHistorico(h, 'cs2')).toHaveLength(2);
+  });
+});
+
+describe('página de privacidade: apagar os dados deste navegador', () => {
+  beforeEach(() => guardado.clear());
+
+  it('apaga só as chaves do SensiLab', () => {
+    for (const k of ['sensilab:config:v1', 'sensilab:historico:v1', 'sensilab-jogador-id', 'outro-site']) guardado.set(k, '1');
+    apagarDadosLocais();
+    expect([...guardado.keys()]).toEqual(['outro-site']);
   });
 });

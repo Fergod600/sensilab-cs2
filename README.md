@@ -131,7 +131,10 @@ src/analysis/    métricas por bola, curva pessoal, sugestão do teste rápido e
 src/reaction/    tempo de reação medido nas bolas
 src/storage/     histórico e preferências (localStorage) e os dados brutos do feedback
 src/ui/          telas (configuração, resultado, Testar sensi), pop-ups, gráfico
+src/paginas/     script das páginas de privacidade e termos (privacidade.html e termos.html, na raiz)
 src/dev/         ferramentas só de desenvolvimento (ficam fora do build)
+public/          ícones, imagem de compartilhamento (og.png), robots.txt e sitemap.xml
+vercel.json      cabeçalhos de segurança (CSP) e cache dos arquivos com hash
 tests/           testes Vitest
 docs/            pesquisa (com fontes) e registro de decisões
 ```

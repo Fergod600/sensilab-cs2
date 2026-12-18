@@ -574,3 +574,15 @@ Decisões tomadas de forma autônoma durante o desenvolvimento. Cada uma pode se
       jogos. Ícones do Simple Icons (CC0); rodapé "não afiliado à Valve nem à Riot Games". Contraste AA conferido nas
       telas do Valorant (o texto miúdo do botão vermelho fica com a tinta inteira).
     - A foto do Valorant, como a do CS2, é de terceiros: trocar antes de qualquer uso comercial.
+
+78. **Site pronto para divulgar: páginas legais, fonte própria, prévia de link e cabeçalhos de segurança.**
+    - **Privacidade e termos** (`privacidade.html`, `termos.html`, links no rodapé): o que fica no navegador, o
+      feedback que só sai se a pessoa baixar e mandar, a hospedagem na Vercel e o botão "Apagar meus dados deste
+      navegador" (apaga toda chave que começa com "sensilab"; LGPD). Contato pelas issues do repositório.
+    - **Fonte no próprio site** (`@fontsource-variable/archivo`, OFL, eixos de peso e largura): sem Google Fonts,
+      nenhuma visita manda o IP a terceiros e a página não depende de outro domínio.
+    - **Prévia do link** (Open Graph e cartão do X, `public/og.png` 1200×630), ícone SVG e de iPhone, `canonical`,
+      `robots.txt` e `sitemap.xml`.
+    - **`vercel.json`**: CSP só com o próprio site (estilo inline permitido, usado em atributos `style`), sem iframe
+      de outro site, `nosniff`, `Referrer-Policy`, `Permissions-Policy` e cache de 1 ano para `/assets` (nomes com hash).
+      Conferido com a mesma CSP no build local: sem bloqueios.
